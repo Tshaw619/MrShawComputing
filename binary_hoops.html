@@ -1,0 +1,2301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Binary Hoops — Arcade Binary &amp; Denary Trainer</title>
+  <style>
+    :root {
+      --bg-deep: #090d16;
+      --bg-panel: #111827;
+      --bg-card: #182236;
+      --border-subtle: #273552;
+      --accent-orange: #ff6b1a;
+      --accent-amber: #fbbf24;
+      --accent-cyan: #22d3ee;
+      --accent-green: #10b981;
+      --accent-red: #f43f5e;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      background: radial-gradient(circle at top center, #16223b 0%, var(--bg-deep) 75%);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px;
+      overflow-x: hidden;
+    }
+
+    /* ================= HEADER & TOP BAR ================= */
+    header {
+      width: 100%;
+      max-width: 1120px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(17, 24, 39, 0.92);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 10px 16px;
+      margin-bottom: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #ff9a52, #d94b00);
+      border: 2px solid #2b1204;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-weight: 900;
+      font-size: 0.85rem;
+      color: #fff;
+      box-shadow: inset -3px -3px 6px rgba(0, 0, 0, 0.45);
+    }
+
+    .brand h1 {
+      font-size: 1.3rem;
+      font-weight: 900;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      background: linear-gradient(90deg, #ffffff, var(--accent-amber));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand span {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      background: #1e293b;
+      color: var(--text-main);
+      border: 1.5px solid #334155;
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover {
+      background: #283548;
+      border-color: #475569;
+      transform: translateY(-1px);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #ff7c2e 0%, #e04d00 100%);
+      border-color: #ffab78;
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(255, 107, 26, 0.35);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(180deg, #ff8f4a 0%, #f05607 100%);
+      border-color: #ffd1b5;
+    }
+
+    /* ================= LED SCOREBOARD HUD ================= */
+    .hud-grid {
+      width: 100%;
+      max-width: 1120px;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      background: #070b14;
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 9px 12px;
+      margin-bottom: 10px;
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.8);
+    }
+
+    .hud-cell {
+      background: #0f1626;
+      border: 1px solid #1e2a45;
+      border-radius: 10px;
+      padding: 6px 8px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .hud-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .hud-val {
+      font-family: var(--font-mono);
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: var(--accent-amber);
+      text-shadow: 0 0 10px rgba(251, 191, 36, 0.35);
+    }
+
+    .hud-val.cyan {
+      color: var(--accent-cyan);
+      text-shadow: 0 0 10px rgba(34, 211, 238, 0.35);
+    }
+
+    .hud-val.green {
+      color: var(--accent-green);
+      text-shadow: 0 0 10px rgba(16, 185, 129, 0.35);
+    }
+
+    .hud-val.amber-warn {
+      color: #fb923c;
+      text-shadow: 0 0 12px rgba(251, 146, 60, 0.7);
+    }
+
+    .hud-val.red-urgent {
+      color: var(--accent-red);
+      text-shadow: 0 0 14px rgba(244, 63, 94, 0.9);
+      animation: urgentPulse 0.45s infinite alternate;
+    }
+
+    @keyframes urgentPulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.08); }
+    }
+
+    /* ================= MAIN ARENA SPLIT LAYOUT ================= */
+    .arena-layout {
+      width: 100%;
+      max-width: 1120px;
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    /* Court Canvas Card */
+    .court-card {
+      background: var(--bg-panel);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .court-card.final-seconds {
+      border-color: var(--accent-red);
+      box-shadow: 0 0 24px rgba(244, 63, 94, 0.4);
+    }
+
+    .shot-clock-track {
+      width: 100%;
+      height: 10px;
+      background: #090e1a;
+      border: 1px solid #263552;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .shot-clock-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--accent-cyan), var(--accent-amber));
+      border-radius: 999px;
+      transition: width 0.08s linear;
+    }
+
+    .shot-clock-fill.danger {
+      background: linear-gradient(90deg, #f43f5e, #ff6b1a);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 360px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #0c1322;
+      border: 1px solid #1e2c4a;
+    }
+
+    canvas#courtCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Controls Deck Card */
+    .controls-card {
+      background: var(--bg-panel);
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .deck-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #1f2d47;
+    }
+
+    .mode-pill {
+      background: #172540;
+      color: var(--accent-cyan);
+      border: 1px solid #2b4575;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+    }
+
+    .peek-btn {
+      background: #231d3d;
+      color: #d8b4fe;
+      border: 1px solid #58439c;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .peek-btn:hover {
+      background: #302854;
+    }
+
+    .prompt-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      text-align: center;
+    }
+
+    /* Target Denary Banner (Denary -> Binary mode) */
+    .target-banner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: #0a101d;
+      border: 2px solid var(--accent-orange);
+      border-radius: 14px;
+      padding: 10px 18px;
+      box-shadow: 0 0 18px rgba(255, 107, 26, 0.2);
+    }
+
+    .target-banner span.lbl {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      font-weight: 800;
+    }
+
+    .target-banner span.num {
+      font-family: var(--font-mono);
+      font-size: 2.2rem;
+      font-weight: 900;
+      color: var(--accent-orange);
+    }
+
+    /* Bit Columns Container */
+    .bits-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin: 4px 0;
+    }
+
+    .bit-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pv-badge {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--accent-amber);
+      background: #0b111e;
+      border: 1px solid #273552;
+      border-radius: 6px;
+      padding: 3px 6px;
+      min-width: 44px;
+      text-align: center;
+    }
+
+    .pv-badge.masked {
+      color: #475569;
+      border-style: dashed;
+    }
+
+    /* Read-only LED Bit Tile (Binary -> Denary) */
+    .led-bit {
+      width: 54px;
+      height: 68px;
+      border-radius: 12px;
+      background: #0a101d;
+      border: 2px solid #263552;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 1.9rem;
+      font-weight: 900;
+      color: #475569;
+      box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.65);
+    }
+
+    .led-bit.is-one {
+      background: radial-gradient(circle at top, #134e4a, #062825);
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+      text-shadow: 0 0 12px rgba(34, 211, 238, 0.75);
+    }
+
+    /* Interactive Toggle Switch (Denary -> Binary) */
+    .toggle-switch {
+      width: 54px;
+      height: 76px;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #1b263b 0%, #0d1321 100%);
+      border: 2px solid #334155;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 4px;
+      box-shadow: 0 4px 0 #05080f;
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+
+    .toggle-switch:hover {
+      border-color: #64748b;
+    }
+
+    .toggle-switch:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #05080f;
+    }
+
+    .toggle-switch .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #334155;
+    }
+
+    .toggle-switch .val {
+      font-family: var(--font-mono);
+      font-size: 1.75rem;
+      font-weight: 900;
+      color: #94a3b8;
+    }
+
+    .toggle-switch .key-hint {
+      font-size: 0.62rem;
+      color: #64748b;
+      font-family: var(--font-mono);
+    }
+
+    .toggle-switch.on {
+      background: linear-gradient(180deg, #0d3b32 0%, #07221d 100%);
+      border-color: var(--accent-cyan);
+      box-shadow: 0 4px 0 #041713, 0 0 14px rgba(34, 211, 238, 0.25);
+    }
+
+    .toggle-switch.on .dot {
+      background: var(--accent-cyan);
+      box-shadow: 0 0 8px var(--accent-cyan);
+    }
+
+    .toggle-switch.on .val {
+      color: #ffffff;
+      text-shadow: 0 0 10px rgba(34, 211, 238, 0.85);
+    }
+
+    .live-binary-readout {
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* Input & Shoot Controls */
+    .shoot-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .denary-input {
+      width: 165px;
+      background: #080d18;
+      border: 2px solid #334155;
+      border-radius: 12px;
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 1.65rem;
+      font-weight: 900;
+      padding: 10px 14px;
+      text-align: center;
+      outline: none;
+    }
+
+    .denary-input:focus {
+      border-color: var(--accent-amber);
+      box-shadow: 0 0 14px rgba(251, 191, 36, 0.25);
+    }
+
+    .btn-shoot {
+      padding: 13px 28px;
+      font-size: 1.1rem;
+      border-radius: 12px;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+    }
+
+    .feedback-bar {
+      min-height: 28px;
+      background: #0b111e;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 8px 12px;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--accent-amber);
+    }
+
+    /* ================= MODALS ================= */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 17, 0.86);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-overlay.hidden {
+      display: none;
+    }
+
+    .modal-box {
+      background: #111827;
+      border: 2px solid #334155;
+      border-radius: 18px;
+      max-width: 580px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 24px 54px rgba(0, 0, 0, 0.75);
+    }
+
+    .modal-box h2 {
+      font-size: 1.45rem;
+      color: var(--accent-amber);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .modal-box p, .modal-box li {
+      color: #cbd5e1;
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+
+    .modal-box ul {
+      padding-left: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .duration-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .dur-pill {
+      background: #0a101d;
+      border: 1.5px solid #273552;
+      color: var(--text-muted);
+      border-radius: 10px;
+      padding: 9px 6px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.14s ease;
+    }
+
+    .dur-pill:hover {
+      border-color: var(--accent-cyan);
+      color: #ffffff;
+    }
+
+    .dur-pill.selected {
+      background: #112a3d;
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+      box-shadow: 0 0 12px rgba(34, 211, 238, 0.25);
+    }
+
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      gap: 8px;
+    }
+
+    .lvl-card {
+      background: #0a101d;
+      border: 1.5px solid #273552;
+      border-radius: 12px;
+      padding: 11px;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .lvl-card:hover {
+      border-color: var(--accent-orange);
+      background: #141e33;
+    }
+
+    .lvl-card .t {
+      font-weight: 800;
+      font-size: 0.9rem;
+      color: var(--accent-amber);
+      margin-bottom: 3px;
+    }
+
+    .lvl-card .d {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .cheat-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      text-align: center;
+      font-size: 0.88rem;
+    }
+
+    .cheat-table th, .cheat-table td {
+      border: 1px solid #273552;
+      padding: 6px;
+    }
+
+    .cheat-table th {
+      background: #0a101d;
+      color: var(--accent-amber);
+    }
+
+    .cheat-table td {
+      background: #151f33;
+      color: var(--accent-cyan);
+      font-weight: 800;
+    }
+
+    .rank-pill {
+      display: inline-block;
+      align-self: flex-start;
+      background: linear-gradient(90deg, #251d47, #37276b);
+      border: 1.5px solid var(--accent-amber);
+      color: var(--accent-amber);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-weight: 900;
+      font-size: 0.92rem;
+      text-transform: uppercase;
+    }
+
+    .recap-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .recap-box {
+      background: #0a101d;
+      border: 1px solid #273552;
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .recap-box .k {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .recap-box .v {
+      font-family: var(--font-mono);
+      font-size: 1.45rem;
+      font-weight: 900;
+      color: var(--accent-cyan);
+      margin-top: 2px;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 880px) {
+      .arena-layout {
+        grid-template-columns: 1fr;
+      }
+      .canvas-wrap {
+        height: 270px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .hud-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .led-bit, .toggle-switch {
+        width: 38px;
+        height: 60px;
+      }
+      .led-bit {
+        font-size: 1.35rem;
+      }
+      .toggle-switch .val {
+        font-size: 1.3rem;
+      }
+      .pv-badge {
+        min-width: 34px;
+        font-size: 0.68rem;
+        padding: 2px 3px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header -->
+  <header>
+    <div class="brand">
+      <div class="brand-badge">01</div>
+      <div>
+        <h1>Binary Hoops</h1>
+        <span>Arcade Base-2 &harr; Base-10 Trainer</span>
+      </div>
+    </div>
+    <div class="header-controls">
+      <button type="button" class="btn" id="btnOpenLevels">🏀 Levels &amp; Clock</button>
+      <button type="button" class="btn" id="btnOpenCheat">📘 Cheat Sheet</button>
+      <button type="button" class="btn" id="btnToggleAudio">🔊 Sound: ON</button>
+    </div>
+  </header>
+
+  <!-- LED Scoreboard HUD -->
+  <section class="hud-grid" aria-label="Scoreboard">
+    <div class="hud-cell">
+      <span class="hud-label">Game Clock</span>
+      <span class="hud-val cyan" id="hudGameClock">03:00</span>
+    </div>
+    <div class="hud-cell">
+      <span class="hud-label">Level</span>
+      <span class="hud-val cyan" id="hudLevel">1 / 5</span>
+    </div>
+    <div class="hud-cell">
+      <span class="hud-label">Score</span>
+      <span class="hud-val" id="hudScore">0</span>
+    </div>
+    <div class="hud-cell">
+      <span class="hud-label">Level Goal</span>
+      <span class="hud-val green" id="hudGoal">0 / 5</span>
+    </div>
+    <div class="hud-cell">
+      <span class="hud-label">Streak</span>
+      <span class="hud-val" id="hudStreak">0🔥</span>
+    </div>
+    <div class="hud-cell">
+      <span class="hud-label">Shot Clock</span>
+      <span class="hud-val" id="hudShotClock">20s</span>
+    </div>
+  </section>
+
+  <!-- Main Arena Split: Left Court Canvas / Right Interactive Console -->
+  <main class="arena-layout">
+    <!-- Left / Top: Basketball Court Canvas -->
+    <section class="court-card" id="courtCard">
+      <div class="shot-clock-track" title="Shot Clock Progress">
+        <div class="shot-clock-fill" id="shotClockBar"></div>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="courtCanvas"></canvas>
+      </div>
+    </section>
+
+    <!-- Right / Bottom: Conversion Control Console -->
+    <section class="controls-card">
+      <div class="deck-top">
+        <span class="mode-pill" id="modeBadge">LEVEL 1 • 4-BIT BINARY → DENARY</span>
+        <button type="button" class="peek-btn" id="btnPeekHeaders" style="display:none;">👁️ Peek Place Values (-1 pt)</button>
+      </div>
+
+      <div class="prompt-title" id="promptTitle">Decode the binary pattern into denary:</div>
+
+      <!-- Target Denary Box (shown in Denary -> Binary mode) -->
+      <div class="target-banner" id="targetDenaryBanner" style="display:none;">
+        <span class="lbl">Target Denary</span>
+        <span class="num" id="targetDenaryNum">13</span>
+      </div>
+
+      <!-- Dynamic Bit Display or Interactive Switches -->
+      <div class="bits-grid" id="bitsGrid"></div>
+
+      <!-- Live Binary Readout (shown in Denary -> Binary mode) -->
+      <div class="live-binary-readout" id="liveBinaryReadout" style="display:none;">
+        Switches: <strong id="liveBitsText" style="color:var(--accent-cyan);">0000</strong>
+      </div>
+
+      <!-- Input & Shoot Action Row -->
+      <div class="shoot-row">
+        <input
+          type="number"
+          id="denaryInput"
+          class="denary-input"
+          placeholder="?"
+          min="0"
+          max="255"
+          autocomplete="off"
+          aria-label="Denary answer"
+        />
+        <button type="button" class="btn btn-primary btn-shoot" id="btnShoot">🏀 SHOOT!</button>
+      </div>
+
+      <!-- Educational Math Feedback Bar -->
+      <div class="feedback-bar" id="feedbackBar">
+        Tip: Add together the place values where the bit is 1!
+      </div>
+    </section>
+  </main>
+
+  <!-- Start / Level & Clock Select Modal -->
+  <div class="modal-overlay" id="startModal">
+    <div class="modal-box">
+      <h2>🏀 Binary Hoops</h2>
+      <p>
+        Master <strong>Binary (Base-2)</strong> and <strong>Denary (Base-10)</strong> conversions before the shot clock expires!
+      </p>
+      <ul>
+        <li><strong>Swish (+1 pt):</strong> Score 3+ in a row for a <strong>+1 Streak Bonus</strong> on every make!</li>
+        <li><strong>Level Up (+10s Bonus):</strong> Score 5 baskets in a level to advance and gain +10s on timed clocks.</li>
+        <li><strong>Brick / Shot Clock Violation (-1 pt):</strong> Missing a shot or letting the 20s shot clock expire deducts 1 point.</li>
+        <li><strong>Hotkeys:</strong> Press keys <strong>1–8</strong> to flip switches left-to-right, and <strong>Enter</strong> to shoot.</li>
+      </ul>
+
+      <div>
+        <p style="font-size:0.78rem; text-transform:uppercase; letter-spacing:0.8px; color:var(--text-muted); font-weight:800; margin-bottom:6px;">
+          Select Overall Game Clock:
+        </p>
+        <div class="duration-grid" id="startDurationGrid">
+          <button type="button" class="dur-pill" data-sec="120">⏱️ 2:00</button>
+          <button type="button" class="dur-pill selected" data-sec="180">⏱️ 3:00</button>
+          <button type="button" class="dur-pill" data-sec="300">⏱️ 5:00</button>
+          <button type="button" class="dur-pill" data-sec="0">♾️ Endless</button>
+        </div>
+      </div>
+
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:4px;">
+        <span style="font-size:0.86rem; color:var(--accent-amber); font-weight:800;" id="bestScoreLabel">🏆 High Score: 0</span>
+        <button type="button" class="btn btn-primary" id="btnStartCampaign">▶ Start Tip-Off</button>
+      </div>
+
+      <div style="border-top:1px solid #273552; padding-top:12px;">
+        <p style="font-size:0.78rem; text-transform:uppercase; letter-spacing:0.8px; color:var(--text-muted); font-weight:800; margin-bottom:8px;">
+          Or Jump Directly to Any Level:
+        </p>
+        <div class="levels-grid" id="levelsGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cheat Sheet Reference Modal -->
+  <div class="modal-overlay hidden" id="cheatModal">
+    <div class="modal-box">
+      <h2>📘 Binary &harr; Denary Cheat Sheet</h2>
+      <p>
+        Each binary column doubles in value from right to left (powers of 2):
+      </p>
+      <div style="overflow-x:auto;">
+        <table class="cheat-table">
+          <thead>
+            <tr>
+              <th>128</th>
+              <th>64</th>
+              <th>32</th>
+              <th>16</th>
+              <th>8</th>
+              <th>4</th>
+              <th>2</th>
+              <th>1</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>0</td>
+              <td>0</td>
+              <td>0</td>
+              <td>0</td>
+              <td>1</td>
+              <td>0</td>
+              <td>1</td>
+              <td>1</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        <strong>Example:</strong> <code style="color:var(--accent-cyan);">00001011₂</code> has <strong>1</strong>s under <strong>8</strong>, <strong>2</strong>, and <strong>1</strong> &rarr; <code style="color:var(--accent-amber);">8 + 2 + 1 = 11₁₀</code>.
+      </p>
+      <ul>
+        <li><strong>Binary &rarr; Denary:</strong> Add the column headers wherever a <strong>1</strong> is lit.</li>
+        <li><strong>Denary &rarr; Binary:</strong> Turn on the largest switches that fit into your target number without exceeding it.</li>
+      </ul>
+      <div style="display:flex; justify-content:flex-end;">
+        <button type="button" class="btn btn-primary" id="btnCloseCheat">Back to Game</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Post-Game Recap Modal -->
+  <div class="modal-overlay hidden" id="recapModal">
+    <div class="modal-box">
+      <h2 id="recapTitle">📯 Final Buzzer — Game Over</h2>
+      <div class="rank-pill" id="recapRank">🏅 Rank: Rookie</div>
+      <p id="recapSubtitle">Time expired! Here is your post-game scouting report:</p>
+
+      <div class="recap-grid">
+        <div class="recap-box">
+          <div class="k">Final Score</div>
+          <div class="v" id="recapScore">0</div>
+        </div>
+        <div class="recap-box">
+          <div class="k">Highest Level</div>
+          <div class="v" id="recapLevel">1 / 5</div>
+        </div>
+        <div class="recap-box">
+          <div class="k">Shooting Accuracy</div>
+          <div class="v" id="recapAccuracy">100%</div>
+        </div>
+        <div class="recap-box">
+          <div class="k">Shots Made / Taken</div>
+          <div class="v" id="recapShots">0 / 0</div>
+        </div>
+        <div class="recap-box" style="grid-column: span 2;">
+          <div class="k">Best Streak</div>
+          <div class="v" id="recapStreak">0🔥</div>
+        </div>
+      </div>
+
+      <div>
+        <p style="font-size:0.78rem; text-transform:uppercase; letter-spacing:0.8px; color:var(--text-muted); font-weight:800; margin-bottom:6px;">
+          Match Length for Next Game:
+        </p>
+        <div class="duration-grid" id="recapDurationGrid">
+          <button type="button" class="dur-pill" data-sec="120">⏱️ 2:00</button>
+          <button type="button" class="dur-pill selected" data-sec="180">⏱️ 3:00</button>
+          <button type="button" class="dur-pill" data-sec="300">⏱️ 5:00</button>
+          <button type="button" class="dur-pill" data-sec="0">♾️ Endless</button>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:4px;">
+        <button type="button" class="btn" id="btnRecapLevels">🏀 Level Select</button>
+        <button type="button" class="btn btn-primary" id="btnPlayAgain">🔄 Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =========================================================================
+       * 1. WEB AUDIO API SYNTHESIZER (Zero external sound assets)
+       * ========================================================================= */
+      class ArcadeAudio {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+        }
+
+        unlock() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              this.ctx = new AudioCtx();
+            }
+          }
+          if (this.ctx && this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+          }
+        }
+
+        toggleMute() {
+          this.muted = !this.muted;
+          return this.muted;
+        }
+
+        playSwitch(turnedOn) {
+          if (this.muted) return;
+          this.unlock();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(turnedOn ? 520 : 340, now);
+          osc.frequency.exponentialRampToValueAtTime(turnedOn ? 820 : 210, now + 0.055);
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.065);
+        }
+
+        playRelease() {
+          if (this.muted) return;
+          this.unlock();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.exponentialRampToValueAtTime(430, now + 0.16);
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.19);
+        }
+
+        playSwish(streak = 1) {
+          if (this.muted) return;
+          this.unlock();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+
+          // Filtered noise burst for net swish
+          const len = Math.floor(this.ctx.sampleRate * 0.25);
+          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.35));
+          }
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buf;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = "bandpass";
+          filter.frequency.setValueAtTime(2400, now);
+          filter.Q.value = 1.4;
+
+          const nGain = this.ctx.createGain();
+          nGain.gain.setValueAtTime(0.3, now);
+          nGain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+
+          noise.connect(filter);
+          filter.connect(nGain);
+          nGain.connect(this.ctx.destination);
+          noise.start(now);
+
+          // Celebratory arpeggio
+          const mult = Math.min(1.35, 1 + (streak - 1) * 0.04);
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((freq, i) => {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = "triangle";
+            const t = now + i * 0.05;
+            osc.frequency.setValueAtTime(freq * mult, t);
+            g.gain.setValueAtTime(0.13, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+            osc.connect(g);
+            g.connect(this.ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.22);
+          });
+        }
+
+        playBrick() {
+          if (this.muted) return;
+          this.unlock();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+
+          // Rim clank
+          const clank = this.ctx.createOscillator();
+          const cGain = this.ctx.createGain();
+          clank.type = "square";
+          clank.frequency.setValueAtTime(195, now);
+          clank.frequency.exponentialRampToValueAtTime(92, now + 0.14);
+          cGain.gain.setValueAtTime(0.2, now);
+          cGain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+          clank.connect(cGain);
+          cGain.connect(this.ctx.destination);
+          clank.start(now);
+          clank.stop(now + 0.16);
+
+          // Miss buzzer
+          const buz = this.ctx.createOscillator();
+          const bGain = this.ctx.createGain();
+          buz.type = "sawtooth";
+          buz.frequency.setValueAtTime(112, now + 0.07);
+          buz.frequency.linearRampToValueAtTime(86, now + 0.38);
+          bGain.gain.setValueAtTime(0.14, now + 0.07);
+          bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+          buz.connect(bGain);
+          bGain.connect(this.ctx.destination);
+          buz.start(now + 0.07);
+          buz.stop(now + 0.42);
+        }
+
+        playShotTick(urgent) {
+          if (this.muted) return;
+          this.unlock();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(urgent ? 960 : 740, now);
+          g.gain.setValueAtTime(0.08, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+          osc.connect(g);
+          g.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.055);
+        }
+
+        playFinalTick(sec) {
+          if (this.muted) return;
+          this.unlock();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(sec <= 3 ? 1160 : 880, now);
+          g.gain.setValueAtTime(0.14, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.connect(g);
+          g.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.1);
+        }
+
+        playLevelUp() {
+          if (this.muted) return;
+          this.unlock();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const notes = [440, 554.37, 659.25, 880, 1108.73];
+          notes.forEach((f, idx) => {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = "square";
+            const t = now + idx * 0.075;
+            osc.frequency.setValueAtTime(f, t);
+            g.gain.setValueAtTime(0.1, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+            osc.connect(g);
+            g.connect(this.ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.24);
+          });
+        }
+
+        playArenaHorn() {
+          if (this.muted) return;
+          this.unlock();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          [146.83, 185.0, 220.0].forEach((freq) => {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = "sawtooth";
+            osc.frequency.setValueAtTime(freq, now);
+            osc.frequency.linearRampToValueAtTime(freq * 0.95, now + 1.1);
+            g.gain.setValueAtTime(0.13, now);
+            g.gain.setValueAtTime(0.13, now + 0.85);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
+            osc.connect(g);
+            g.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 1.22);
+          });
+        }
+      }
+
+      const audio = new ArcadeAudio();
+
+      /* =========================================================================
+       * 2. CURRICULUM LEVELS CONFIG
+       * ========================================================================= */
+      const LEVELS = [
+        {
+          id: 1,
+          name: "Level 1: Rookie Warmup",
+          desc: "4-bit Binary → Denary (0–15) with place-value helpers.",
+          bits: 4,
+          mode: "BIN_TO_DEC",
+          showHeaders: true,
+          goal: 5,
+          shotClock: 20
+        },
+        {
+          id: 2,
+          name: "Level 2: Bench Spark",
+          desc: "4-bit Denary → Binary switches (0–15) with helpers.",
+          bits: 4,
+          mode: "DEC_TO_BIN",
+          showHeaders: true,
+          goal: 5,
+          shotClock: 20
+        },
+        {
+          id: 3,
+          name: "Level 3: Sixth Man",
+          desc: "6-bit Mixed conversions (0–63) with place helpers.",
+          bits: 6,
+          mode: "MIXED",
+          showHeaders: true,
+          goal: 5,
+          shotClock: 20
+        },
+        {
+          id: 4,
+          name: "Level 4: All-Star",
+          desc: "8-bit Byte Mixed (0–255) with place-value helpers.",
+          bits: 8,
+          mode: "MIXED",
+          showHeaders: true,
+          goal: 5,
+          shotClock: 20
+        },
+        {
+          id: 5,
+          name: "Level 5: Clutch Finals",
+          desc: "8-bit Mixed (0–255) • Hidden place values!",
+          bits: 8,
+          mode: "MIXED",
+          showHeaders: false,
+          goal: 5,
+          shotClock: 20
+        }
+      ];
+
+      /* =========================================================================
+       * 3. GAME STATE & DOM ELEMENTS
+       * ========================================================================= */
+      const state = {
+        phase: "MENU", // "MENU" | "PLAYING" | "PAUSED" | "GAMEOVER"
+        levelIdx: 0,
+        highestLevel: 1,
+        score: 0,
+        highScore: parseInt(localStorage.getItem("binaryHoopsBest") || "0", 10) || 0,
+        levelMade: 0,
+        totalMade: 0,
+        totalAttempts: 0,
+        streak: 0,
+        bestStreak: 0,
+        questionMode: "BIN_TO_DEC",
+        targetDenary: 0,
+        bits: [], // MSB at index 0
+        headersVisible: true,
+        shotTimeLeft: 20,
+        shotTimeMax: 20,
+        lastShotWholeSec: 20,
+        matchDuration: 180, // 0 = Endless
+        gameTimeLeft: 180,
+        lastGameWholeSec: 180,
+        animatingShot: false,
+        prevTarget: -1
+      };
+
+      const dom = {
+        hudGameClock: document.getElementById("hudGameClock"),
+        hudLevel: document.getElementById("hudLevel"),
+        hudScore: document.getElementById("hudScore"),
+        hudGoal: document.getElementById("hudGoal"),
+        hudStreak: document.getElementById("hudStreak"),
+        hudShotClock: document.getElementById("hudShotClock"),
+        shotClockBar: document.getElementById("shotClockBar"),
+        courtCard: document.getElementById("courtCard"),
+        canvas: document.getElementById("courtCanvas"),
+        modeBadge: document.getElementById("modeBadge"),
+        btnPeekHeaders: document.getElementById("btnPeekHeaders"),
+        promptTitle: document.getElementById("promptTitle"),
+        targetDenaryBanner: document.getElementById("targetDenaryBanner"),
+        targetDenaryNum: document.getElementById("targetDenaryNum"),
+        bitsGrid: document.getElementById("bitsGrid"),
+        liveBinaryReadout: document.getElementById("liveBinaryReadout"),
+        liveBitsText: document.getElementById("liveBitsText"),
+        denaryInput: document.getElementById("denaryInput"),
+        btnShoot: document.getElementById("btnShoot"),
+        feedbackBar: document.getElementById("feedbackBar"),
+        startModal: document.getElementById("startModal"),
+        cheatModal: document.getElementById("cheatModal"),
+        recapModal: document.getElementById("recapModal"),
+        bestScoreLabel: document.getElementById("bestScoreLabel"),
+        levelsGrid: document.getElementById("levelsGrid")
+      };
+
+      const ctx = dom.canvas.getContext("2d");
+
+      /* =========================================================================
+       * 4. BASKETBALL COURT CANVAS & PHYSICS ANIMATION ENGINE
+       * ========================================================================= */
+      const anim = {
+        width: 560,
+        height: 360,
+        idlePhase: 0,
+        netRipple: 0,
+        rimShake: 0,
+        flashColor: null,
+        flashAlpha: 0,
+        particles: [],
+        popups: [], // { text, x, y, color, life }
+        shot: {
+          active: false,
+          isMake: false,
+          progress: 0,
+          duration: 0.72,
+          startX: 110,
+          startY: 250,
+          rimX: 430,
+          rimY: 135,
+          ballX: 110,
+          ballY: 250,
+          ballRot: 0,
+          onComplete: null
+        }
+      };
+
+      function resizeCanvas() {
+        const rect = dom.canvas.parentElement.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        anim.width = Math.max(300, rect.width);
+        anim.height = Math.max(220, rect.height);
+        dom.canvas.width = Math.floor(anim.width * dpr);
+        dom.canvas.height = Math.floor(anim.height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function spawnConfetti(x, y) {
+        const colors = ["#fbbf24", "#22d3ee", "#10b981", "#ff6b1a", "#ffffff"];
+        for (let i = 0; i < 36; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 1.8 + Math.random() * 4.5;
+          anim.particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 2.2,
+            size: 4 + Math.random() * 4,
+            color: colors[i % colors.length],
+            life: 1.0
+          });
+        }
+      }
+
+      function spawnPopup(text, x, y, color) {
+        anim.popups.push({
+          text,
+          x,
+          y,
+          color,
+          life: 1.0
+        });
+      }
+
+      function triggerShotAnimation(isMake, callback) {
+        state.animatingShot = true;
+        audio.playRelease();
+
+        const w = anim.width;
+        const h = anim.height;
+        anim.shot.active = true;
+        anim.shot.isMake = isMake;
+        anim.shot.progress = 0;
+        anim.shot.duration = 0.7;
+        anim.shot.startX = w * 0.2;
+        anim.shot.startY = h * 0.72;
+        anim.shot.rimX = w * 0.78;
+        anim.shot.rimY = h * 0.38;
+        anim.shot.ballX = anim.shot.startX;
+        anim.shot.ballY = anim.shot.startY;
+        anim.shot.ballRot = 0;
+        anim.shot.onComplete = callback;
+      }
+
+      function updateCourtPhysics(dt) {
+        anim.idlePhase += dt * 4.2;
+
+        if (anim.netRipple > 0) {
+          anim.netRipple = Math.max(0, anim.netRipple - dt * 2.2);
+        }
+        if (anim.rimShake > 0) {
+          anim.rimShake = Math.max(0, anim.rimShake - dt * 3.0);
+        }
+        if (anim.flashAlpha > 0) {
+          anim.flashAlpha = Math.max(0, anim.flashAlpha - dt * 1.8);
+        }
+
+        // Update particles
+        for (let i = anim.particles.length - 1; i >= 0; i--) {
+          const p = anim.particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.16;
+          p.life -= dt * 1.35;
+          if (p.life <= 0) {
+            anim.particles.splice(i, 1);
+          }
+        }
+
+        // Update floating score popups
+        for (let i = anim.popups.length - 1; i >= 0; i--) {
+          const pop = anim.popups[i];
+          pop.y -= dt * 42;
+          pop.life -= dt * 0.9;
+          if (pop.life <= 0) {
+            anim.popups.splice(i, 1);
+          }
+        }
+
+        // Update active shot flight
+        const s = anim.shot;
+        if (s.active) {
+          const prevP = s.progress;
+          s.progress += dt / s.duration;
+          const t = Math.min(1, s.progress);
+          s.ballRot += dt * (s.isMake ? 11 : -13);
+
+          const arcPeak = Math.min(s.startY, s.rimY) - anim.height * 0.34;
+
+          if (s.isMake) {
+            // Clean parabolic arc directly through center of rim and down through net
+            if (t <= 0.72) {
+              const u = t / 0.72;
+              s.ballX = s.startX + (s.rimX - s.startX) * u;
+              const linearY = s.startY + (s.rimY - s.startY) * u;
+              const parabola = 4 * u * (1 - u) * (linearY - arcPeak);
+              s.ballY = linearY - parabola;
+            } else {
+              // Drop straight down through the net
+              const u = (t - 0.72) / 0.28;
+              s.ballX = s.rimX;
+              s.ballY = s.rimY + u * (anim.height * 0.38);
+            }
+
+            // Trigger swish effects right as ball crosses the rim
+            if (prevP < 0.72 && t >= 0.72) {
+              anim.netRipple = 1.0;
+              anim.flashColor = "#10b981";
+              anim.flashAlpha = 0.24;
+              spawnConfetti(s.rimX, s.rimY + 12);
+              audio.playSwish(state.streak + 1);
+            }
+          } else {
+            // Miss / Brick: hits front of rim at t=0.62 and deflects downward/left
+            const frontRimX = s.rimX - 24;
+            const frontRimY = s.rimY - 2;
+            if (t <= 0.62) {
+              const u = t / 0.62;
+              s.ballX = s.startX + (frontRimX - s.startX) * u;
+              const linearY = s.startY + (frontRimY - s.startY) * u;
+              const parabola = 4 * u * (1 - u) * (linearY - arcPeak);
+              s.ballY = linearY - parabola;
+            } else {
+              const u = (t - 0.62) / 0.38;
+              s.ballX = frontRimX - u * (anim.width * 0.18);
+              s.ballY = frontRimY - Math.sin(u * Math.PI) * 35 + u * u * (anim.height * 0.45);
+            }
+
+            if (prevP < 0.62 && t >= 0.62) {
+              anim.rimShake = 1.0;
+              anim.flashColor = "#f43f5e";
+              anim.flashAlpha = 0.24;
+              audio.playBrick();
+            }
+          }
+
+          if (s.progress >= 1) {
+            s.active = false;
+            state.animatingShot = false;
+            if (typeof s.onComplete === "function") {
+              s.onComplete();
+            }
+          }
+        }
+      }
+
+      function drawBasketball(x, y, radius, rotation) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rotation);
+
+        // Main orange sphere gradient
+        const grad = ctx.createRadialGradient(-radius * 0.3, -radius * 0.3, radius * 0.15, 0, 0, radius);
+        grad.addColorStop(0, "#ff9e54");
+        grad.addColorStop(0.65, "#ea580c");
+        grad.addColorStop(1, "#7c2d12");
+
+        ctx.beginPath();
+        ctx.arc(0, 0, radius, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = "#1c0a00";
+        ctx.stroke();
+
+        // Classic basketball seam lines
+        ctx.strokeStyle = "#291002";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-radius, 0);
+        ctx.lineTo(radius, 0);
+        ctx.moveTo(0, -radius);
+        ctx.lineTo(0, radius);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(-radius * 0.62, 0, radius * 0.72, -Math.PI * 0.38, Math.PI * 0.38);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(radius * 0.62, 0, radius * 0.72, Math.PI * 0.62, Math.PI * 1.38);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawCourt() {
+        const w = anim.width;
+        const h = anim.height;
+        const floorY = h * 0.76;
+
+        ctx.clearRect(0, 0, w, h);
+
+        // 1. Arena Wall Backdrop
+        const wallGrad = ctx.createLinearGradient(0, 0, 0, floorY);
+        wallGrad.addColorStop(0, "#0b1224");
+        wallGrad.addColorStop(1, "#162342");
+        ctx.fillStyle = wallGrad;
+        ctx.fillRect(0, 0, w, floorY);
+
+        // Subtle arena crowd/spotlight beams
+        ctx.save();
+        ctx.fillStyle = "rgba(34, 211, 238, 0.04)";
+        ctx.beginPath();
+        ctx.moveTo(w * 0.25, 0);
+        ctx.lineTo(w * 0.05, floorY);
+        ctx.lineTo(w * 0.45, floorY);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = "rgba(251, 191, 36, 0.04)";
+        ctx.beginPath();
+        ctx.moveTo(w * 0.75, 0);
+        ctx.lineTo(w * 0.55, floorY);
+        ctx.lineTo(w * 0.95, floorY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // 2. Hardwood Court Floor
+        const floorGrad = ctx.createLinearGradient(0, floorY, 0, h);
+        floorGrad.addColorStop(0, "#b86b28");
+        floorGrad.addColorStop(1, "#7c3f11");
+        ctx.fillStyle = floorGrad;
+        ctx.fillRect(0, floorY, w, h - floorY);
+
+        // Hardwood plank lines
+        ctx.strokeStyle = "rgba(62, 27, 5, 0.35)";
+        ctx.lineWidth = 1;
+        for (let py = floorY + 12; py < h; py += 14) {
+          ctx.beginPath();
+          ctx.moveTo(0, py);
+          ctx.lineTo(w, py);
+          ctx.stroke();
+        }
+
+        // Court paint / key & free-throw line
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(0, floorY);
+        ctx.lineTo(w, floorY);
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(220, 38, 38, 0.22)";
+        ctx.fillRect(w * 0.56, floorY, w * 0.36, h - floorY);
+        ctx.strokeRect(w * 0.56, floorY, w * 0.36, h - floorY);
+
+        // 3. Hoop Stanchion, Backboard, Rim & Net
+        const shakeOffsetX = anim.rimShake > 0 ? Math.sin(anim.rimShake * 38) * 5 * anim.rimShake : 0;
+        const rimX = w * 0.78 + shakeOffsetX;
+        const rimY = h * 0.38;
+        const rimRadius = 25;
+
+        // Pole & support arm
+        ctx.strokeStyle = "#334155";
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.91, floorY);
+        ctx.lineTo(w * 0.91, rimY - 48);
+        ctx.lineTo(rimX + 34, rimY - 48);
+        ctx.stroke();
+
+        // Glass Backboard
+        const bbX = rimX + 30;
+        const bbTop = rimY - 68;
+        const bbHeight = 86;
+        ctx.fillStyle = "rgba(226, 232, 240, 0.18)";
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = 3;
+        ctx.fillRect(bbX, bbTop, 8, bbHeight);
+        ctx.strokeRect(bbX, bbTop, 8, bbHeight);
+
+        // Orange shooter's square on backboard
+        ctx.strokeStyle = "#ff6b1a";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(bbX - 1, rimY - 28, 6, 26);
+
+        // Woven Net (with dynamic swish ripple)
+        const netTopY = rimY + 2;
+        const netBottomY = rimY + 42;
+        const sway = anim.netRipple > 0 ? Math.sin(anim.netRipple * 18) * 10 * anim.netRipple : 0;
+        const flare = anim.netRipple > 0 ? Math.sin(anim.netRipple * Math.PI) * 8 : 0;
+
+        ctx.strokeStyle = "rgba(248, 250, 252, 0.82)";
+        ctx.lineWidth = 1.6;
+        const strands = 6;
+        for (let i = 0; i <= strands; i++) {
+          const u = i / strands;
+          const topX = rimX - rimRadius + 4 + u * (rimRadius * 2 - 8);
+          const botX = rimX - (rimRadius * 0.62 + flare) + u * ((rimRadius * 0.62 + flare) * 2) + sway;
+          ctx.beginPath();
+          ctx.moveTo(topX, netTopY);
+          ctx.quadraticCurveTo((topX + botX) * 0.5 + sway * 0.5, (netTopY + netBottomY) * 0.5, botX, netBottomY);
+          ctx.stroke();
+        }
+        // Horizontal net cross-mesh
+        for (let row = 1; row <= 3; row++) {
+          const v = row / 4;
+          const yRow = netTopY + v * (netBottomY - netTopY);
+          const halfW = (rimRadius - 4) * (1 - v * 0.35) + flare * v;
+          ctx.beginPath();
+          ctx.moveTo(rimX - halfW + sway * v, yRow);
+          ctx.lineTo(rimX + halfW + sway * v, yRow);
+          ctx.stroke();
+        }
+
+        // Orange Metal Rim
+        ctx.strokeStyle = "#ff5500";
+        ctx.lineWidth = 5;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(rimX - rimRadius, rimY);
+        ctx.lineTo(rimX + rimRadius + 5, rimY);
+        ctx.stroke();
+
+        // 4. Basketball (either in-flight shot or gently dribbling at shooter spot)
+        if (anim.shot.active) {
+          drawBasketball(anim.shot.ballX, anim.shot.ballY, 17, anim.shot.ballRot);
+        } else {
+          const dribbleBounce = Math.abs(Math.sin(anim.idlePhase)) * 22;
+          const ballX = w * 0.2;
+          const ballY = floorY - 17 - dribbleBounce;
+          // Floor shadow
+          ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+          ctx.beginPath();
+          ctx.ellipse(ballX, floorY + 2, 16 - dribbleBounce * 0.25, 4, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          drawBasketball(ballX, ballY, 17, Math.sin(anim.idlePhase) * 0.25);
+        }
+
+        // 5. Screen Flash Overlay on Make/Miss
+        if (anim.flashAlpha > 0 && anim.flashColor) {
+          ctx.fillStyle = anim.flashColor;
+          ctx.globalAlpha = anim.flashAlpha;
+          ctx.fillRect(0, 0, w, h);
+          ctx.globalAlpha = 1;
+        }
+
+        // 6. Confetti Particles
+        for (const p of anim.particles) {
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(p.x, p.y, p.size, p.size);
+        }
+        ctx.globalAlpha = 1;
+
+        // 7. Floating Score Callout Popups
+        ctx.textAlign = "center";
+        ctx.font = "900 20px system-ui, sans-serif";
+        for (const pop of anim.popups) {
+          ctx.globalAlpha = Math.max(0, pop.life);
+          ctx.fillStyle = "#090d16";
+          ctx.fillText(pop.text, pop.x + 2, pop.y + 2);
+          ctx.fillStyle = pop.color;
+          ctx.fillText(pop.text, pop.x, pop.y);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      /* =========================================================================
+       * 5. BINARY / DENARY MATH & QUESTION GENERATOR
+       * ========================================================================= */
+      function getPlaceValues(bitCount) {
+        const arr = [];
+        for (let i = bitCount - 1; i >= 0; i--) {
+          arr.push(Math.pow(2, i));
+        }
+        return arr;
+      }
+
+      function denaryToBits(num, bitCount) {
+        const res = [];
+        for (let i = bitCount - 1; i >= 0; i--) {
+          res.push((num >> i) & 1);
+        }
+        return res;
+      }
+
+      function bitsToDenary(bitsArr) {
+        let total = 0;
+        const len = bitsArr.length;
+        for (let i = 0; i < len; i++) {
+          if (bitsArr[i] === 1) {
+            total += Math.pow(2, len - 1 - i);
+          }
+        }
+        return total;
+      }
+
+      function formatEquation(denaryVal, bitCount) {
+        const bits = denaryToBits(denaryVal, bitCount);
+        const pvs = getPlaceValues(bitCount);
+        const terms = [];
+        bits.forEach((b, idx) => {
+          if (b === 1) terms.push(pvs[idx]);
+        });
+        const expr = terms.length > 0 ? terms.join(" + ") : "0";
+        return `${bits.join("")}₂ = ${expr} = ${denaryVal}₁₀`;
+      }
+
+      function generateQuestion() {
+        const lvl = LEVELS[state.levelIdx];
+        const maxVal = Math.pow(2, lvl.bits) - 1;
+
+        // Pick a non-zero number different from previous question
+        let candidate = 1;
+        do {
+          candidate = Math.floor(Math.random() * maxVal) + 1;
+        } while (candidate === state.prevTarget && maxVal > 1);
+        state.prevTarget = candidate;
+        state.targetDenary = candidate;
+
+        // Choose question direction
+        if (lvl.mode === "MIXED") {
+          state.questionMode = Math.random() < 0.5 ? "BIN_TO_DEC" : "DEC_TO_BIN";
+        } else {
+          state.questionMode = lvl.mode;
+        }
+
+        state.headersVisible = lvl.showHeaders;
+        state.shotTimeMax = lvl.shotClock;
+        state.shotTimeLeft = lvl.shotClock;
+        state.lastShotWholeSec = lvl.shotClock;
+
+        if (state.questionMode === "BIN_TO_DEC") {
+          state.bits = denaryToBits(candidate, lvl.bits);
+        } else {
+          state.bits = new Array(lvl.bits).fill(0);
+        }
+
+        renderQuestionUI();
+        updateHUD();
+      }
+
+      function renderQuestionUI() {
+        const lvl = LEVELS[state.levelIdx];
+        const pvs = getPlaceValues(lvl.bits);
+        const isBinToDec = state.questionMode === "BIN_TO_DEC";
+
+        dom.modeBadge.textContent = `${lvl.name.toUpperCase()} • ${lvl.bits}-BIT ${
+          isBinToDec ? "BINARY → DENARY" : "DENARY → BINARY"
+        }`;
+
+        // Toggle Peek Place Values button in Level 5 when headers are hidden
+        dom.btnPeekHeaders.style.display = !state.headersVisible ? "inline-flex" : "none";
+
+        dom.bitsGrid.innerHTML = "";
+
+        if (isBinToDec) {
+          dom.promptTitle.textContent = "Decode the glowing binary number into denary:";
+          dom.targetDenaryBanner.style.display = "none";
+          dom.liveBinaryReadout.style.display = "none";
+          dom.denaryInput.style.display = "inline-block";
+          dom.denaryInput.value = "";
+          dom.denaryInput.max = String(Math.pow(2, lvl.bits) - 1);
+
+          state.bits.forEach((bitVal, idx) => {
+            const col = document.createElement("div");
+            col.className = "bit-col";
+
+            const pv = document.createElement("div");
+            pv.className = "pv-badge" + (state.headersVisible ? "" : " masked");
+            pv.textContent = state.headersVisible ? pvs[idx] : "?";
+
+            const tile = document.createElement("div");
+            tile.className = "led-bit" + (bitVal === 1 ? " is-one" : "");
+            tile.textContent = bitVal;
+
+            col.appendChild(pv);
+            col.appendChild(tile);
+            dom.bitsGrid.appendChild(col);
+          });
+
+          if (state.phase === "PLAYING") {
+            setTimeout(() => dom.denaryInput.focus(), 20);
+          }
+        } else {
+          dom.promptTitle.textContent = "Flip the switches ON (1) to match the target denary:";
+          dom.targetDenaryBanner.style.display = "flex";
+          dom.targetDenaryNum.textContent = state.targetDenary;
+          dom.liveBinaryReadout.style.display = "block";
+          dom.liveBitsText.textContent = state.bits.join("");
+          dom.denaryInput.style.display = "none";
+
+          state.bits.forEach((bitVal, idx) => {
+            const col = document.createElement("div");
+            col.className = "bit-col";
+
+            const pv = document.createElement("div");
+            pv.className = "pv-badge" + (state.headersVisible ? "" : " masked");
+            pv.textContent = state.headersVisible ? pvs[idx] : "?";
+
+            const sw = document.createElement("button");
+            sw.type = "button";
+            sw.className = "toggle-switch" + (bitVal === 1 ? " on" : "");
+            sw.setAttribute("aria-label", `Bit ${idx + 1} place value ${pvs[idx]}`);
+            sw.innerHTML = `
+              <span class="dot"></span>
+              <span class="val">${bitVal}</span>
+              <span class="key-hint">[${idx + 1}]</span>
+            `;
+
+            sw.addEventListener("click", () => {
+              if (state.phase !== "PLAYING" || state.animatingShot) return;
+              toggleBitSwitch(idx);
+            });
+
+            col.appendChild(pv);
+            col.appendChild(sw);
+            dom.bitsGrid.appendChild(col);
+          });
+        }
+      }
+
+      function toggleBitSwitch(index) {
+        if (index < 0 || index >= state.bits.length) return;
+        state.bits[index] = state.bits[index] === 1 ? 0 : 1;
+        audio.playSwitch(state.bits[index] === 1);
+
+        const switches = dom.bitsGrid.querySelectorAll(".toggle-switch");
+        if (switches[index]) {
+          switches[index].classList.toggle("on", state.bits[index] === 1);
+          switches[index].querySelector(".val").textContent = state.bits[index];
+        }
+        dom.liveBitsText.textContent = state.bits.join("");
+      }
+
+      /* =========================================================================
+       * 6. SHOT EVALUATION, SCORING & TIMERS
+       * ========================================================================= */
+      function evaluateShot() {
+        if (state.phase !== "PLAYING" || state.animatingShot) return;
+
+        const lvl = LEVELS[state.levelIdx];
+        let submittedDenary = 0;
+
+        if (state.questionMode === "BIN_TO_DEC") {
+          const raw = dom.denaryInput.value.trim();
+          if (raw === "") {
+            dom.denaryInput.focus();
+            return;
+          }
+          submittedDenary = parseInt(raw, 10);
+          if (Number.isNaN(submittedDenary)) return;
+        } else {
+          submittedDenary = bitsToDenary(state.bits);
+        }
+
+        state.totalAttempts++;
+        const isCorrect = submittedDenary === state.targetDenary;
+        const equation = formatEquation(state.targetDenary, lvl.bits);
+
+        triggerShotAnimation(isCorrect, () => {
+          if (state.phase !== "PLAYING") return;
+
+          if (isCorrect) {
+            state.streak++;
+            if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+
+            const streakBonus = state.streak >= 3 ? 1 : 0;
+            const gained = 1 + streakBonus;
+            state.score += gained;
+            state.levelMade++;
+            state.totalMade++;
+
+            saveBestScore();
+            spawnPopup(
+              streakBonus > 0 ? `SWISH! +${gained} 🔥` : "SWISH! +1",
+              anim.width * 0.78,
+              anim.height * 0.3,
+              "#10b981"
+            );
+            dom.feedbackBar.textContent = `✅ Swish! ${equation}`;
+
+            // Check Level Advancement
+            if (state.levelMade >= lvl.goal) {
+              audio.playLevelUp();
+              if (state.levelIdx + 1 < LEVELS.length) {
+                state.levelIdx++;
+                state.highestLevel = Math.max(state.highestLevel, state.levelIdx + 1);
+                state.levelMade = 0;
+
+                if (state.matchDuration > 0) {
+                  state.gameTimeLeft += 10;
+                  spawnPopup("LEVEL UP! +10s", anim.width * 0.5, anim.height * 0.25, "#22d3ee");
+                  dom.feedbackBar.textContent = `🎉 Level Up (+10s Bonus)! Entering ${LEVELS[state.levelIdx].name}`;
+                } else {
+                  spawnPopup("LEVEL UP!", anim.width * 0.5, anim.height * 0.25, "#22d3ee");
+                  dom.feedbackBar.textContent = `🎉 Level Up! Entering ${LEVELS[state.levelIdx].name}`;
+                }
+                generateQuestion();
+              } else {
+                openRecapModal(
+                  "🏆 Championship Complete!",
+                  "You conquered all 5 levels of Binary Hoops!"
+                );
+              }
+            } else {
+              generateQuestion();
+            }
+          } else {
+            state.streak = 0;
+            state.score = Math.max(0, state.score - 1);
+            spawnPopup("BRICK! -1", anim.width * 0.72, anim.height * 0.32, "#f43f5e");
+            dom.feedbackBar.textContent = `❌ Missed (entered ${submittedDenary}). Answer: ${equation}`;
+            generateQuestion();
+          }
+        });
+      }
+
+      function handleShotClockExpired() {
+        if (state.phase !== "PLAYING" || state.animatingShot) return;
+
+        const lvl = LEVELS[state.levelIdx];
+        state.totalAttempts++;
+        state.streak = 0;
+        state.score = Math.max(0, state.score - 1);
+        const equation = formatEquation(state.targetDenary, lvl.bits);
+
+        triggerShotAnimation(false, () => {
+          if (state.phase !== "PLAYING") return;
+          spawnPopup("SHOT CLOCK! -1", anim.width * 0.65, anim.height * 0.32, "#f43f5e");
+          dom.feedbackBar.textContent = `⏰ Shot clock expired! Answer: ${equation}`;
+          generateQuestion();
+        });
+      }
+
+      function handleGameClockExpired() {
+        if (state.phase === "GAMEOVER") return;
+        state.phase = "GAMEOVER";
+        state.gameTimeLeft = 0;
+        dom.courtCard.classList.remove("final-seconds");
+        dom.denaryInput.blur();
+        updateHUD();
+        audio.playArenaHorn();
+        spawnPopup("📯 FINAL BUZZER!", anim.width * 0.5, anim.height * 0.35, "#fbbf24");
+
+        setTimeout(() => {
+          openRecapModal(
+            "📯 Final Buzzer — Game Over",
+            "Time expired! Here is your post-game scouting report:"
+          );
+        }, 900);
+      }
+
+      function saveBestScore() {
+        if (state.score > state.highScore) {
+          state.highScore = state.score;
+          try {
+            localStorage.setItem("binaryHoopsBest", String(state.highScore));
+          } catch (_) {}
+        }
+        dom.bestScoreLabel.textContent = `🏆 High Score: ${state.highScore}`;
+      }
+
+      function getArcadeRank(score, accuracy, maxLvl) {
+        if (score >= 28 && accuracy >= 85 && maxLvl >= 4) return "👑 Hall of Fame";
+        if (score >= 20 && accuracy >= 75) return "🏆 League MVP";
+        if (score >= 13) return "⭐ All-Star";
+        if (score >= 6) return "🏀 Varsity Starter";
+        return "👟 Rookie";
+      }
+
+      function openRecapModal(title, subtitle) {
+        state.phase = "GAMEOVER";
+        saveBestScore();
+        const accuracy =
+          state.totalAttempts > 0 ? Math.round((state.totalMade / state.totalAttempts) * 100) : 100;
+
+        document.getElementById("recapTitle").textContent = title;
+        document.getElementById("recapSubtitle").textContent = subtitle;
+        document.getElementById("recapRank").textContent = `Rank: ${getArcadeRank(
+          state.score,
+          accuracy,
+          state.highestLevel
+        )}`;
+        document.getElementById("recapScore").textContent = state.score;
+        document.getElementById("recapLevel").textContent = `${state.highestLevel} / ${LEVELS.length}`;
+        document.getElementById("recapAccuracy").textContent = `${accuracy}%`;
+        document.getElementById("recapShots").textContent = `${state.totalMade} / ${state.totalAttempts}`;
+        document.getElementById("recapStreak").textContent = `${state.bestStreak}🔥`;
+
+        syncDurationButtons(state.matchDuration);
+        dom.recapModal.classList.remove("hidden");
+      }
+
+      function updateHUD() {
+        const lvl = LEVELS[state.levelIdx];
+        dom.hudLevel.textContent = `${lvl.id} / ${LEVELS.length}`;
+        dom.hudScore.textContent = state.score;
+        dom.hudGoal.textContent = `${state.levelMade} / ${lvl.goal}`;
+        dom.hudStreak.textContent = `${state.streak}🔥`;
+
+        // Overall Game Clock formatting
+        if (state.matchDuration === 0) {
+          dom.hudGameClock.textContent = "∞";
+          dom.hudGameClock.className = "hud-val cyan";
+          dom.courtCard.classList.remove("final-seconds");
+        } else {
+          const wholeSec = Math.max(0, Math.ceil(state.gameTimeLeft));
+          const mins = Math.floor(wholeSec / 60);
+          const secs = wholeSec % 60;
+          dom.hudGameClock.textContent = `${String(mins).padStart(2, "0")}:${String(secs).padStart(
+            2,
+            "0"
+          )}`;
+
+          if (wholeSec <= 10 && wholeSec > 0) {
+            dom.hudGameClock.className = "hud-val red-urgent";
+            dom.courtCard.classList.add("final-seconds");
+          } else if (wholeSec <= 30 && wholeSec > 0) {
+            dom.hudGameClock.className = "hud-val amber-warn";
+            dom.courtCard.classList.remove("final-seconds");
+          } else {
+            dom.hudGameClock.className = "hud-val cyan";
+            dom.courtCard.classList.remove("final-seconds");
+          }
+        }
+
+        // Per-Question Shot Clock
+        const shotSec = Math.max(0, Math.ceil(state.shotTimeLeft));
+        dom.hudShotClock.textContent = `${shotSec}s`;
+        dom.hudShotClock.className = shotSec <= 5 ? "hud-val red-urgent" : "hud-val";
+
+        const pct = Math.max(0, Math.min(100, (state.shotTimeLeft / state.shotTimeMax) * 100));
+        dom.shotClockBar.style.width = `${pct}%`;
+        dom.shotClockBar.classList.toggle("danger", shotSec <= 5);
+      }
+
+      /* =========================================================================
+       * 7. UNIFIED 60FPS ANIMATION & DELTA-TIME COUNTDOWN LOOP
+       * ========================================================================= */
+      let prevFrameTime = null;
+
+      function tickLoop(timestamp) {
+        if (prevFrameTime === null) {
+          prevFrameTime = timestamp;
+        }
+        const dt = Math.min(0.1, Math.max(0, (timestamp - prevFrameTime) / 1000));
+        prevFrameTime = timestamp;
+
+        // Always update & draw the court canvas at 60fps
+        updateCourtPhysics(dt);
+        drawCourt();
+
+        // Update countdown clocks when game is actively running
+        if (state.phase === "PLAYING") {
+          // 1. Overall Match Countdown
+          if (state.matchDuration > 0) {
+            state.gameTimeLeft = Math.max(0, state.gameTimeLeft - dt);
+            const wholeGameSec = Math.ceil(state.gameTimeLeft);
+
+            if (wholeGameSec !== state.lastGameWholeSec && wholeGameSec > 0 && wholeGameSec <= 10) {
+              audio.playFinalTick(wholeGameSec);
+            }
+            state.lastGameWholeSec = wholeGameSec;
+
+            if (state.gameTimeLeft <= 0) {
+              handleGameClockExpired();
+              requestAnimationFrame(tickLoop);
+              return;
+            }
+          }
+
+          // 2. Per-Question Shot Clock (pauses briefly while basketball is flying)
+          if (!state.animatingShot) {
+            state.shotTimeLeft = Math.max(0, state.shotTimeLeft - dt);
+            const wholeShotSec = Math.ceil(state.shotTimeLeft);
+
+            if (wholeShotSec !== state.lastShotWholeSec && wholeShotSec > 0 && wholeShotSec <= 5) {
+              audio.playShotTick(wholeShotSec <= 2);
+            }
+            state.lastShotWholeSec = wholeShotSec;
+
+            if (state.shotTimeLeft <= 0) {
+              updateHUD();
+              handleShotClockExpired();
+            } else {
+              updateHUD();
+            }
+          } else {
+            updateHUD();
+          }
+        }
+
+        requestAnimationFrame(tickLoop);
+      }
+
+      /* =========================================================================
+       * 8. INITIALIZATION & UI EVENT WIRING
+       * ========================================================================= */
+      function syncDurationButtons(seconds) {
+        state.matchDuration = seconds;
+        document.querySelectorAll(".dur-pill").forEach((btn) => {
+          const val = parseInt(btn.getAttribute("data-sec"), 10);
+          btn.classList.toggle("selected", val === seconds);
+        });
+      }
+
+      function startMatch(startLevelIndex = 0) {
+        audio.unlock();
+        state.levelIdx = startLevelIndex;
+        state.highestLevel = startLevelIndex + 1;
+        state.score = 0;
+        state.levelMade = 0;
+        state.totalMade = 0;
+        state.totalAttempts = 0;
+        state.streak = 0;
+        state.bestStreak = 0;
+        state.gameTimeLeft = state.matchDuration;
+        state.lastGameWholeSec = state.matchDuration;
+        state.animatingShot = false;
+        state.phase = "PLAYING";
+        prevFrameTime = performance.now();
+
+        dom.courtCard.classList.remove("final-seconds");
+        dom.startModal.classList.add("hidden");
+        dom.cheatModal.classList.add("hidden");
+        dom.recapModal.classList.add("hidden");
+        dom.feedbackBar.textContent = "Tip: Add together the place values where the bit is 1!";
+
+        resizeCanvas();
+        generateQuestion();
+        updateHUD();
+      }
+
+      // Populate Level Select Cards
+      LEVELS.forEach((lvl, idx) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "lvl-card";
+        card.innerHTML = `
+          <div class="t">${lvl.name}</div>
+          <div class="d">${lvl.desc}</div>
+        `;
+        card.addEventListener("click", () => startMatch(idx));
+        dom.levelsGrid.appendChild(card);
+      });
+
+      // Duration Pill Clicks
+      document.querySelectorAll(".dur-pill").forEach((pill) => {
+        pill.addEventListener("click", () => {
+          const secs = parseInt(pill.getAttribute("data-sec"), 10);
+          syncDurationButtons(secs);
+        });
+      });
+
+      // Modal & Header Buttons
+      document.getElementById("btnStartCampaign").addEventListener("click", () => startMatch(0));
+      document.getElementById("btnPlayAgain").addEventListener("click", () => startMatch(0));
+
+      document.getElementById("btnRecapLevels").addEventListener("click", () => {
+        dom.recapModal.classList.add("hidden");
+        dom.bestScoreLabel.textContent = `🏆 High Score: ${state.highScore}`;
+        dom.startModal.classList.remove("hidden");
+      });
+
+      document.getElementById("btnOpenLevels").addEventListener("click", () => {
+        if (state.phase === "PLAYING") state.phase = "PAUSED";
+        dom.bestScoreLabel.textContent = `🏆 High Score: ${state.highScore}`;
+        dom.startModal.classList.remove("hidden");
+      });
+
+      document.getElementById("btnOpenCheat").addEventListener("click", () => {
+        if (state.phase === "PLAYING") state.phase = "PAUSED";
+        dom.cheatModal.classList.remove("hidden");
+      });
+
+      document.getElementById("btnCloseCheat").addEventListener("click", () => {
+        dom.cheatModal.classList.add("hidden");
+        if (
+          dom.startModal.classList.contains("hidden") &&
+          dom.recapModal.classList.contains("hidden") &&
+          state.phase === "PAUSED"
+        ) {
+          state.phase = "PLAYING";
+          prevFrameTime = performance.now();
+        }
+      });
+
+      document.getElementById("btnToggleAudio").addEventListener("click", (e) => {
+        const muted = audio.toggleMute();
+        e.currentTarget.textContent = muted ? "🔇 Sound: OFF" : "🔊 Sound: ON";
+      });
+
+      dom.btnPeekHeaders.addEventListener("click", () => {
+        if (state.headersVisible || state.animatingShot || state.phase !== "PLAYING") return;
+        state.headersVisible = true;
+        state.score = Math.max(0, state.score - 1);
+        audio.playSwitch(true);
+        renderQuestionUI();
+        updateHUD();
+      });
+
+      dom.btnShoot.addEventListener("click", evaluateShot);
+
+      // Keyboard Shortcuts: Enter shoots, 1-8 toggles switches
+      window.addEventListener("keydown", (e) => {
+        if (state.phase !== "PLAYING" || state.animatingShot) return;
+
+        if (e.key === "Enter") {
+          e.preventDefault();
+          evaluateShot();
+          return;
+        }
+
+        if (state.questionMode === "DEC_TO_BIN" && e.key >= "1" && e.key <= "8") {
+          const idx = parseInt(e.key, 10) - 1;
+          if (idx < state.bits.length) {
+            e.preventDefault();
+            toggleBitSwitch(idx);
+          }
+        }
+      });
+
+      window.addEventListener("resize", resizeCanvas);
+
+      // Boot Application
+      dom.bestScoreLabel.textContent = `🏆 High Score: ${state.highScore}`;
+      resizeCanvas();
+      generateQuestion();
+      updateHUD();
+      requestAnimationFrame(tickLoop);
+    })();
+  </script>
+</body>
+</html>
