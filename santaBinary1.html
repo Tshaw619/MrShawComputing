@@ -1,0 +1,2639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Santa's Binary Sleigh — Festive Binary &amp; Denary Trainer</title>
+  <style>
+    :root {
+      --sky-deep: #091326;
+      --sky-mid: #102342;
+      --panel-bg: #111d35;
+      --card-bg: #162644;
+      --border-festive: #2b436e;
+      --xmas-red: #e11d48;
+      --xmas-red-dark: #9f1239;
+      --xmas-green: #10b981;
+      --xmas-green-dark: #065f46;
+      --xmas-gold: #fbbf24;
+      --xmas-ice: #38bdf8;
+      --snow-white: #f8fafc;
+      --text-muted: #94a3b8;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      background: radial-gradient(circle at top center, #18325e 0%, var(--sky-deep) 78%);
+      color: var(--snow-white);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px;
+      overflow-x: hidden;
+    }
+
+    /* Candy-Cane Accent Stripe Bar */
+    .candy-stripe {
+      height: 6px;
+      width: 100%;
+      border-radius: 999px;
+      background: repeating-linear-gradient(
+        -45deg,
+        #e11d48,
+        #e11d48 10px,
+        #f8fafc 10px,
+        #f8fafc 20px,
+        #10b981 20px,
+        #10b981 30px,
+        #f8fafc 30px,
+        #f8fafc 40px
+      );
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+    }
+
+    /* ================= HEADER & TOP BAR ================= */
+    header {
+      width: 100%;
+      max-width: 1120px;
+      display: flex;
+      flex-direction: column;
+      background: rgba(17, 29, 53, 0.94);
+      border: 1.5px solid var(--border-festive);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 10px;
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5);
+    }
+
+    .header-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #e11d48 0%, #9f1239 100%);
+      border: 2px solid var(--xmas-gold);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      box-shadow: 0 0 14px rgba(251, 191, 36, 0.35);
+    }
+
+    .brand h1 {
+      font-size: 1.3rem;
+      font-weight: 900;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      background: linear-gradient(90deg, #ffffff 0%, #fde68a 50%, #fbbf24 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand span {
+      display: block;
+      font-size: 0.74rem;
+      color: #bae6fd;
+      font-weight: 600;
+    }
+
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      background: #1b2d4f;
+      color: var(--snow-white);
+      border: 1.5px solid #355080;
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover {
+      background: #243b66;
+      border-color: var(--xmas-gold);
+      transform: translateY(-1px);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #e11d48 0%, #9f1239 100%);
+      border-color: #fda4af;
+      color: #ffffff;
+      box-shadow: 0 4px 15px rgba(225, 29, 72, 0.4);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(180deg, #f43f5e 0%, #be123c 100%);
+      border-color: var(--xmas-gold);
+    }
+
+    .btn-festive-green {
+      background: linear-gradient(180deg, #10b981 0%, #047857 100%);
+      border-color: #6ee7b7;
+      color: #ffffff;
+      box-shadow: 0 4px 15px rgba(16, 185, 129, 0.35);
+    }
+
+    .btn-festive-green:hover {
+      background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+      border-color: var(--xmas-gold);
+    }
+
+    /* ================= FESTIVE SCOREBOARD HUD ================= */
+    .hud-grid {
+      width: 100%;
+      max-width: 1120px;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      background: #0a1428;
+      border: 1.5px solid var(--border-festive);
+      border-radius: 14px;
+      padding: 9px 12px;
+      margin-bottom: 10px;
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.75);
+    }
+
+    .hud-cell {
+      background: #101f3b;
+      border: 1px solid #243b66;
+      border-radius: 10px;
+      padding: 6px 8px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .hud-label {
+      font-size: 0.67rem;
+      text-transform: uppercase;
+      letter-spacing: 0.85px;
+      color: #93c5fd;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .hud-val {
+      font-family: var(--font-mono);
+      font-size: 1.32rem;
+      font-weight: 900;
+      color: var(--xmas-gold);
+      text-shadow: 0 0 10px rgba(251, 191, 36, 0.35);
+    }
+
+    .hud-val.ice {
+      color: var(--xmas-ice);
+      text-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
+    }
+
+    .hud-val.green {
+      color: var(--xmas-green);
+      text-shadow: 0 0 10px rgba(16, 185, 129, 0.35);
+    }
+
+    .hud-val.amber-warn {
+      color: #fb923c;
+      text-shadow: 0 0 12px rgba(251, 146, 60, 0.75);
+    }
+
+    .hud-val.red-urgent {
+      color: #fb7185;
+      text-shadow: 0 0 14px rgba(225, 29, 72, 0.95);
+      animation: urgentPulse 0.45s infinite alternate;
+    }
+
+    @keyframes urgentPulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.08); }
+    }
+
+    /* ================= MAIN ARENA SPLIT LAYOUT ================= */
+    .arena-layout {
+      width: 100%;
+      max-width: 1120px;
+      display: grid;
+      grid-template-columns: 1.12fr 1fr;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    /* Winter Rooftop Canvas Card */
+    .court-card {
+      background: var(--panel-bg);
+      border: 2px solid var(--border-festive);
+      border-radius: 16px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .court-card.final-seconds {
+      border-color: var(--xmas-red);
+      box-shadow: 0 0 26px rgba(225, 29, 72, 0.5);
+    }
+
+    .shot-clock-track {
+      width: 100%;
+      height: 11px;
+      background: #081021;
+      border: 1px solid #2b436e;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .shot-clock-fill {
+      height: 100%;
+      width: 100%;
+      background: repeating-linear-gradient(
+        -45deg,
+        #10b981,
+        #10b981 8px,
+        #fbbf24 8px,
+        #fbbf24 16px
+      );
+      border-radius: 999px;
+      transition: width 0.08s linear;
+    }
+
+    .shot-clock-fill.danger {
+      background: repeating-linear-gradient(
+        -45deg,
+        #e11d48,
+        #e11d48 8px,
+        #ffffff 8px,
+        #ffffff 16px
+      );
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 365px;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #091326;
+      border: 1.5px solid #243b66;
+    }
+
+    canvas#sleighCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Elf Control Console Card */
+    .controls-card {
+      background: var(--panel-bg);
+      border: 2px solid var(--border-festive);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+    }
+
+    .deck-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #243b66;
+    }
+
+    .mode-pill {
+      background: #172b4d;
+      color: var(--xmas-gold);
+      border: 1px solid #3b598f;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+    }
+
+    .peek-btn {
+      background: #3b1728;
+      color: #fecdd3;
+      border: 1px solid #be123c;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .peek-btn:hover {
+      background: #521d36;
+      border-color: var(--xmas-gold);
+    }
+
+    .prompt-title {
+      font-size: 1.04rem;
+      font-weight: 700;
+      color: #e0f2fe;
+      text-align: center;
+    }
+
+    /* Target Denary Banner (Denary -> Binary mode) */
+    .target-banner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: linear-gradient(180deg, #162644 0%, #0d182e 100%);
+      border: 2px solid var(--xmas-gold);
+      border-radius: 14px;
+      padding: 10px 18px;
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.22);
+    }
+
+    .target-banner span.lbl {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #bae6fd;
+      font-weight: 800;
+    }
+
+    .target-banner span.num {
+      font-family: var(--font-mono);
+      font-size: 2.2rem;
+      font-weight: 900;
+      color: var(--xmas-gold);
+      text-shadow: 0 0 12px rgba(251, 191, 36, 0.4);
+    }
+
+    /* Bit Columns Container */
+    .bits-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin: 4px 0;
+    }
+
+    .bit-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pv-badge {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--xmas-gold);
+      background: #0a1428;
+      border: 1px solid #2b436e;
+      border-radius: 6px;
+      padding: 3px 6px;
+      min-width: 44px;
+      text-align: center;
+    }
+
+    .pv-badge.masked {
+      color: #64748b;
+      border-style: dashed;
+    }
+
+    /* Read-only Festive Ornament Bit Tile (Binary -> Denary) */
+    .led-bit {
+      width: 54px;
+      height: 68px;
+      border-radius: 12px;
+      background: #0b1529;
+      border: 2px solid #283f6b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 1.9rem;
+      font-weight: 900;
+      color: #475569;
+      box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.65);
+    }
+
+    .led-bit.is-one {
+      background: radial-gradient(circle at top, #9f1239 0%, #4c0519 100%);
+      border-color: var(--xmas-gold);
+      color: #ffffff;
+      text-shadow: 0 0 12px rgba(251, 191, 36, 0.9);
+      box-shadow: 0 0 14px rgba(225, 29, 72, 0.35);
+    }
+
+    /* Interactive Elf Gift Switch (Denary -> Binary) */
+    .toggle-switch {
+      width: 54px;
+      height: 76px;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #1b2c4d 0%, #0d172b 100%);
+      border: 2px solid #355080;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 4px;
+      box-shadow: 0 4px 0 #060b14;
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+
+    .toggle-switch:hover {
+      border-color: #93c5fd;
+    }
+
+    .toggle-switch:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #060b14;
+    }
+
+    .toggle-switch .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #334155;
+    }
+
+    .toggle-switch .val {
+      font-family: var(--font-mono);
+      font-size: 1.75rem;
+      font-weight: 900;
+      color: #94a3b8;
+    }
+
+    .toggle-switch .key-hint {
+      font-size: 0.62rem;
+      color: #64748b;
+      font-family: var(--font-mono);
+    }
+
+    .toggle-switch.on {
+      background: linear-gradient(180deg, #059669 0%, #064e3b 100%);
+      border-color: var(--xmas-gold);
+      box-shadow: 0 4px 0 #022c22, 0 0 16px rgba(16, 185, 129, 0.35);
+    }
+
+    .toggle-switch.on .dot {
+      background: var(--xmas-gold);
+      box-shadow: 0 0 9px var(--xmas-gold);
+    }
+
+    .toggle-switch.on .val {
+      color: #ffffff;
+      text-shadow: 0 0 10px rgba(251, 191, 36, 0.85);
+    }
+
+    .toggle-switch.on .key-hint {
+      color: #a7f3d0;
+    }
+
+    .live-binary-readout {
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: #bae6fd;
+    }
+
+    /* Input & Launch Controls */
+    .shoot-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .denary-input {
+      width: 165px;
+      background: #081021;
+      border: 2px solid #355080;
+      border-radius: 12px;
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 1.65rem;
+      font-weight: 900;
+      padding: 10px 14px;
+      text-align: center;
+      outline: none;
+    }
+
+    .denary-input:focus {
+      border-color: var(--xmas-gold);
+      box-shadow: 0 0 14px rgba(251, 191, 36, 0.3);
+    }
+
+    .btn-shoot {
+      padding: 13px 26px;
+      font-size: 1.05rem;
+      border-radius: 12px;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+    }
+
+    .feedback-bar {
+      min-height: 30px;
+      background: #0a1428;
+      border: 1px solid #243b66;
+      border-radius: 10px;
+      padding: 8px 12px;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--xmas-gold);
+    }
+
+    /* ================= MODALS ================= */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 11, 24, 0.88);
+      backdrop-filter: blur(5px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-overlay.hidden {
+      display: none;
+    }
+
+    .modal-box {
+      background: #111d35;
+      border: 2px solid var(--xmas-gold);
+      border-radius: 18px;
+      max-width: 590px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 24px 56px rgba(0, 0, 0, 0.8);
+    }
+
+    .modal-box h2 {
+      font-size: 1.42rem;
+      color: var(--xmas-gold);
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+    }
+
+    .modal-box p, .modal-box li {
+      color: #e2e8f0;
+      font-size: 0.91rem;
+      line-height: 1.5;
+    }
+
+    .modal-box ul {
+      padding-left: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .duration-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .dur-pill {
+      background: #0a1428;
+      border: 1.5px solid #2b436e;
+      color: #cbd5e1;
+      border-radius: 10px;
+      padding: 9px 6px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.14s ease;
+    }
+
+    .dur-pill:hover {
+      border-color: var(--xmas-gold);
+      color: #ffffff;
+    }
+
+    .dur-pill.selected {
+      background: #3b1728;
+      border-color: var(--xmas-gold);
+      color: var(--xmas-gold);
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.25);
+    }
+
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 8px;
+    }
+
+    .lvl-card {
+      background: #0a1428;
+      border: 1.5px solid #2b436e;
+      border-radius: 12px;
+      padding: 11px;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .lvl-card:hover {
+      border-color: var(--xmas-green);
+      background: #132544;
+    }
+
+    .lvl-card .t {
+      font-weight: 800;
+      font-size: 0.88rem;
+      color: var(--xmas-gold);
+      margin-bottom: 3px;
+    }
+
+    .lvl-card .d {
+      font-size: 0.75rem;
+      color: #bae6fd;
+    }
+
+    .cheat-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      text-align: center;
+      font-size: 0.88rem;
+    }
+
+    .cheat-table th, .cheat-table td {
+      border: 1px solid #2b436e;
+      padding: 6px;
+    }
+
+    .cheat-table th {
+      background: #0a1428;
+      color: var(--xmas-gold);
+    }
+
+    .cheat-table td {
+      background: #162644;
+      color: #6ee7b7;
+      font-weight: 800;
+    }
+
+    .rank-pill {
+      display: inline-block;
+      align-self: flex-start;
+      background: linear-gradient(90deg, #4c0519, #881337);
+      border: 1.5px solid var(--xmas-gold);
+      color: var(--xmas-gold);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-weight: 900;
+      font-size: 0.92rem;
+      text-transform: uppercase;
+    }
+
+    .recap-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .recap-box {
+      background: #0a1428;
+      border: 1px solid #2b436e;
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .recap-box .k {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      color: #93c5fd;
+      font-weight: 700;
+    }
+
+    .recap-box .v {
+      font-family: var(--font-mono);
+      font-size: 1.45rem;
+      font-weight: 900;
+      color: var(--xmas-gold);
+      margin-top: 2px;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 880px) {
+      .arena-layout {
+        grid-template-columns: 1fr;
+      }
+      .canvas-wrap {
+        height: 275px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .hud-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .led-bit, .toggle-switch {
+        width: 38px;
+        height: 60px;
+      }
+      .led-bit {
+        font-size: 1.35rem;
+      }
+      .toggle-switch .val {
+        font-size: 1.3rem;
+      }
+      .pv-badge {
+        min-width: 34px;
+        font-size: 0.68rem;
+        padding: 2px 3px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Festive Top Header -->
+  <header>
+    <div class="candy-stripe"></div>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-badge">🎅</div>
+        <div>
+          <h1>Santa's Binary Sleigh</h1>
+          <span>North Pole Base-2 &harr; Base-10 Gift Delivery Trainer</span>
+        </div>
+      </div>
+      <div class="header-controls">
+        <button type="button" class="btn" id="btnOpenLevels">🎄 Levels &amp; Clock</button>
+        <button type="button" class="btn" id="btnOpenCheat">📜 Elf Bit Chart</button>
+        <button type="button" class="btn" id="btnToggleAudio">🔔 Bells: ON</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- North Pole Scoreboard HUD -->
+  <section class="hud-grid" aria-label="Sleigh Telemetry">
+    <div class="hud-cell">
+      <span class="hud-label">Sleigh Timer</span>
+      <span class="hud-val ice" id="hudGameClock">03:00</span>
+    </div>
+    <div class="hud-cell">
+      <span class="hud-label">Route Stage</span>
+      <span class="hud-val ice" id="hudLevel">1 / 5</span>
+    </div>
+    <div class="hud-cell">
+      <span class="hud-label">Gifts Delivered</span>
+      <span class="hud-val" id="hudScore">0</span>
+    </div>
+    <div class="hud-cell">
+      <span class="hud-label">Route Quota</span>
+      <span class="hud-val green" id="hudGoal">0 / 5</span>
+    </div>
+    <div class="hud-cell">
+      <span class="hud-label">Joy Streak</span>
+      <span class="hud-val" id="hudStreak">0✨</span>
+    </div>
+    <div class="hud-cell">
+      <span class="hud-label">Chimney Timer</span>
+      <span class="hud-val" id="hudShotClock">20s</span>
+    </div>
+  </section>
+
+  <!-- Main Arena Split: Left Winter Rooftop Canvas / Right Elf Console -->
+  <main class="arena-layout">
+    <!-- Left / Top: Winter Village Rooftop Canvas -->
+    <section class="court-card" id="courtCard">
+      <div class="shot-clock-track" title="Chimney Drop Window">
+        <div class="shot-clock-fill" id="shotClockBar"></div>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="sleighCanvas"></canvas>
+      </div>
+    </section>
+
+    <!-- Right / Bottom: Elf Binary Control Console -->
+    <section class="controls-card">
+      <div class="deck-top">
+        <span class="mode-pill" id="modeBadge">LEVEL 1 • 4-BIT BINARY → DENARY</span>
+        <button type="button" class="peek-btn" id="btnPeekHeaders" style="display:none;">🕯️ Peek Bit Values (-1 pt)</button>
+      </div>
+
+      <div class="prompt-title" id="promptTitle">Decode the glowing gift tag into denary:</div>
+
+      <!-- Target Denary Box (shown in Denary -> Binary mode) -->
+      <div class="target-banner" id="targetDenaryBanner" style="display:none;">
+        <span class="lbl">House Number</span>
+        <span class="num" id="targetDenaryNum">13</span>
+      </div>
+
+      <!-- Dynamic Bit Display or Interactive Gift Switches -->
+      <div class="bits-grid" id="bitsGrid"></div>
+
+      <!-- Live Binary Readout (shown in Denary -> Binary mode) -->
+      <div class="live-binary-readout" id="liveBinaryReadout" style="display:none;">
+        Sleigh Switches: <strong id="liveBitsText" style="color:var(--xmas-gold);">0000</strong>
+      </div>
+
+      <!-- Input & Launch Action Row -->
+      <div class="shoot-row">
+        <input
+          type="number"
+          id="denaryInput"
+          class="denary-input"
+          placeholder="?"
+          min="0"
+          max="255"
+          autocomplete="off"
+          aria-label="Denary house number"
+        />
+        <button type="button" class="btn btn-primary btn-shoot" id="btnShoot">🎁 DROP GIFT!</button>
+      </div>
+
+      <!-- Educational Math Feedback Bar -->
+      <div class="feedback-bar" id="feedbackBar">
+        Elf Tip: Add the gold place values above every lit 1!
+      </div>
+    </section>
+  </main>
+
+  <!-- Start / Level & Clock Select Modal -->
+  <div class="modal-overlay" id="startModal">
+    <div class="modal-box">
+      <div class="candy-stripe"></div>
+      <h2>🎅 Santa's Binary Sleigh</h2>
+      <p>
+        Help Santa navigate Christmas Eve by decoding <strong>Binary (Base-2)</strong> and <strong>Denary (Base-10)</strong> rooftop codes before the chimney window closes!
+      </p>
+      <ul>
+        <li><strong>Clean Chimney Drop (+1 pt):</strong> Deliver 3+ gifts in a row for a <strong>+1 Joy Streak Bonus</strong>!</li>
+        <li><strong>Route Complete (+10s Bonus):</strong> Deliver 5 gifts in a stage to advance and earn +10s on timed flights.</li>
+        <li><strong>Rooftop Bonk / Timer Out (-1 pt):</strong> Missing the chimney or letting the 20s chimney timer expire deducts 1 point.</li>
+        <li><strong>Elf Hotkeys:</strong> Press keys <strong>1–8</strong> to flip switches left-to-right, and <strong>Enter</strong> to drop the gift.</li>
+      </ul>
+
+      <div>
+        <p style="font-size:0.78rem; text-transform:uppercase; letter-spacing:0.8px; color:#93c5fd; font-weight:800; margin-bottom:6px;">
+          Select Overall Sleigh Flight Clock:
+        </p>
+        <div class="duration-grid" id="startDurationGrid">
+          <button type="button" class="dur-pill" data-sec="120">⏱️ 2:00</button>
+          <button type="button" class="dur-pill selected" data-sec="180">⏱️ 3:00</button>
+          <button type="button" class="dur-pill" data-sec="300">⏱️ 5:00</button>
+          <button type="button" class="dur-pill" data-sec="0">♾️ Endless</button>
+        </div>
+      </div>
+
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:4px;">
+        <span style="font-size:0.86rem; color:var(--xmas-gold); font-weight:800;" id="bestScoreLabel">🌟 Best Delivery Score: 0</span>
+        <button type="button" class="btn btn-festive-green" id="btnStartCampaign">🛷 Launch Sleigh!</button>
+      </div>
+
+      <div style="border-top:1px solid #2b436e; padding-top:12px;">
+        <p style="font-size:0.78rem; text-transform:uppercase; letter-spacing:0.8px; color:#93c5fd; font-weight:800; margin-bottom:8px;">
+          Or Jump Directly to Any Route Stage:
+        </p>
+        <div class="levels-grid" id="levelsGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Elf Place-Value Reference Modal -->
+  <div class="modal-overlay hidden" id="cheatModal">
+    <div class="modal-box">
+      <div class="candy-stripe"></div>
+      <h2>📜 Elf Place-Value Reference</h2>
+      <p>
+        Each binary column doubles in value from right to left (powers of 2):
+      </p>
+      <div style="overflow-x:auto;">
+        <table class="cheat-table">
+          <thead>
+            <tr>
+              <th>128</th>
+              <th>64</th>
+              <th>32</th>
+              <th>16</th>
+              <th>8</th>
+              <th>4</th>
+              <th>2</th>
+              <th>1</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>0</td>
+              <td>0</td>
+              <td>0</td>
+              <td>0</td>
+              <td>1</td>
+              <td>0</td>
+              <td>1</td>
+              <td>1</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        <strong>Example:</strong> <code style="color:#6ee7b7;">00001011₂</code> has <strong>1</strong>s under <strong>8</strong>, <strong>2</strong>, and <strong>1</strong> &rarr; <code style="color:var(--xmas-gold);">8 + 2 + 1 = 11₁₀</code>.
+      </p>
+      <ul>
+        <li><strong>Binary &rarr; Denary:</strong> Add together the gold column headers wherever a <strong>1</strong> is lit.</li>
+        <li><strong>Denary &rarr; Binary:</strong> Switch ON the largest powers of 2 that fit inside your target house number.</li>
+      </ul>
+      <div style="display:flex; justify-content:flex-end;">
+        <button type="button" class="btn btn-festive-green" id="btnCloseCheat">Back to Sleigh</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- End-of-Shift Recap Modal -->
+  <div class="modal-overlay hidden" id="recapModal">
+    <div class="modal-box">
+      <div class="candy-stripe"></div>
+      <h2 id="recapTitle">🔔 Midnight Bells — Shift Complete!</h2>
+      <div class="rank-pill" id="recapRank">🎄 Rank: Apprentice Elf</div>
+      <p id="recapSubtitle">Santa's flight clock hit zero! Here is your North Pole delivery report:</p>
+
+      <div class="recap-grid">
+        <div class="recap-box">
+          <div class="k">Gifts Delivered</div>
+          <div class="v" id="recapScore">0</div>
+        </div>
+        <div class="recap-box">
+          <div class="k">Highest Route</div>
+          <div class="v" id="recapLevel">1 / 5</div>
+        </div>
+        <div class="recap-box">
+          <div class="k">Drop Accuracy</div>
+          <div class="v" id="recapAccuracy">100%</div>
+        </div>
+        <div class="recap-box">
+          <div class="k">Hits / Drops</div>
+          <div class="v" id="recapShots">0 / 0</div>
+        </div>
+        <div class="recap-box" style="grid-column: span 2;">
+          <div class="k">Best Joy Streak</div>
+          <div class="v" id="recapStreak">0✨</div>
+        </div>
+      </div>
+
+      <div>
+        <p style="font-size:0.78rem; text-transform:uppercase; letter-spacing:0.8px; color:#93c5fd; font-weight:800; margin-bottom:6px;">
+          Sleigh Clock for Next Flight:
+        </p>
+        <div class="duration-grid" id="recapDurationGrid">
+          <button type="button" class="dur-pill" data-sec="120">⏱️ 2:00</button>
+          <button type="button" class="dur-pill selected" data-sec="180">⏱️ 3:00</button>
+          <button type="button" class="dur-pill" data-sec="300">⏱️ 5:00</button>
+          <button type="button" class="dur-pill" data-sec="0">♾️ Endless</button>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:4px;">
+        <button type="button" class="btn" id="btnRecapLevels">🎄 Route Select</button>
+        <button type="button" class="btn btn-festive-green" id="btnPlayAgain">🛷 Fly Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =========================================================================
+       * 1. FESTIVE WEB AUDIO API SYNTHESIZER (Zero external sound files)
+       * ========================================================================= */
+      class FestiveAudio {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+        }
+
+        unlock() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              this.ctx = new AudioCtx();
+            }
+          }
+          if (this.ctx && this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+          }
+        }
+
+        toggleMute() {
+          this.muted = !this.muted;
+          return this.muted;
+        }
+
+        // Crisp sleigh-bell / elf switch click
+        playSwitch(turnedOn) {
+          if (this.muted) return;
+          this.unlock();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(turnedOn ? 1046.5 : 587.33, now);
+          osc.frequency.exponentialRampToValueAtTime(turnedOn ? 1567.98 : 392.0, now + 0.06);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.07);
+        }
+
+        // Whooshing launch from Santa's sleigh
+        playLaunch() {
+          if (this.muted) return;
+          this.unlock();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(260, now);
+          osc.frequency.exponentialRampToValueAtTime(580, now + 0.16);
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.19);
+        }
+
+        // Jolly sleigh-bell jingle + sparkling chime on successful chimney drop
+        playDeliverySuccess(streak = 1) {
+          if (this.muted) return;
+          this.unlock();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+
+          // Sleigh-bell metallic shimmer burst
+          const len = Math.floor(this.ctx.sampleRate * 0.22);
+          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.3));
+          }
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buf;
+
+          const hp = this.ctx.createBiquadFilter();
+          hp.type = "highpass";
+          hp.frequency.setValueAtTime(4200, now);
+
+          const nGain = this.ctx.createGain();
+          nGain.gain.setValueAtTime(0.22, now);
+          nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+          noise.connect(hp);
+          hp.connect(nGain);
+          nGain.connect(this.ctx.destination);
+          noise.start(now);
+
+          // Festive Major Triad Bell Chime (E5 - E5 - E5 / G5 - C6)
+          const mult = Math.min(1.25, 1 + (streak - 1) * 0.03);
+          const notes = [659.25, 783.99, 1046.5, 1318.51];
+          notes.forEach((freq, i) => {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = "sine";
+            const t = now + i * 0.055;
+            osc.frequency.setValueAtTime(freq * mult, t);
+            g.gain.setValueAtTime(0.15, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+            osc.connect(g);
+            g.connect(this.ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.28);
+          });
+        }
+
+        // Comic brick bonk + sad trombone on miss
+        playMissBonk() {
+          if (this.muted) return;
+          this.unlock();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+
+          // Chimney brick thud
+          const bonk = this.ctx.createOscillator();
+          const bGain = this.ctx.createGain();
+          bonk.type = "square";
+          bonk.frequency.setValueAtTime(175, now);
+          bonk.frequency.exponentialRampToValueAtTime(75, now + 0.14);
+          bGain.gain.setValueAtTime(0.18, now);
+          bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+          bonk.connect(bGain);
+          bGain.connect(this.ctx.destination);
+          bonk.start(now);
+          bonk.stop(now + 0.16);
+
+          // Low descending slide
+          const slide = this.ctx.createOscillator();
+          const sGain = this.ctx.createGain();
+          slide.type = "sawtooth";
+          slide.frequency.setValueAtTime(146.83, now + 0.08);
+          slide.frequency.linearRampToValueAtTime(98.0, now + 0.42);
+          sGain.gain.setValueAtTime(0.12, now + 0.08);
+          sGain.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
+          slide.connect(sGain);
+          sGain.connect(this.ctx.destination);
+          slide.start(now + 0.08);
+          slide.stop(now + 0.45);
+        }
+
+        // Chimney timer urgent bell tick
+        playShotTick(urgent) {
+          if (this.muted) return;
+          this.unlock();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(urgent ? 1174.66 : 880, now);
+          g.gain.setValueAtTime(0.07, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+          osc.connect(g);
+          g.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.055);
+        }
+
+        // Final 10 seconds grandfather-clock chime tick
+        playFinalTick(sec) {
+          if (this.muted) return;
+          this.unlock();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(sec <= 3 ? 1318.51 : 987.77, now);
+          g.gain.setValueAtTime(0.13, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          osc.connect(g);
+          g.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.1);
+        }
+
+        // Jolly Christmas carol motif on Route Level Up
+        playLevelUp() {
+          if (this.muted) return;
+          this.unlock();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          // "We Wish You a Merry Christmas" opening phrase: D4 - G4 - G4 - A4 - G4 - F#4 - E4
+          const notes = [293.66, 392.0, 392.0, 440.0, 392.0, 369.99, 329.63, 587.33];
+          notes.forEach((f, idx) => {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = "triangle";
+            const t = now + idx * 0.085;
+            osc.frequency.setValueAtTime(f, t);
+            g.gain.setValueAtTime(0.14, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+            osc.connect(g);
+            g.connect(this.ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.24);
+          });
+        }
+
+        // Midnight sleigh-bells & brass chord finale at 00:00
+        playMidnightFinale() {
+          if (this.muted) return;
+          this.unlock();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          [261.63, 329.63, 392.0, 523.25].forEach((freq) => {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, now);
+            g.gain.setValueAtTime(0.14, now);
+            g.gain.setValueAtTime(0.14, now + 0.85);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 1.25);
+            osc.connect(g);
+            g.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 1.28);
+          });
+        }
+      }
+
+      const audio = new FestiveAudio();
+
+      /* =========================================================================
+       * 2. CHRISTMAS ROUTE LEVELS CONFIGURATION
+       * ========================================================================= */
+      const LEVELS = [
+        {
+          id: 1,
+          name: "Route 1: Workshop Warmup",
+          desc: "4-bit Binary → Denary (0–15) with gold place-value helpers.",
+          bits: 4,
+          mode: "BIN_TO_DEC",
+          showHeaders: true,
+          goal: 5,
+          shotClock: 20
+        },
+        {
+          id: 2,
+          name: "Route 2: Reindeer Training",
+          desc: "4-bit Denary → Binary switches (0–15) with helpers.",
+          bits: 4,
+          mode: "DEC_TO_BIN",
+          showHeaders: true,
+          goal: 5,
+          shotClock: 20
+        },
+        {
+          id: 3,
+          name: "Route 3: North Pole Express",
+          desc: "6-bit Mixed conversions (0–63) with place helpers.",
+          bits: 6,
+          mode: "MIXED",
+          showHeaders: true,
+          goal: 5,
+          shotClock: 20
+        },
+        {
+          id: 4,
+          name: "Route 4: Blizzard Run",
+          desc: "8-bit Byte Mixed (0–255) with gold place-value helpers.",
+          bits: 8,
+          mode: "MIXED",
+          showHeaders: true,
+          goal: 5,
+          shotClock: 20
+        },
+        {
+          id: 5,
+          name: "Route 5: Christmas Eve Rush",
+          desc: "8-bit Mixed (0–255) • Hidden place values!",
+          bits: 8,
+          mode: "MIXED",
+          showHeaders: false,
+          goal: 5,
+          shotClock: 20
+        }
+      ];
+
+      /* =========================================================================
+       * 3. GAME STATE & DOM REFERENCES
+       * ========================================================================= */
+      const state = {
+        phase: "MENU", // "MENU" | "PLAYING" | "PAUSED" | "GAMEOVER"
+        levelIdx: 0,
+        highestLevel: 1,
+        score: 0,
+        highScore: parseInt(localStorage.getItem("santaSleighBest") || "0", 10) || 0,
+        levelMade: 0,
+        totalMade: 0,
+        totalAttempts: 0,
+        streak: 0,
+        bestStreak: 0,
+        questionMode: "BIN_TO_DEC",
+        targetDenary: 0,
+        bits: [],
+        headersVisible: true,
+        shotTimeLeft: 20,
+        shotTimeMax: 20,
+        lastShotWholeSec: 20,
+        matchDuration: 180,
+        gameTimeLeft: 180,
+        lastGameWholeSec: 180,
+        animatingShot: false,
+        prevTarget: -1
+      };
+
+      const dom = {
+        hudGameClock: document.getElementById("hudGameClock"),
+        hudLevel: document.getElementById("hudLevel"),
+        hudScore: document.getElementById("hudScore"),
+        hudGoal: document.getElementById("hudGoal"),
+        hudStreak: document.getElementById("hudStreak"),
+        hudShotClock: document.getElementById("hudShotClock"),
+        shotClockBar: document.getElementById("shotClockBar"),
+        courtCard: document.getElementById("courtCard"),
+        canvas: document.getElementById("sleighCanvas"),
+        modeBadge: document.getElementById("modeBadge"),
+        btnPeekHeaders: document.getElementById("btnPeekHeaders"),
+        promptTitle: document.getElementById("promptTitle"),
+        targetDenaryBanner: document.getElementById("targetDenaryBanner"),
+        targetDenaryNum: document.getElementById("targetDenaryNum"),
+        bitsGrid: document.getElementById("bitsGrid"),
+        liveBinaryReadout: document.getElementById("liveBinaryReadout"),
+        liveBitsText: document.getElementById("liveBitsText"),
+        denaryInput: document.getElementById("denaryInput"),
+        btnShoot: document.getElementById("btnShoot"),
+        feedbackBar: document.getElementById("feedbackBar"),
+        startModal: document.getElementById("startModal"),
+        cheatModal: document.getElementById("cheatModal"),
+        recapModal: document.getElementById("recapModal"),
+        bestScoreLabel: document.getElementById("bestScoreLabel"),
+        levelsGrid: document.getElementById("levelsGrid")
+      };
+
+      const ctx = dom.canvas.getContext("2d");
+
+      /* =========================================================================
+       * 4. WINTER VILLAGE & SANTA SLEIGH CANVAS ENGINE
+       * ========================================================================= */
+      const anim = {
+        width: 560,
+        height: 365,
+        hoverPhase: 0,
+        chimneyBounce: 0,
+        chimneyShake: 0,
+        flashColor: null,
+        flashAlpha: 0,
+        stars: [],
+        snowflakes: [],
+        smokePuffs: [],
+        particles: [],
+        popups: [],
+        gift: {
+          active: false,
+          isMake: false,
+          progress: 0,
+          duration: 0.74,
+          startX: 115,
+          startY: 145,
+          targetX: 435,
+          targetY: 185,
+          x: 115,
+          y: 145,
+          rot: 0,
+          ribbonColor: "#fbbf24",
+          boxColor: "#e11d48",
+          onComplete: null
+        }
+      };
+
+      function initSkyAndSnow() {
+        anim.stars = [];
+        for (let i = 0; i < 42; i++) {
+          anim.stars.push({
+            rx: Math.random(),
+            ry: Math.random() * 0.58,
+            size: 1 + Math.random() * 2,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+
+        anim.snowflakes = [];
+        for (let i = 0; i < 65; i++) {
+          anim.snowflakes.push({
+            x: Math.random() * 600,
+            y: Math.random() * 400,
+            r: 1.5 + Math.random() * 2.6,
+            vy: 24 + Math.random() * 36,
+            vx: -10 + Math.random() * 20,
+            drift: Math.random() * Math.PI * 2
+          });
+        }
+      }
+
+      function resizeCanvas() {
+        const rect = dom.canvas.parentElement.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        anim.width = Math.max(300, rect.width);
+        anim.height = Math.max(220, rect.height);
+        dom.canvas.width = Math.floor(anim.width * dpr);
+        dom.canvas.height = Math.floor(anim.height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function spawnSparkleBurst(x, y, isSuccess) {
+        const colors = isSuccess
+          ? ["#fbbf24", "#10b981", "#ffffff", "#38bdf8", "#f43f5e"]
+          : ["#cbd5e1", "#94a3b8", "#ffffff", "#475569"];
+        const count = isSuccess ? 38 : 22;
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 1.6 + Math.random() * 4.4;
+          anim.particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 2.3,
+            size: 3.5 + Math.random() * 4,
+            color: colors[i % colors.length],
+            life: 1.0
+          });
+        }
+      }
+
+      function spawnPopup(text, x, y, color) {
+        anim.popups.push({
+          text,
+          x,
+          y,
+          color,
+          life: 1.0
+        });
+      }
+
+      function triggerGiftDelivery(isMake, callback) {
+        state.animatingShot = true;
+        audio.playLaunch();
+
+        const w = anim.width;
+        const h = anim.height;
+        const hoverY = Math.sin(anim.hoverPhase) * 7;
+
+        anim.gift.active = true;
+        anim.gift.isMake = isMake;
+        anim.gift.progress = 0;
+        anim.gift.duration = 0.74;
+        anim.gift.startX = w * 0.22;
+        anim.gift.startY = h * 0.35 + hoverY;
+        anim.gift.targetX = w * 0.78;
+        anim.gift.targetY = h * 0.52;
+        anim.gift.x = anim.gift.startX;
+        anim.gift.y = anim.gift.startY;
+        anim.gift.rot = 0;
+        anim.gift.boxColor = isMake ? "#e11d48" : "#0284c7";
+        anim.gift.ribbonColor = "#fbbf24";
+        anim.gift.onComplete = callback;
+      }
+
+      function updateWinterPhysics(dt) {
+        anim.hoverPhase += dt * 3.1;
+
+        if (anim.chimneyBounce > 0) {
+          anim.chimneyBounce = Math.max(0, anim.chimneyBounce - dt * 2.4);
+        }
+        if (anim.chimneyShake > 0) {
+          anim.chimneyShake = Math.max(0, anim.chimneyShake - dt * 3.2);
+        }
+        if (anim.flashAlpha > 0) {
+          anim.flashAlpha = Math.max(0, anim.flashAlpha - dt * 1.9);
+        }
+
+        // Falling snow update
+        for (const flake of anim.snowflakes) {
+          flake.drift += dt * 1.8;
+          flake.y += flake.vy * dt;
+          flake.x += (flake.vx + Math.sin(flake.drift) * 14) * dt;
+          if (flake.y > anim.height) {
+            flake.y = -6;
+            flake.x = Math.random() * anim.width;
+          }
+          if (flake.x < 0) flake.x += anim.width;
+          if (flake.x > anim.width) flake.x -= anim.width;
+        }
+
+        // Gentle chimney smoke puffs
+        if (Math.random() < dt * 2.6) {
+          anim.smokePuffs.push({
+            x: anim.width * 0.78 + (Math.random() * 12 - 6),
+            y: anim.height * 0.5 - 6,
+            r: 6 + Math.random() * 5,
+            vy: -18 - Math.random() * 12,
+            vx: 6 + Math.random() * 10,
+            alpha: 0.42
+          });
+        }
+        for (let i = anim.smokePuffs.length - 1; i >= 0; i--) {
+          const sm = anim.smokePuffs[i];
+          sm.x += sm.vx * dt;
+          sm.y += sm.vy * dt;
+          sm.r += dt * 8;
+          sm.alpha -= dt * 0.24;
+          if (sm.alpha <= 0) {
+            anim.smokePuffs.splice(i, 1);
+          }
+        }
+
+        // Sparkle & snowburst particles
+        for (let i = anim.particles.length - 1; i >= 0; i--) {
+          const p = anim.particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.16;
+          p.life -= dt * 1.35;
+          if (p.life <= 0) {
+            anim.particles.splice(i, 1);
+          }
+        }
+
+        // Floating popups
+        for (let i = anim.popups.length - 1; i >= 0; i--) {
+          const pop = anim.popups[i];
+          pop.y -= dt * 42;
+          pop.life -= dt * 0.9;
+          if (pop.life <= 0) {
+            anim.popups.splice(i, 1);
+          }
+        }
+
+        // Gift trajectory update
+        const g = anim.gift;
+        if (g.active) {
+          const prevP = g.progress;
+          g.progress += dt / g.duration;
+          const t = Math.min(1, g.progress);
+          g.rot += dt * (g.isMake ? 8 : -11);
+
+          const arcPeak = Math.min(g.startY, g.targetY) - anim.height * 0.25;
+
+          if (g.isMake) {
+            if (t <= 0.72) {
+              const u = t / 0.72;
+              g.x = g.startX + (g.targetX - g.startX) * u;
+              const linearY = g.startY + (g.targetY - g.startY) * u;
+              const parabola = 4 * u * (1 - u) * (linearY - arcPeak);
+              g.y = linearY - parabola;
+            } else {
+              // Drop cleanly inside chimney flue
+              const u = (t - 0.72) / 0.28;
+              g.x = g.targetX;
+              g.y = g.targetY + u * 36;
+            }
+
+            if (prevP < 0.72 && t >= 0.72) {
+              anim.chimneyBounce = 1.0;
+              anim.flashColor = "#10b981";
+              anim.flashAlpha = 0.22;
+              spawnSparkleBurst(g.targetX, g.targetY, true);
+              audio.playDeliverySuccess(state.streak + 1);
+            }
+          } else {
+            // Miss: bonks off front brick edge of chimney and tumbles into snowdrift
+            const edgeX = g.targetX - 30;
+            const edgeY = g.targetY + 4;
+            if (t <= 0.62) {
+              const u = t / 0.62;
+              g.x = g.startX + (edgeX - g.startX) * u;
+              const linearY = g.startY + (edgeY - g.startY) * u;
+              const parabola = 4 * u * (1 - u) * (linearY - arcPeak);
+              g.y = linearY - parabola;
+            } else {
+              const u = (t - 0.62) / 0.38;
+              g.x = edgeX - u * (anim.width * 0.16);
+              g.y = edgeY - Math.sin(u * Math.PI) * 28 + u * u * (anim.height * 0.36);
+            }
+
+            if (prevP < 0.62 && t >= 0.62) {
+              anim.chimneyShake = 1.0;
+              anim.flashColor = "#e11d48";
+              anim.flashAlpha = 0.22;
+              spawnSparkleBurst(edgeX, edgeY, false);
+              audio.playMissBonk();
+            }
+          }
+
+          if (g.progress >= 1) {
+            g.active = false;
+            state.animatingShot = false;
+            if (typeof g.onComplete === "function") {
+              g.onComplete();
+            }
+          }
+        }
+      }
+
+      function drawWrappedGift(x, y, size, rot, boxColor, ribbonColor) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rot);
+
+        const half = size / 2;
+        // Gift box body
+        ctx.fillStyle = boxColor;
+        ctx.strokeStyle = "#1e1b4b";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.roundRect(-half, -half, size, size, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        // Crossed gold ribbon
+        ctx.fillStyle = ribbonColor;
+        ctx.fillRect(-3, -half, 6, size);
+        ctx.fillRect(-half, -3, size, 6);
+
+        // Ribbon bow loops on top
+        ctx.strokeStyle = ribbonColor;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.ellipse(-5, -half - 3, 5, 3, -0.35, 0, Math.PI * 2);
+        ctx.ellipse(5, -half - 3, 5, 3, 0.35, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawSantaSleigh(x, y) {
+        ctx.save();
+        ctx.translate(x, y);
+
+        // Magic golden stardust trail behind sleigh
+        const trailGrad = ctx.createLinearGradient(-85, 10, 0, 10);
+        trailGrad.addColorStop(0, "rgba(251, 191, 36, 0)");
+        trailGrad.addColorStop(1, "rgba(251, 191, 36, 0.35)");
+        ctx.fillStyle = trailGrad;
+        ctx.beginPath();
+        ctx.moveTo(-85, 6);
+        ctx.lineTo(-15, -4);
+        ctx.lineTo(-15, 22);
+        ctx.closePath();
+        ctx.fill();
+
+        // Gold sleigh runners
+        ctx.strokeStyle = "#fbbf24";
+        ctx.lineWidth = 3;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(-36, 22);
+        ctx.lineTo(36, 22);
+        ctx.quadraticCurveTo(48, 22, 46, 11);
+        ctx.stroke();
+
+        // Runner struts
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-20, 12);
+        ctx.lineTo(-20, 22);
+        ctx.moveTo(18, 12);
+        ctx.lineTo(18, 22);
+        ctx.stroke();
+
+        // Sleigh red & gold curved body
+        const sleighGrad = ctx.createLinearGradient(0, -14, 0, 15);
+        sleighGrad.addColorStop(0, "#f43f5e");
+        sleighGrad.addColorStop(1, "#9f1239");
+        ctx.fillStyle = sleighGrad;
+        ctx.strokeStyle = "#fbbf24";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(-34, -12);
+        ctx.quadraticCurveTo(-18, -2, 8, -2);
+        ctx.quadraticCurveTo(28, -2, 34, -14);
+        ctx.quadraticCurveTo(38, 12, 22, 14);
+        ctx.lineTo(-26, 14);
+        ctx.quadraticCurveTo(-38, 10, -34, -12);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Toy sack in back of sleigh
+        ctx.fillStyle = "#b45309";
+        ctx.beginPath();
+        ctx.arc(-18, -10, 12, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Santa Claus in sleigh
+        // Red coat body
+        ctx.fillStyle = "#e11d48";
+        ctx.beginPath();
+        ctx.arc(4, -8, 11, Math.PI, 0);
+        ctx.fill();
+
+        // Santa face & white beard
+        ctx.fillStyle = "#fed7aa";
+        ctx.beginPath();
+        ctx.arc(5, -20, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(6, -16, 6.5, 0, Math.PI);
+        ctx.fill();
+
+        // Santa red hat + white pom-pom
+        ctx.fillStyle = "#e11d48";
+        ctx.beginPath();
+        ctx.moveTo(-2, -23);
+        ctx.lineTo(12, -23);
+        ctx.lineTo(2, -34);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(-3, -25, 16, 4);
+        ctx.beginPath();
+        ctx.arc(1, -34, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Reindeer harness beam & glowing Rudolph nose ahead of sleigh
+        ctx.strokeStyle = "#fbbf24";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(32, 2);
+        ctx.lineTo(66, -2);
+        ctx.stroke();
+
+        // Lead Reindeer silhouette
+        ctx.fillStyle = "#92400e";
+        ctx.beginPath();
+        ctx.ellipse(68, -2, 11, 6, -0.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(78, -9, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Antlers
+        ctx.strokeStyle = "#fde68a";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(77, -13);
+        ctx.lineTo(75, -21);
+        ctx.moveTo(76, -17);
+        ctx.lineTo(80, -19);
+        ctx.stroke();
+
+        // Glowing red nose
+        ctx.fillStyle = "#ff2a55";
+        ctx.shadowColor = "#ff2a55";
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(83, -9, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        ctx.restore();
+      }
+
+      function drawPineTree(x, baseY, height, width) {
+        // Trunk
+        ctx.fillStyle = "#451a03";
+        ctx.fillRect(x - 4, baseY - 10, 8, 10);
+
+        // 3 layered evergreen tiers with snow caps
+        const tiers = 3;
+        for (let t = 0; t < tiers; t++) {
+          const tierTop = baseY - 10 - height + t * (height * 0.24);
+          const tierBot = baseY - 10 - t * (height * 0.25);
+          const halfW = (width * 0.5) * (1 - t * 0.2);
+
+          ctx.fillStyle = t === 0 ? "#064e3b" : t === 1 ? "#047857" : "#059669";
+          ctx.beginPath();
+          ctx.moveTo(x, tierTop);
+          ctx.lineTo(x - halfW, tierBot);
+          ctx.lineTo(x + halfW, tierBot);
+          ctx.closePath();
+          ctx.fill();
+
+          // Snow cap on tree tip
+          ctx.fillStyle = "#f1f5f9";
+          ctx.beginPath();
+          ctx.moveTo(x, tierTop);
+          ctx.lineTo(x - halfW * 0.35, tierTop + (tierBot - tierTop) * 0.32);
+          ctx.lineTo(x + halfW * 0.35, tierTop + (tierBot - tierTop) * 0.32);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      function drawWinterScene() {
+        const w = anim.width;
+        const h = anim.height;
+        const groundY = h * 0.84;
+
+        ctx.clearRect(0, 0, w, h);
+
+        // 1. Deep Midnight Winter Sky Gradient
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, groundY);
+        skyGrad.addColorStop(0, "#070f21");
+        skyGrad.addColorStop(0.6, "#10254a");
+        skyGrad.addColorStop(1, "#1b3a6e");
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, w, h);
+
+        // 2. Twinkling Stars & Crescent Moon
+        for (const st of anim.stars) {
+          const twinkle = 0.45 + 0.55 * Math.sin(anim.hoverPhase * 1.4 + st.phase);
+          ctx.fillStyle = `rgba(254, 249, 195, ${twinkle.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(st.rx * w, st.ry * h, st.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Glowing Full Harvest/Winter Moon
+        const moonX = w * 0.52;
+        const moonY = h * 0.18;
+        const moonGlow = ctx.createRadialGradient(moonX, moonY, 10, moonX, moonY, 55);
+        moonGlow.addColorStop(0, "rgba(254, 240, 138, 0.9)");
+        moonGlow.addColorStop(0.4, "rgba(254, 240, 138, 0.25)");
+        moonGlow.addColorStop(1, "rgba(254, 240, 138, 0)");
+        ctx.fillStyle = moonGlow;
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, 55, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#fef9c3";
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, 22, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 3. Background Evergreen Pine Forest & Snowy Hills
+        drawPineTree(w * 0.12, groundY + 4, 68, 44);
+        drawPineTree(w * 0.24, groundY + 6, 84, 52);
+        drawPineTree(w * 0.42, groundY + 4, 62, 40);
+
+        // Rolling snowy ground bank
+        ctx.fillStyle = "#e2e8f0";
+        ctx.beginPath();
+        ctx.moveTo(0, groundY + 6);
+        ctx.quadraticCurveTo(w * 0.35, groundY - 12, w * 0.65, groundY + 4);
+        ctx.lineTo(w, groundY);
+        ctx.lineTo(w, h);
+        ctx.lineTo(0, h);
+        ctx.closePath();
+        ctx.fill();
+
+        // 4. Cozy Festive House & Brick Chimney on the Right
+        const shakeX = anim.chimneyShake > 0 ? Math.sin(anim.chimneyShake * 40) * 5 * anim.chimneyShake : 0;
+        const bounceY = anim.chimneyBounce > 0 ? Math.sin(anim.chimneyBounce * Math.PI) * 5 : 0;
+        const houseX = w * 0.61 + shakeX;
+        const houseW = w * 0.33;
+        const houseTopY = h * 0.64;
+
+        // Cottage Walls
+        ctx.fillStyle = "#7f1d1d";
+        ctx.strokeStyle = "#450a0a";
+        ctx.lineWidth = 2;
+        ctx.fillRect(houseX, houseTopY, houseW, groundY - houseTopY + 8);
+        ctx.strokeRect(houseX, houseTopY, houseW, groundY - houseTopY + 8);
+
+        // Warm Glowing Cottage Window
+        const winX = houseX + houseW * 0.2;
+        const winY = houseTopY + 22;
+        ctx.fillStyle = "#fbbf24";
+        ctx.shadowColor = "#fbbf24";
+        ctx.shadowBlur = 14;
+        ctx.fillRect(winX, winY, 34, 34);
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = "#451a03";
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(winX, winY, 34, 34);
+        ctx.beginPath();
+        ctx.moveTo(winX + 17, winY);
+        ctx.lineTo(winX + 17, winY + 34);
+        ctx.moveTo(winX, winY + 17);
+        ctx.lineTo(winX + 34, winY + 17);
+        ctx.stroke();
+
+        // Snow-Laden Pitched Roof
+        ctx.fillStyle = "#f8fafc";
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(houseX - 14, houseTopY + 4);
+        ctx.lineTo(houseX + houseW * 0.5, houseTopY - 38);
+        ctx.lineTo(houseX + houseW + 14, houseTopY + 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // String of Blinking Christmas Fairy Lights along Eaves
+        const bulbColors = ["#e11d48", "#10b981", "#fbbf24", "#38bdf8"];
+        const bulbs = 9;
+        for (let b = 0; b < bulbs; b++) {
+          const bx = houseX - 6 + (b / (bulbs - 1)) * (houseW + 12);
+          const by = houseTopY + 6 + Math.sin(b * 0.9) * 3;
+          ctx.fillStyle = bulbColors[b % bulbColors.length];
+          ctx.beginPath();
+          ctx.arc(bx, by, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 5. Brick Chimney Target (with Wreath & Snow Rim)
+        const chimX = w * 0.78 + shakeX;
+        const chimTopY = h * 0.52 + bounceY;
+        const chimW = 48;
+        const chimH = 54;
+
+        // Chimney smoke puffs rising from flue
+        for (const sm of anim.smokePuffs) {
+          ctx.fillStyle = `rgba(226, 232, 240, ${Math.max(0, sm.alpha).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(sm.x, sm.y, sm.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Brick stack
+        ctx.fillStyle = "#b91c1c";
+        ctx.strokeStyle = "#450a0a";
+        ctx.lineWidth = 2;
+        ctx.fillRect(chimX - chimW / 2, chimTopY, chimW, chimH);
+        ctx.strokeRect(chimX - chimW / 2, chimTopY, chimW, chimH);
+
+        // Mortar brick lines
+        ctx.strokeStyle = "rgba(254, 226, 226, 0.35)";
+        ctx.lineWidth = 1.2;
+        for (let row = 1; row <= 3; row++) {
+          const ry = chimTopY + row * 12;
+          ctx.beginPath();
+          ctx.moveTo(chimX - chimW / 2, ry);
+          ctx.lineTo(chimX + chimW / 2, ry);
+          ctx.stroke();
+        }
+
+        // Festive Holly Wreath on Chimney
+        ctx.strokeStyle = "#10b981";
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(chimX, chimTopY + 28, 11, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "#e11d48";
+        ctx.beginPath();
+        ctx.arc(chimX, chimTopY + 17, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Dark Flue Opening & Snow-Capped Chimney Lip
+        ctx.fillStyle = "#090d16";
+        ctx.fillRect(chimX - chimW / 2 - 4, chimTopY - 4, chimW + 8, 9);
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.roundRect(chimX - chimW / 2 - 6, chimTopY - 6, chimW + 12, 7, 4);
+        ctx.fill();
+
+        // 6. Santa's Hovering Sleigh on the Left
+        const sleighX = w * 0.2;
+        const sleighY = h * 0.34 + Math.sin(anim.hoverPhase) * 7;
+        drawSantaSleigh(sleighX, sleighY);
+
+        // 7. Wrapped Present (either in-flight arc or held ready in Santa's sleigh)
+        if (anim.gift.active) {
+          drawWrappedGift(
+            anim.gift.x,
+            anim.gift.y,
+            24,
+            anim.gift.rot,
+            anim.gift.boxColor,
+            anim.gift.ribbonColor
+          );
+        } else {
+          drawWrappedGift(
+            sleighX + 18,
+            sleighY - 12,
+            20,
+            Math.sin(anim.hoverPhase * 1.3) * 0.12,
+            "#10b981",
+            "#fbbf24"
+          );
+        }
+
+        // 8. Falling Snowflakes Foreground
+        ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+        for (const flake of anim.snowflakes) {
+          ctx.beginPath();
+          ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 9. Screen Flash Overlay on Delivery / Bonk
+        if (anim.flashAlpha > 0 && anim.flashColor) {
+          ctx.fillStyle = anim.flashColor;
+          ctx.globalAlpha = anim.flashAlpha;
+          ctx.fillRect(0, 0, w, h);
+          ctx.globalAlpha = 1;
+        }
+
+        // 10. Sparkle & Snowburst Particles
+        for (const p of anim.particles) {
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(p.x, p.y, p.size, p.size);
+        }
+        ctx.globalAlpha = 1;
+
+        // 11. Floating Delivery Callout Popups
+        ctx.textAlign = "center";
+        ctx.font = "900 19px system-ui, sans-serif";
+        for (const pop of anim.popups) {
+          ctx.globalAlpha = Math.max(0, pop.life);
+          ctx.fillStyle = "#091326";
+          ctx.fillText(pop.text, pop.x + 2, pop.y + 2);
+          ctx.fillStyle = pop.color;
+          ctx.fillText(pop.text, pop.x, pop.y);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      /* =========================================================================
+       * 5. BINARY / DENARY MATH & QUESTION GENERATOR
+       * ========================================================================= */
+      function getPlaceValues(bitCount) {
+        const arr = [];
+        for (let i = bitCount - 1; i >= 0; i--) {
+          arr.push(Math.pow(2, i));
+        }
+        return arr;
+      }
+
+      function denaryToBits(num, bitCount) {
+        const res = [];
+        for (let i = bitCount - 1; i >= 0; i--) {
+          res.push((num >> i) & 1);
+        }
+        return res;
+      }
+
+      function bitsToDenary(bitsArr) {
+        let total = 0;
+        const len = bitsArr.length;
+        for (let i = 0; i < len; i++) {
+          if (bitsArr[i] === 1) {
+            total += Math.pow(2, len - 1 - i);
+          }
+        }
+        return total;
+      }
+
+      function formatEquation(denaryVal, bitCount) {
+        const bits = denaryToBits(denaryVal, bitCount);
+        const pvs = getPlaceValues(bitCount);
+        const terms = [];
+        bits.forEach((b, idx) => {
+          if (b === 1) terms.push(pvs[idx]);
+        });
+        const expr = terms.length > 0 ? terms.join(" + ") : "0";
+        return `${bits.join("")}₂ = ${expr} = ${denaryVal}₁₀`;
+      }
+
+      function generateQuestion() {
+        const lvl = LEVELS[state.levelIdx];
+        const maxVal = Math.pow(2, lvl.bits) - 1;
+
+        let candidate = 1;
+        do {
+          candidate = Math.floor(Math.random() * maxVal) + 1;
+        } while (candidate === state.prevTarget && maxVal > 1);
+        state.prevTarget = candidate;
+        state.targetDenary = candidate;
+
+        if (lvl.mode === "MIXED") {
+          state.questionMode = Math.random() < 0.5 ? "BIN_TO_DEC" : "DEC_TO_BIN";
+        } else {
+          state.questionMode = lvl.mode;
+        }
+
+        state.headersVisible = lvl.showHeaders;
+        state.shotTimeMax = lvl.shotClock;
+        state.shotTimeLeft = lvl.shotClock;
+        state.lastShotWholeSec = lvl.shotClock;
+
+        if (state.questionMode === "BIN_TO_DEC") {
+          state.bits = denaryToBits(candidate, lvl.bits);
+        } else {
+          state.bits = new Array(lvl.bits).fill(0);
+        }
+
+        renderQuestionUI();
+        updateHUD();
+      }
+
+      function renderQuestionUI() {
+        const lvl = LEVELS[state.levelIdx];
+        const pvs = getPlaceValues(lvl.bits);
+        const isBinToDec = state.questionMode === "BIN_TO_DEC";
+
+        dom.modeBadge.textContent = `${lvl.name.toUpperCase()} • ${lvl.bits}-BIT ${
+          isBinToDec ? "BINARY → DENARY" : "DENARY → BINARY"
+        }`;
+
+        dom.btnPeekHeaders.style.display = !state.headersVisible ? "inline-flex" : "none";
+        dom.bitsGrid.innerHTML = "";
+
+        if (isBinToDec) {
+          dom.promptTitle.textContent = "Decode the glowing gift tag into denary:";
+          dom.targetDenaryBanner.style.display = "none";
+          dom.liveBinaryReadout.style.display = "none";
+          dom.denaryInput.style.display = "inline-block";
+          dom.denaryInput.value = "";
+          dom.denaryInput.max = String(Math.pow(2, lvl.bits) - 1);
+
+          state.bits.forEach((bitVal, idx) => {
+            const col = document.createElement("div");
+            col.className = "bit-col";
+
+            const pv = document.createElement("div");
+            pv.className = "pv-badge" + (state.headersVisible ? "" : " masked");
+            pv.textContent = state.headersVisible ? pvs[idx] : "?";
+
+            const tile = document.createElement("div");
+            tile.className = "led-bit" + (bitVal === 1 ? " is-one" : "");
+            tile.textContent = bitVal;
+
+            col.appendChild(pv);
+            col.appendChild(tile);
+            dom.bitsGrid.appendChild(col);
+          });
+
+          if (state.phase === "PLAYING") {
+            setTimeout(() => dom.denaryInput.focus(), 20);
+          }
+        } else {
+          dom.promptTitle.textContent = "Flip the sleigh switches ON (1) to match the house number:";
+          dom.targetDenaryBanner.style.display = "flex";
+          dom.targetDenaryNum.textContent = state.targetDenary;
+          dom.liveBinaryReadout.style.display = "block";
+          dom.liveBitsText.textContent = state.bits.join("");
+          dom.denaryInput.style.display = "none";
+
+          state.bits.forEach((bitVal, idx) => {
+            const col = document.createElement("div");
+            col.className = "bit-col";
+
+            const pv = document.createElement("div");
+            pv.className = "pv-badge" + (state.headersVisible ? "" : " masked");
+            pv.textContent = state.headersVisible ? pvs[idx] : "?";
+
+            const sw = document.createElement("button");
+            sw.type = "button";
+            sw.className = "toggle-switch" + (bitVal === 1 ? " on" : "");
+            sw.setAttribute("aria-label", `Bit ${idx + 1} place value ${pvs[idx]}`);
+            sw.innerHTML = `
+              <span class="dot"></span>
+              <span class="val">${bitVal}</span>
+              <span class="key-hint">[${idx + 1}]</span>
+            `;
+
+            sw.addEventListener("click", () => {
+              if (state.phase !== "PLAYING" || state.animatingShot) return;
+              toggleBitSwitch(idx);
+            });
+
+            col.appendChild(pv);
+            col.appendChild(sw);
+            dom.bitsGrid.appendChild(col);
+          });
+        }
+      }
+
+      function toggleBitSwitch(index) {
+        if (index < 0 || index >= state.bits.length) return;
+        state.bits[index] = state.bits[index] === 1 ? 0 : 1;
+        audio.playSwitch(state.bits[index] === 1);
+
+        const switches = dom.bitsGrid.querySelectorAll(".toggle-switch");
+        if (switches[index]) {
+          switches[index].classList.toggle("on", state.bits[index] === 1);
+          switches[index].querySelector(".val").textContent = state.bits[index];
+        }
+        dom.liveBitsText.textContent = state.bits.join("");
+      }
+
+      /* =========================================================================
+       * 6. GIFT DELIVERY EVALUATION, SCORING & DUAL TIMERS
+       * ========================================================================= */
+      function evaluateDelivery() {
+        if (state.phase !== "PLAYING" || state.animatingShot) return;
+
+        const lvl = LEVELS[state.levelIdx];
+        let submittedDenary = 0;
+
+        if (state.questionMode === "BIN_TO_DEC") {
+          const raw = dom.denaryInput.value.trim();
+          if (raw === "") {
+            dom.denaryInput.focus();
+            return;
+          }
+          submittedDenary = parseInt(raw, 10);
+          if (Number.isNaN(submittedDenary)) return;
+        } else {
+          submittedDenary = bitsToDenary(state.bits);
+        }
+
+        state.totalAttempts++;
+        const isCorrect = submittedDenary === state.targetDenary;
+        const equation = formatEquation(state.targetDenary, lvl.bits);
+
+        triggerGiftDelivery(isCorrect, () => {
+          if (state.phase !== "PLAYING") return;
+
+          if (isCorrect) {
+            state.streak++;
+            if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+
+            const streakBonus = state.streak >= 3 ? 1 : 0;
+            const gained = 1 + streakBonus;
+            state.score += gained;
+            state.levelMade++;
+            state.totalMade++;
+
+            saveBestScore();
+            spawnPopup(
+              streakBonus > 0 ? `DELIVERED! +${gained} ✨` : "DELIVERED! +1",
+              anim.width * 0.78,
+              anim.height * 0.36,
+              "#10b981"
+            );
+            dom.feedbackBar.textContent = `🎁 Special Delivery! ${equation}`;
+
+            // Check Route Stage Advancement
+            if (state.levelMade >= lvl.goal) {
+              audio.playLevelUp();
+              if (state.levelIdx + 1 < LEVELS.length) {
+                state.levelIdx++;
+                state.highestLevel = Math.max(state.highestLevel, state.levelIdx + 1);
+                state.levelMade = 0;
+
+                if (state.matchDuration > 0) {
+                  state.gameTimeLeft += 10;
+                  spawnPopup("ROUTE CLEAR! +10s", anim.width * 0.5, anim.height * 0.25, "#38bdf8");
+                  dom.feedbackBar.textContent = `🎄 Route Complete (+10s Bonus)! Entering ${LEVELS[state.levelIdx].name}`;
+                } else {
+                  spawnPopup("ROUTE CLEAR!", anim.width * 0.5, anim.height * 0.25, "#38bdf8");
+                  dom.feedbackBar.textContent = `🎄 Route Complete! Entering ${LEVELS[state.levelIdx].name}`;
+                }
+                generateQuestion();
+              } else {
+                openRecapModal(
+                  "🌟 Christmas Saved — All Routes Complete!",
+                  "You delivered every gift across all 5 North Pole routes!"
+                );
+              }
+            } else {
+              generateQuestion();
+            }
+          } else {
+            state.streak = 0;
+            state.score = Math.max(0, state.score - 1);
+            spawnPopup("MISSED! -1", anim.width * 0.7, anim.height * 0.38, "#fb7185");
+            dom.feedbackBar.textContent = `❄️ Bonk! Entered ${submittedDenary}. Chimney code: ${equation}`;
+            generateQuestion();
+          }
+        });
+      }
+
+      function handleChimneyTimerExpired() {
+        if (state.phase !== "PLAYING" || state.animatingShot) return;
+
+        const lvl = LEVELS[state.levelIdx];
+        state.totalAttempts++;
+        state.streak = 0;
+        state.score = Math.max(0, state.score - 1);
+        const equation = formatEquation(state.targetDenary, lvl.bits);
+
+        triggerGiftDelivery(false, () => {
+          if (state.phase !== "PLAYING") return;
+          spawnPopup("TOO SLOW! -1", anim.width * 0.65, anim.height * 0.38, "#fb7185");
+          dom.feedbackBar.textContent = `⏰ Chimney window closed! Code was: ${equation}`;
+          generateQuestion();
+        });
+      }
+
+      function handleSleighClockExpired() {
+        if (state.phase === "GAMEOVER") return;
+        state.phase = "GAMEOVER";
+        state.gameTimeLeft = 0;
+        dom.courtCard.classList.remove("final-seconds");
+        dom.denaryInput.blur();
+        updateHUD();
+        audio.playMidnightFinale();
+        spawnPopup("🔔 MIDNIGHT BELLS!", anim.width * 0.5, anim.height * 0.35, "#fbbf24");
+
+        setTimeout(() => {
+          openRecapModal(
+            "🔔 Midnight Bells — Shift Complete!",
+            "Santa's flight clock hit zero! Here is your North Pole delivery report:"
+          );
+        }, 900);
+      }
+
+      function saveBestScore() {
+        if (state.score > state.highScore) {
+          state.highScore = state.score;
+          try {
+            localStorage.setItem("santaSleighBest", String(state.highScore));
+          } catch (_) {}
+        }
+        dom.bestScoreLabel.textContent = `🌟 Best Delivery Score: ${state.highScore}`;
+      }
+
+      function getChristmasRank(score, accuracy, maxLvl) {
+        if (score >= 28 && accuracy >= 85 && maxLvl >= 4) return "🎅 Chief Sleigh Navigator";
+        if (score >= 20 && accuracy >= 75) return "🦌 Rudolph's Lead Pilot";
+        if (score >= 13) return "🎄 Master Toymaker Elf";
+        if (score >= 6) return "🎁 Workshop Tinkerer";
+        return "❄️ Apprentice Elf";
+      }
+
+      function openRecapModal(title, subtitle) {
+        state.phase = "GAMEOVER";
+        saveBestScore();
+        const accuracy =
+          state.totalAttempts > 0 ? Math.round((state.totalMade / state.totalAttempts) * 100) : 100;
+
+        document.getElementById("recapTitle").textContent = title;
+        document.getElementById("recapSubtitle").textContent = subtitle;
+        document.getElementById("recapRank").textContent = `Rank: ${getChristmasRank(
+          state.score,
+          accuracy,
+          state.highestLevel
+        )}`;
+        document.getElementById("recapScore").textContent = state.score;
+        document.getElementById("recapLevel").textContent = `${state.highestLevel} / ${LEVELS.length}`;
+        document.getElementById("recapAccuracy").textContent = `${accuracy}%`;
+        document.getElementById("recapShots").textContent = `${state.totalMade} / ${state.totalAttempts}`;
+        document.getElementById("recapStreak").textContent = `${state.bestStreak}✨`;
+
+        syncDurationButtons(state.matchDuration);
+        dom.recapModal.classList.remove("hidden");
+      }
+
+      function updateHUD() {
+        const lvl = LEVELS[state.levelIdx];
+        dom.hudLevel.textContent = `${lvl.id} / ${LEVELS.length}`;
+        dom.hudScore.textContent = state.score;
+        dom.hudGoal.textContent = `${state.levelMade} / ${lvl.goal}`;
+        dom.hudStreak.textContent = `${state.streak}✨`;
+
+        // Overall Sleigh Clock formatting
+        if (state.matchDuration === 0) {
+          dom.hudGameClock.textContent = "∞";
+          dom.hudGameClock.className = "hud-val ice";
+          dom.courtCard.classList.remove("final-seconds");
+        } else {
+          const wholeSec = Math.max(0, Math.ceil(state.gameTimeLeft));
+          const mins = Math.floor(wholeSec / 60);
+          const secs = wholeSec % 60;
+          dom.hudGameClock.textContent = `${String(mins).padStart(2, "0")}:${String(secs).padStart(
+            2,
+            "0"
+          )}`;
+
+          if (wholeSec <= 10 && wholeSec > 0) {
+            dom.hudGameClock.className = "hud-val red-urgent";
+            dom.courtCard.classList.add("final-seconds");
+          } else if (wholeSec <= 30 && wholeSec > 0) {
+            dom.hudGameClock.className = "hud-val amber-warn";
+            dom.courtCard.classList.remove("final-seconds");
+          } else {
+            dom.hudGameClock.className = "hud-val ice";
+            dom.courtCard.classList.remove("final-seconds");
+          }
+        }
+
+        // Per-Gift Chimney Timer
+        const shotSec = Math.max(0, Math.ceil(state.shotTimeLeft));
+        dom.hudShotClock.textContent = `${shotSec}s`;
+        dom.hudShotClock.className = shotSec <= 5 ? "hud-val red-urgent" : "hud-val";
+
+        const pct = Math.max(0, Math.min(100, (state.shotTimeLeft / state.shotTimeMax) * 100));
+        dom.shotClockBar.style.width = `${pct}%`;
+        dom.shotClockBar.classList.toggle("danger", shotSec <= 5);
+      }
+
+      /* =========================================================================
+       * 7. UNIFIED 60FPS ANIMATION & DELTA-TIME COUNTDOWN LOOP
+       * ========================================================================= */
+      let prevFrameTime = null;
+
+      function tickLoop(timestamp) {
+        if (prevFrameTime === null) {
+          prevFrameTime = timestamp;
+        }
+        const dt = Math.min(0.1, Math.max(0, (timestamp - prevFrameTime) / 1000));
+        prevFrameTime = timestamp;
+
+        updateWinterPhysics(dt);
+        drawWinterScene();
+
+        if (state.phase === "PLAYING") {
+          // 1. Overall Sleigh Countdown
+          if (state.matchDuration > 0) {
+            state.gameTimeLeft = Math.max(0, state.gameTimeLeft - dt);
+            const wholeGameSec = Math.ceil(state.gameTimeLeft);
+
+            if (wholeGameSec !== state.lastGameWholeSec && wholeGameSec > 0 && wholeGameSec <= 10) {
+              audio.playFinalTick(wholeGameSec);
+            }
+            state.lastGameWholeSec = wholeGameSec;
+
+            if (state.gameTimeLeft <= 0) {
+              handleSleighClockExpired();
+              requestAnimationFrame(tickLoop);
+              return;
+            }
+          }
+
+          // 2. Per-Gift Chimney Countdown (pauses briefly while gift is flying)
+          if (!state.animatingShot) {
+            state.shotTimeLeft = Math.max(0, state.shotTimeLeft - dt);
+            const wholeShotSec = Math.ceil(state.shotTimeLeft);
+
+            if (wholeShotSec !== state.lastShotWholeSec && wholeShotSec > 0 && wholeShotSec <= 5) {
+              audio.playShotTick(wholeShotSec <= 2);
+            }
+            state.lastShotWholeSec = wholeShotSec;
+
+            if (state.shotTimeLeft <= 0) {
+              updateHUD();
+              handleChimneyTimerExpired();
+            } else {
+              updateHUD();
+            }
+          } else {
+            updateHUD();
+          }
+        }
+
+        requestAnimationFrame(tickLoop);
+      }
+
+      /* =========================================================================
+       * 8. INITIALIZATION & UI EVENT WIRING
+       * ========================================================================= */
+      function syncDurationButtons(seconds) {
+        state.matchDuration = seconds;
+        document.querySelectorAll(".dur-pill").forEach((btn) => {
+          const val = parseInt(btn.getAttribute("data-sec"), 10);
+          btn.classList.toggle("selected", val === seconds);
+        });
+      }
+
+      function startFlight(startLevelIndex = 0) {
+        audio.unlock();
+        state.levelIdx = startLevelIndex;
+        state.highestLevel = startLevelIndex + 1;
+        state.score = 0;
+        state.levelMade = 0;
+        state.totalMade = 0;
+        state.totalAttempts = 0;
+        state.streak = 0;
+        state.bestStreak = 0;
+        state.gameTimeLeft = state.matchDuration;
+        state.lastGameWholeSec = state.matchDuration;
+        state.animatingShot = false;
+        state.phase = "PLAYING";
+        prevFrameTime = performance.now();
+
+        dom.courtCard.classList.remove("final-seconds");
+        dom.startModal.classList.add("hidden");
+        dom.cheatModal.classList.add("hidden");
+        dom.recapModal.classList.add("hidden");
+        dom.feedbackBar.textContent = "Elf Tip: Add the gold place values above every lit 1!";
+
+        resizeCanvas();
+        generateQuestion();
+        updateHUD();
+      }
+
+      // Populate Route Level Cards
+      LEVELS.forEach((lvl, idx) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "lvl-card";
+        card.innerHTML = `
+          <div class="t">${lvl.name}</div>
+          <div class="d">${lvl.desc}</div>
+        `;
+        card.addEventListener("click", () => startFlight(idx));
+        dom.levelsGrid.appendChild(card);
+      });
+
+      // Duration Pill Clicks
+      document.querySelectorAll(".dur-pill").forEach((pill) => {
+        pill.addEventListener("click", () => {
+          const secs = parseInt(pill.getAttribute("data-sec"), 10);
+          syncDurationButtons(secs);
+        });
+      });
+
+      // Modal & Header Buttons
+      document.getElementById("btnStartCampaign").addEventListener("click", () => startFlight(0));
+      document.getElementById("btnPlayAgain").addEventListener("click", () => startFlight(0));
+
+      document.getElementById("btnRecapLevels").addEventListener("click", () => {
+        dom.recapModal.classList.add("hidden");
+        dom.bestScoreLabel.textContent = `🌟 Best Delivery Score: ${state.highScore}`;
+        dom.startModal.classList.remove("hidden");
+      });
+
+      document.getElementById("btnOpenLevels").addEventListener("click", () => {
+        if (state.phase === "PLAYING") state.phase = "PAUSED";
+        dom.bestScoreLabel.textContent = `🌟 Best Delivery Score: ${state.highScore}`;
+        dom.startModal.classList.remove("hidden");
+      });
+
+      document.getElementById("btnOpenCheat").addEventListener("click", () => {
+        if (state.phase === "PLAYING") state.phase = "PAUSED";
+        dom.cheatModal.classList.remove("hidden");
+      });
+
+      document.getElementById("btnCloseCheat").addEventListener("click", () => {
+        dom.cheatModal.classList.add("hidden");
+        if (
+          dom.startModal.classList.contains("hidden") &&
+          dom.recapModal.classList.contains("hidden") &&
+          state.phase === "PAUSED"
+        ) {
+          state.phase = "PLAYING";
+          prevFrameTime = performance.now();
+        }
+      });
+
+      document.getElementById("btnToggleAudio").addEventListener("click", (e) => {
+        const muted = audio.toggleMute();
+        e.currentTarget.textContent = muted ? "🔕 Bells: OFF" : "🔔 Bells: ON";
+      });
+
+      dom.btnPeekHeaders.addEventListener("click", () => {
+        if (state.headersVisible || state.animatingShot || state.phase !== "PLAYING") return;
+        state.headersVisible = true;
+        state.score = Math.max(0, state.score - 1);
+        audio.playSwitch(true);
+        renderQuestionUI();
+        updateHUD();
+      });
+
+      dom.btnShoot.addEventListener("click", evaluateDelivery);
+
+      // Keyboard Shortcuts: Enter drops gift, 1-8 flips switches
+      window.addEventListener("keydown", (e) => {
+        if (state.phase !== "PLAYING" || state.animatingShot) return;
+
+        if (e.key === "Enter") {
+          e.preventDefault();
+          evaluateDelivery();
+          return;
+        }
+
+        if (state.questionMode === "DEC_TO_BIN" && e.key >= "1" && e.key <= "8") {
+          const idx = parseInt(e.key, 10) - 1;
+          if (idx < state.bits.length) {
+            e.preventDefault();
+            toggleBitSwitch(idx);
+          }
+        }
+      });
+
+      window.addEventListener("resize", resizeCanvas);
+
+      // Boot Application
+      initSkyAndSnow();
+      dom.bestScoreLabel.textContent = `🌟 Best Delivery Score: ${state.highScore}`;
+      resizeCanvas();
+      generateQuestion();
+      updateHUD();
+      requestAnimationFrame(tickLoop);
+    })();
+  </script>
+</body>
+</html>
