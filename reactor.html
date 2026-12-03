@@ -1,190 +1,772 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Binary Reactor: Sonic Edition</title>
+    <meta charset="UTF-8">
+    <title>Binary Reactor: Containment Edition</title>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap');
-        body { text-align: center; font-family: 'Orbitron', sans-serif; background: #050508; color: #58a6ff; margin: 0; padding: 20px; overflow: hidden; }
-        .stats { font-size: 16px; margin-bottom: 20px; display: flex; justify-content: center; gap: 40px; background: #161b22; padding: 15px; border-radius: 10px; width: fit-content; margin: 0 auto 20px; border: 1px solid #30363d; }
-        #reactor-canvas { background: transparent; display: block; margin: 0 auto; z-index: 10; position: relative; }
-        #addition-grid { display: grid; grid-template-columns: repeat(9, 60px); gap: 10px; justify-content: center; margin: 20px auto; background: rgba(15, 15, 20, 0.9); padding: 30px; border-radius: 12px; border: 2px solid #30363d; width: max-content; transition: opacity 0.8s; }
-        .cell { width: 60px; height: 60px; border: 1px solid #30363d; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: bold; border-radius: 4px; }
-        .num { background: #1c2128; color: #ffffff; }
-        .sum { background: #0d1117; color: #aff5b4; border: 2px solid #58a6ff; }
-        .carry { background: #0d1117; color: #ffca28; border: 1px dashed #ffca28; font-size: 18px; }
-        .active { border: 3px solid #f0883e !important; box-shadow: 0 0 15px #f0883e; background: #262c36; }
-        .line { grid-column: 1 / span 9; height: 3px; background: #58a6ff; margin: 5px 0; }
-        #msg { height: 30px; font-weight: bold; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1px; }
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap');
+
+        :root {
+            --bg-dark: #06080f;
+            --panel-bg: rgba(13, 19, 33, 0.85);
+            --cyan: #00f0ff;
+            --cyan-dim: rgba(0, 240, 255, 0.2);
+            --green: #39ff14;
+            --amber: #ffb703;
+            --red: #ff2a5f;
+            --border-color: #1e2d4a;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            text-align: center;
+            font-family: 'Orbitron', sans-serif;
+            background: radial-gradient(circle at center, #0d1526 0%, var(--bg-dark) 100%);
+            color: var(--cyan);
+            margin: 0;
+            padding: 15px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        /* Subtle CRT scanline overlay */
+        body::after {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0.15) 0px,
+                rgba(0, 0, 0, 0.15) 1px,
+                transparent 1px,
+                transparent 3px
+            );
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .hud-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 30px;
+            background: var(--panel-bg);
+            padding: 12px 28px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.1);
+            margin-bottom: 10px;
+            width: 720px;
+            max-width: 95vw;
+        }
+
+        .stat-box {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .stat-label {
+            font-size: 10px;
+            letter-spacing: 2px;
+            color: #6c8ab5;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: 900;
+            text-shadow: 0 0 10px currentColor;
+        }
+
+        #integrity-bar-wrap {
+            width: 180px;
+            height: 10px;
+            background: #0a0f1c;
+            border: 1px solid #283c63;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-top: 4px;
+        }
+
+        #integrity-bar {
+            height: 100%;
+            width: 100%;
+            background: var(--cyan);
+            box-shadow: 0 0 10px var(--cyan);
+            transition: width 0.1s linear, background-color 0.3s;
+        }
+
+        #reactor-canvas {
+            background: transparent;
+            display: block;
+            margin: 0 auto;
+            z-index: 10;
+            filter: drop-shadow(0 0 15px rgba(0, 240, 255, 0.15));
+        }
+
+        #msg {
+            height: 28px;
+            font-size: 15px;
+            font-weight: 700;
+            margin: 6px 0 10px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 0 8px currentColor;
+        }
+
+        .grid-wrapper {
+            background: var(--panel-bg);
+            padding: 20px 28px 24px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.7), inset 0 0 20px rgba(0, 240, 255, 0.05);
+            transition: opacity 0.6s, transform 0.1s;
+        }
+
+        #addition-grid {
+            display: grid;
+            grid-template-columns: 75px repeat(9, 54px);
+            gap: 8px;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .row-label {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 12px;
+            color: #6c8ab5;
+            text-align: right;
+            padding-right: 10px;
+            letter-spacing: 1px;
+        }
+
+        .bit-header {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 11px;
+            color: #4f6d9a;
+            text-align: center;
+        }
+
+        .cell {
+            width: 54px;
+            height: 54px;
+            border: 1px solid #233554;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 28px;
+            font-weight: bold;
+            border-radius: 6px;
+            transition: all 0.15s ease;
+            position: relative;
+        }
+
+        .carry {
+            height: 40px;
+            background: rgba(255, 183, 3, 0.05);
+            color: var(--amber);
+            border: 1px dashed rgba(255, 183, 3, 0.4);
+            font-size: 20px;
+            cursor: pointer;
+        }
+
+        .carry.has-bit {
+            background: rgba(255, 183, 3, 0.18);
+            border-style: solid;
+            text-shadow: 0 0 8px var(--amber);
+        }
+
+        .carry.disabled-carry {
+            opacity: 0.2;
+            pointer-events: none;
+            border-style: dotted;
+        }
+
+        .num {
+            background: #0d1424;
+            color: #e2e8f0;
+            border-color: #1e2d4a;
+        }
+
+        .sum {
+            background: #09121e;
+            color: var(--green);
+            border: 2px solid #1f4e78;
+            cursor: pointer;
+            text-shadow: 0 0 8px rgba(57, 255, 20, 0.5);
+        }
+
+        .active {
+            border: 2px solid #ffffff !important;
+            box-shadow: 0 0 16px var(--cyan), inset 0 0 10px var(--cyan-dim);
+            background: #132742 !important;
+            transform: scale(1.06);
+            z-index: 5;
+        }
+
+        .carry.active {
+            box-shadow: 0 0 16px var(--amber), inset 0 0 10px rgba(255, 183, 3, 0.3);
+        }
+
+        .error-flash {
+            border-color: var(--red) !important;
+            box-shadow: 0 0 15px var(--red) !important;
+            color: var(--red) !important;
+        }
+
+        .divider-line {
+            grid-column: 2 / span 9;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+            margin: 4px 0;
+            box-shadow: 0 0 8px var(--cyan);
+        }
+
+        .controls-hint {
+            margin-top: 14px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 12px;
+            color: #6c8ab5;
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .key-badge {
+            background: #162238;
+            border: 1px solid #2d436e;
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: #a3c1ad;
+        }
     </style>
 </head>
 <body>
 
-    <div class="stats">
-        <div>CORE STABILITY: <span id="integrity">100</span>%</div>
-        <div>SCORE: <span id="score">0</span></div>
+    <div class="hud-bar">
+        <div class="stat-box">
+            <span class="stat-label">CORE INTEGRITY</span>
+            <div style="display:flex; align-items:center; gap:10px;">
+                <span class="stat-value" id="integrity">100%</span>
+                <div id="integrity-bar-wrap"><div id="integrity-bar"></div></div>
+            </div>
+        </div>
+        <div class="stat-box" style="align-items: center;">
+            <span class="stat-label">SECTOR LEVEL</span>
+            <span class="stat-value" id="level-display" style="color: var(--amber);">4-BIT</span>
+        </div>
+        <div class="stat-box" style="align-items: flex-end;">
+            <span class="stat-label">ENERGY SCORE</span>
+            <span class="stat-value" id="score" style="color: var(--green);">0</span>
+        </div>
     </div>
 
-    <canvas id="reactor-canvas" width="800" height="250"></canvas>
-    <div id="msg">CLICK SCREEN TO START AUDIO</div>
+    <canvas id="reactor-canvas" width="760" height="220"></canvas>
+    <div id="msg">PRESS [0] OR [1] TO INITIALIZE REACTOR</div>
 
-    <div id="addition-grid"></div>
+    <div class="grid-wrapper" id="grid-container">
+        <div id="addition-grid"></div>
+        <div class="controls-hint">
+            <span><span class="key-badge">0</span> / <span class="key-badge">1</span> Input Bit</span>
+            <span><span class="key-badge">↑</span> / <span class="key-badge">↓</span> Toggle Carry/Sum</span>
+            <span><span class="key-badge">←</span> / <span class="key-badge">→</span> Move Cursor</span>
+            <span><span class="key-badge">ENTER</span> Verify</span>
+        </div>
+    </div>
 
 <script>
-    let score = 0, coreGrowth = 0, isExploding = false, explosionAlpha = 0;
-    let activeRow = 3, activeCol = 8, n1 = [], n2 = [], bitWidth = 4, particles = [];
-    
+    let score = 0;
+    let streak = 0;
+    let coreGrowth = 0;
+    let isExploding = false;
+    let explosionAlpha = 0;
+    let activeRow = 'sum'; // 'sum' or 'carry'
+    let activeCol = 8;     // 0 (256s place) to 8 (1s place)
+    let n1 = [];
+    let n2 = [];
+    let bitWidth = 4;
+    let particles = [];
+    let ringAngle = 0;
+    let audioInitialized = false;
+
     const rCanvas = document.getElementById('reactor-canvas');
     const rCtx = rCanvas.getContext('2d');
 
-    // --- AUDIO SYSTEM ---
+    // --- ENHANCED WEB AUDIO ENGINE ---
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     const audioCtx = new AudioContext();
+    let humOsc = null;
+    let humGain = null;
 
-    function playSound(freq, type, duration, vol = 0.1) {
+    function initAudio() {
         if (audioCtx.state === 'suspended') audioCtx.resume();
+        if (audioInitialized) return;
+        audioInitialized = true;
+
+        // Ambient reactor drone
+        humOsc = audioCtx.createOscillator();
+        humGain = audioCtx.createGain();
+        humOsc.type = 'sawtooth';
+        humOsc.frequency.setValueAtTime(55, audioCtx.currentTime);
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(140, audioCtx.currentTime);
+
+        humGain.gain.setValueAtTime(0.03, audioCtx.currentTime);
+        humOsc.connect(filter);
+        filter.connect(humGain);
+        humGain.connect(audioCtx.destination);
+        humOsc.start();
+    }
+
+    function playTone(freq, type = 'sine', duration = 0.1, vol = 0.12, slideTo = null) {
+        initAudio();
+        const now = audioCtx.currentTime;
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = type;
-        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
-        osc.connect(gain); gain.connect(audioCtx.destination);
-        osc.start(); osc.stop(audioCtx.currentTime + duration);
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) {
+            osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+        }
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
     }
 
-    function playBoom() {
+    function playSuccessChord() {
+        const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+        notes.forEach((freq, idx) => {
+            setTimeout(() => playTone(freq, 'triangle', 0.25, 0.12), idx * 55);
+        });
+    }
+
+    function playErrorBuzz() {
+        playTone(130, 'sawtooth', 0.35, 0.18, 75);
+        setTimeout(() => playTone(123, 'square', 0.35, 0.15, 70), 60);
+    }
+
+    function playMeltdownBoom() {
+        initAudio();
+        if (humGain) humGain.gain.setValueAtTime(0, audioCtx.currentTime);
+
+        // Sub-bass drop
+        playTone(120, 'sine', 1.8, 0.4, 22);
+
+        // Filtered white noise blast
         const bufferSize = audioCtx.sampleRate * 2;
         const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
         const data = buffer.getChannelData(0);
         for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
         const noise = audioCtx.createBufferSource();
         noise.buffer = buffer;
+
         const filter = audioCtx.createBiquadFilter();
         filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(1000, audioCtx.currentTime);
-        filter.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + 1.5);
+        filter.frequency.setValueAtTime(1400, audioCtx.currentTime);
+        filter.frequency.exponentialRampToValueAtTime(45, audioCtx.currentTime + 1.8);
+
         const gain = audioCtx.createGain();
-        gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
-        gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 1.5);
-        noise.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+        gain.gain.setValueAtTime(0.45, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 1.8);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
         noise.start();
     }
 
     // --- GAME LOGIC ---
     function initGame() {
-        score = 0; coreGrowth = 0; isExploding = false; explosionAlpha = 0; particles = [];
-        document.getElementById('addition-grid').style.opacity = "1";
+        score = 0;
+        streak = 0;
+        bitWidth = 4;
+        coreGrowth = 0;
+        isExploding = false;
+        explosionAlpha = 0;
+        particles = [];
+        document.getElementById('grid-container').style.opacity = "1";
         document.getElementById('score').innerText = "0";
+        document.getElementById('level-display').innerText = "4-BIT";
+        if (humGain && audioInitialized) {
+            humGain.gain.setValueAtTime(0.03, audioCtx.currentTime);
+        }
         generateProblem();
         renderGrid();
     }
 
     function generateProblem() {
         const max = Math.pow(2, bitWidth) - 1;
-        n1 = Math.floor(Math.random() * max).toString(2).padStart(8, '0').split('');
-        n2 = Math.floor(Math.random() * max).toString(2).padStart(8, '0').split('');
-        activeCol = 8; activeRow = 3;
+        // Ensure at least one carry happens periodically to keep gameplay engaging
+        let a = Math.floor(Math.random() * max) + 1;
+        let b = Math.floor(Math.random() * max) + 1;
+        n1 = a.toString(2).padStart(8, '0').split('');
+        n2 = b.toString(2).padStart(8, '0').split('');
+        activeCol = 8;
+        activeRow = 'sum';
     }
 
     function renderGrid() {
         const grid = document.getElementById('addition-grid');
         grid.innerHTML = '';
-        for(let i=0; i<9; i++) grid.innerHTML += `<div class="cell num">${i===0?'0':n1[i-1]}</div>`;
-        for(let i=0; i<9; i++) grid.innerHTML += `<div class="cell num">${i===0?'0':n2[i-1]}</div>`;
-        grid.innerHTML += '<div class="line"></div>';
-        for(let i=0; i<9; i++) grid.innerHTML += `<div class="cell sum" id="s-${i}" onclick="setActive(3, i)"></div>`;
-        for(let i=0; i<9; i++) grid.innerHTML += `<div class="cell carry" id="c-${i}" onclick="setActive(4, i)"></div>`;
+
+        // 1. Place value headers
+        grid.innerHTML += `<div></div>`;
+        const placeValues = [256, 128, 64, 32, 16, 8, 4, 2, 1];
+        placeValues.forEach(val => {
+            grid.innerHTML += `<div class="bit-header">${val}</div>`;
+        });
+
+        // 2. Carry Row (Top row, where carries actually live in binary addition)
+        grid.innerHTML += `<div class="row-label">CARRY</div>`;
+        for (let i = 0; i < 9; i++) {
+            // Column 8 (1s place) never receives an incoming carry
+            const disabled = i === 8 ? 'disabled-carry' : '';
+            grid.innerHTML += `<div class="cell carry ${disabled}" id="c-${i}" onclick="setActive('carry', ${i})"></div>`;
+        }
+
+        // 3. Operand A
+        grid.innerHTML += `<div class="row-label">INPUT A</div>`;
+        for (let i = 0; i < 9; i++) {
+            grid.innerHTML += `<div class="cell num">${i === 0 ? '0' : n1[i - 1]}</div>`;
+        }
+
+        // 4. Operand B
+        grid.innerHTML += `<div class="row-label">+ INPUT B</div>`;
+        for (let i = 0; i < 9; i++) {
+            grid.innerHTML += `<div class="cell num">${i === 0 ? '0' : n2[i - 1]}</div>`;
+        }
+
+        // 5. Divider Line
+        grid.innerHTML += `<div class="divider-line"></div>`;
+
+        // 6. Sum Row
+        grid.innerHTML += `<div class="row-label" style="color:var(--green)">OUTPUT</div>`;
+        for (let i = 0; i < 9; i++) {
+            grid.innerHTML += `<div class="cell sum" id="s-${i}" onclick="setActive('sum', ${i})"></div>`;
+        }
+
         updateActiveVisual();
     }
 
+    function setActive(row, col) {
+        if (row === 'carry' && col === 8) return; // No carry-in to LSB
+        activeRow = row;
+        activeCol = col;
+        playTone(420, 'sine', 0.04, 0.05);
+        updateActiveVisual();
+    }
+
+    function updateActiveVisual() {
+        document.querySelectorAll('.cell').forEach(el => el.classList.remove('active'));
+        const prefix = activeRow === 'sum' ? 's' : 'c';
+        const target = document.getElementById(`${prefix}-${activeCol}`);
+        if (target) target.classList.add('active');
+    }
+
+    // --- REACTOR VISUALIZATION ---
     let lastPulse = 0;
     function animateReactor() {
         rCtx.clearRect(0, 0, rCanvas.width, rCanvas.height);
+        const cx = rCanvas.width / 2;
+        const cy = rCanvas.height / 2;
+
         if (!isExploding) {
-            coreGrowth += 0.07;
-            let currentSize = 40 + coreGrowth;
+            // Difficulty scales slightly with score
+            const growthRate = 0.055 + Math.min(0.05, score * 0.00002);
+            coreGrowth += growthRate;
+
             let danger = Math.min(1, coreGrowth / 180);
-            
-            // Techy Pulse Alarm
-            if (danger > 0.7 && Date.now() - lastPulse > (400 - (danger * 200))) {
-                playSound(150 + (danger * 100), 'square', 0.1, 0.05);
+            let integrityPct = Math.max(0, Math.floor(100 - (danger * 100)));
+            let currentRadius = 28 + (danger * 52);
+
+            // Modulate ambient hum pitch based on danger
+            if (humOsc && audioInitialized) {
+                humOsc.frequency.setTargetAtTime(55 + danger * 65, audioCtx.currentTime, 0.1);
+            }
+
+            // Update HUD
+            const intEl = document.getElementById('integrity');
+            const barEl = document.getElementById('integrity-bar');
+            intEl.innerText = `${integrityPct}%`;
+            barEl.style.width = `${integrityPct}%`;
+
+            let primaryColor = '#00f0ff';
+            if (danger > 0.75) primaryColor = '#ff2a5f';
+            else if (danger > 0.45) primaryColor = '#ffb703';
+
+            intEl.style.color = primaryColor;
+            barEl.style.backgroundColor = primaryColor;
+            barEl.style.boxShadow = `0 0 12px ${primaryColor}`;
+
+            // Alarm pulse when critical
+            if (danger > 0.7 && Date.now() - lastPulse > (480 - danger * 260)) {
+                playTone(220 + danger * 180, 'square', 0.09, 0.06);
                 lastPulse = Date.now();
             }
 
-            let grad = rCtx.createRadialGradient(400, 125, 0, 400, 125, currentSize + 40);
-            grad.addColorStop(0, danger > 0.8 ? `rgb(255, 50, 50)` : `rgb(${100 + danger * 155}, ${200 - danger * 100}, 255)`);
+            // Screen jitter at high instability
+            let shakeX = danger > 0.65 ? (Math.random() - 0.5) * (danger * 8) : 0;
+            let shakeY = danger > 0.65 ? (Math.random() - 0.5) * (danger * 8) : 0;
+
+            rCtx.save();
+            rCtx.translate(cx + shakeX, cy + shakeY);
+
+            // Outer Containment Rings
+            ringAngle += 0.015 + danger * 0.04;
+            for (let r = 0; r < 2; r++) {
+                rCtx.save();
+                rCtx.rotate(r === 0 ? ringAngle : -ringAngle * 1.4);
+                rCtx.strokeStyle = primaryColor;
+                rCtx.lineWidth = 2;
+                rCtx.setLineDash(r === 0 ? [25, 15] : [10, 20]);
+                rCtx.beginPath();
+                rCtx.arc(0, 0, currentRadius + 24 + r * 14, 0, Math.PI * 2);
+                rCtx.stroke();
+                rCtx.restore();
+            }
+
+            // Energy Arcs / Plasma Glow
+            const pulse = Math.sin(Date.now() * 0.008) * 4;
+            const grad = rCtx.createRadialGradient(0, 0, 4, 0, 0, currentRadius + 20 + pulse);
+            grad.addColorStop(0, '#ffffff');
+            grad.addColorStop(0.35, primaryColor);
             grad.addColorStop(1, 'transparent');
+
             rCtx.fillStyle = grad;
-            rCtx.beginPath(); rCtx.arc(400, 125, currentSize + 40, 0, Math.PI * 2); rCtx.fill();
-            document.getElementById('integrity').innerText = Math.max(0, Math.floor(100 - (coreGrowth / 1.8)));
-            if (coreGrowth > 180) { playBoom(); triggerExplosion(); }
+            rCtx.beginPath();
+            rCtx.arc(0, 0, currentRadius + 20 + pulse, 0, Math.PI * 2);
+            rCtx.fill();
+
+            // Inner Core Sphere
+            rCtx.fillStyle = '#ffffff';
+            rCtx.beginPath();
+            rCtx.arc(0, 0, Math.max(8, currentRadius * 0.35), 0, Math.PI * 2);
+            rCtx.fill();
+
+            rCtx.restore();
+
+            if (coreGrowth >= 180) {
+                playMeltdownBoom();
+                triggerExplosion();
+            }
         } else {
-            coreGrowth += 35;
-            rCtx.fillStyle = `rgba(255, 255, 255, ${explosionAlpha})`;
+            // Meltdown Sequence
+            rCtx.fillStyle = `rgba(255, 42, 95, ${Math.min(0.85, explosionAlpha)})`;
             rCtx.fillRect(0, 0, rCanvas.width, rCanvas.height);
-            explosionAlpha += 0.02;
-            particles.forEach(p => { p.x += p.vx; p.y += p.vy; rCtx.fillStyle = p.color; rCtx.beginPath(); rCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2); rCtx.fill(); });
-            if (explosionAlpha >= 1.2) initGame();
+            explosionAlpha += 0.018;
+
+            particles.forEach(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.15; // slight gravity
+                rCtx.fillStyle = p.color;
+                rCtx.beginPath();
+                rCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                rCtx.fill();
+            });
+
+            if (explosionAlpha >= 1.35) initGame();
         }
         requestAnimationFrame(animateReactor);
     }
 
     function triggerExplosion() {
         isExploding = true;
-        document.getElementById('addition-grid').style.opacity = "0";
-        for (let i = 0; i < 200; i++) particles.push({ x: 400, y: 125, vx: (Math.random() - 0.5) * 30, vy: (Math.random() - 0.5) * 30, size: Math.random() * 5 + 2, color: Math.random() > 0.5 ? '#f44' : '#fff' });
+        document.getElementById('grid-container').style.opacity = "0";
+        const msg = document.getElementById('msg');
+        msg.innerText = "CONTAINMENT BREACH — REBOOTING CORE...";
+        msg.style.color = "var(--red)";
+
+        const colors = ['#ff2a5f', '#ffb703', '#ffffff', '#00f0ff'];
+        for (let i = 0; i < 220; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = Math.random() * 14 + 2;
+            particles.push({
+                x: rCanvas.width / 2,
+                y: rCanvas.height / 2,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed,
+                size: Math.random() * 4 + 1.5,
+                color: colors[Math.floor(Math.random() * colors.length)]
+            });
+        }
     }
 
-    function setActive(r, c) { activeRow = r; activeCol = c; updateActiveVisual(); }
-    function updateActiveVisual() {
-        document.querySelectorAll('.cell').forEach(el => el.classList.remove('active'));
-        const target = document.getElementById(`${activeRow === 3 ? 's' : 'c'}-${activeCol}`);
-        if (target) target.classList.add('active');
-    }
-
+    // --- INPUT & CARRY MECHANICS ---
     window.addEventListener('keydown', (e) => {
         if (isExploding) return;
-        if(e.key === '0' || e.key === '1') {
-            playSound(800 + (Math.random() * 100), 'sine', 0.05);
-            document.getElementById(`${activeRow === 3 ? 's' : 'c'}-${activeCol}`).innerText = e.key;
-            if (activeCol > 0) activeCol--; else if (activeCol === 0 && activeRow === 3) verifyAnswer();
+        initAudio();
+
+        if (e.key === '0' || e.key === '1') {
+            e.preventDefault();
+            const prefix = activeRow === 'sum' ? 's' : 'c';
+            const cell = document.getElementById(`${prefix}-${activeCol}`);
+            if (!cell || cell.classList.contains('disabled-carry')) return;
+
+            cell.innerText = e.key;
+            cell.classList.remove('error-flash');
+
+            if (activeRow === 'carry') {
+                cell.classList.toggle('has-bit', e.key === '1');
+                playTone(e.key === '1' ? 980 : 540, 'triangle', 0.07, 0.1);
+                // Automatically drop cursor back down to the sum cell in the same column
+                activeRow = 'sum';
+            } else {
+                playTone(e.key === '1' ? 760 : 480, 'sine', 0.07, 0.1);
+
+                // Smart Carry Hint: If player enters a sum bit that generates a carry-out,
+                // move left; if they reach column 0, trigger verification.
+                if (activeCol > 0) {
+                    activeCol--;
+                } else {
+                    verifyAnswer();
+                    return;
+                }
+            }
+            updateActiveVisual();
         }
-        if(e.key === 'Backspace') {
-            playSound(300, 'sine', 0.05);
-            document.getElementById(`${activeRow === 3 ? 's' : 'c'}-${activeCol}`).innerText = "";
-            if (activeCol < 8) activeCol++;
+        else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+            e.preventDefault();
+            if (activeRow === 'sum' && activeCol < 8) {
+                activeRow = 'carry';
+                playTone(620, 'sine', 0.04, 0.05);
+            } else if (activeRow === 'carry') {
+                activeRow = 'sum';
+                playTone(440, 'sine', 0.04, 0.05);
+            }
+            updateActiveVisual();
         }
-        updateActiveVisual();
+        else if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            if (activeCol > 0) {
+                activeCol--;
+                if (activeRow === 'carry' && activeCol === 8) activeRow = 'sum';
+                playTone(380, 'sine', 0.03, 0.04);
+                updateActiveVisual();
+            }
+        }
+        else if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            if (activeCol < 8) {
+                activeCol++;
+                if (activeRow === 'carry' && activeCol === 8) activeRow = 'sum';
+                playTone(380, 'sine', 0.03, 0.04);
+                updateActiveVisual();
+            }
+        }
+        else if (e.key === 'Backspace' || e.key === 'Delete') {
+            e.preventDefault();
+            const prefix = activeRow === 'sum' ? 's' : 'c';
+            const cell = document.getElementById(`${prefix}-${activeCol}`);
+            if (cell) {
+                cell.innerText = "";
+                cell.classList.remove('has-bit', 'error-flash');
+                playTone(260, 'sine', 0.06, 0.08);
+            }
+            if (activeRow === 'sum' && activeCol < 8 && cell.innerText === "") {
+                activeCol++;
+            }
+            updateActiveVisual();
+        }
+        else if (e.key === 'Enter') {
+            e.preventDefault();
+            verifyAnswer();
+        }
     });
 
     function verifyAnswer() {
-        let carry = 0, isCorrect = true;
-        for(let i=8; i>=0; i--) {
-            let b1 = i === 0 ? 0 : parseInt(n1[i-1]), b2 = i === 0 ? 0 : parseInt(n2[i-1]);
-            let userSum = document.getElementById(`s-${i}`).innerText || "0";
-            if(userSum != (b1 + b2 + carry) % 2) isCorrect = false;
-            carry = (b1 + b2 + carry) >= 2 ? 1 : 0;
+        let carryIn = 0;
+        let sumCorrect = true;
+        let carriesCorrect = true;
+
+        // Clear previous error flashes
+        document.querySelectorAll('.cell').forEach(el => el.classList.remove('error-flash'));
+
+        for (let i = 8; i >= 0; i--) {
+            const b1 = i === 0 ? 0 : parseInt(n1[i - 1], 10);
+            const b2 = i === 0 ? 0 : parseInt(n2[i - 1], 10);
+
+            // Check if the user's carry-in for column i matches expected carryIn (for columns 0..7)
+            if (i < 8) {
+                const carryCell = document.getElementById(`c-${i}`);
+                const userCarry = carryCell.innerText === "1" ? 1 : 0;
+                if (userCarry !== carryIn) {
+                    carriesCorrect = false;
+                    carryCell.classList.add('error-flash');
+                }
+            }
+
+            const expectedSum = (b1 + b2 + carryIn) % 2;
+            const sumCell = document.getElementById(`s-${i}`);
+            const userSum = sumCell.innerText === "" ? 0 : parseInt(sumCell.innerText, 10);
+
+            if (userSum !== expectedSum || sumCell.innerText === "") {
+                sumCorrect = false;
+                sumCell.classList.add('error-flash');
+            }
+
+            // Compute carry-out to column i - 1
+            carryIn = (b1 + b2 + carryIn) >= 2 ? 1 : 0;
         }
-        if(isCorrect) {
-            playSound(500, 'sine', 0.1); setTimeout(()=>playSound(700, 'sine', 0.1), 50); setTimeout(()=>playSound(900, 'sine', 0.2), 100);
-            score += 100; coreGrowth = Math.max(0, coreGrowth - 70);
+
+        const msg = document.getElementById('msg');
+
+        if (sumCorrect && carriesCorrect) {
+            playSuccessChord();
+            streak++;
+            const bonus = streak >= 3 ? 150 : 100;
+            score += bonus;
+            coreGrowth = Math.max(0, coreGrowth - 75);
+
             document.getElementById('score').innerText = score;
-            document.getElementById('msg').innerText = "STABILIZED";
-            document.getElementById('msg').style.color = "#aff5b4";
-            if(score >= 400) bitWidth = 8;
-            generateProblem(); renderGrid();
-        } else { 
-            playSound(100, 'sawtooth', 0.4, 0.2);
-            coreGrowth += 30; 
-            document.getElementById('msg').innerText = "CALCULATION ERROR";
-            document.getElementById('msg').style.color = "#ffca28";
-            activeCol = 8; 
+            msg.innerText = streak >= 3 ? `STABILIZED! ${streak}x STREAK (+${bonus})` : `CORE STABILIZED (+${bonus})`;
+            msg.style.color = "var(--green)";
+
+            if (score >= 400 && bitWidth === 4) {
+                bitWidth = 8;
+                document.getElementById('level-display').innerText = "8-BIT";
+                msg.innerText = "UPGRADING TO 8-BIT CONTAINMENT";
+                msg.style.color = "var(--cyan)";
+            }
+
+            generateProblem();
+            renderGrid();
+        } else {
+            playErrorBuzz();
+            streak = 0;
+            coreGrowth += 28;
+
+            if (!sumCorrect && !carriesCorrect) {
+                msg.innerText = "SUM & CARRY MISMATCH — CHECK HIGHLIGHTED BITS";
+            } else if (!carriesCorrect) {
+                msg.innerText = "CARRY BIT ERROR — RECORD CARRIES IN TOP ROW";
+            } else {
+                msg.innerText = "OUTPUT SUM ERROR — RECALCULATE";
+            }
+            msg.style.color = "var(--amber)";
+            activeCol = 8;
+            activeRow = 'sum';
+            updateActiveVisual();
         }
-        updateActiveVisual();
     }
 
     initGame();
     animateReactor();
 </script>
 </body>
-</html>15:53 27/01/2026
+</html>
