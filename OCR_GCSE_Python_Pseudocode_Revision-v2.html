@@ -1,0 +1,2422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OCR GCSE Computer Science (J277) — Python & Pseudocode Interactive Revision</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface-2: #273549;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-dark: #0284c7;
+    --success: #22c55e;
+    --success-bg: rgba(34, 197, 94, 0.14);
+    --warning: #f59e0b;
+    --warning-bg: rgba(245, 158, 11, 0.14);
+    --danger: #ef4444;
+    --danger-bg: rgba(239, 68, 68, 0.14);
+    --purple: #a78bfa;
+    --code-bg: #0b1120;
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Fira Code', Consolas, Monaco, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    line-height: 1.55;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 1rem 1.5rem;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .brand-badge {
+    background: var(--accent);
+    color: #0f172a;
+    font-weight: 800;
+    font-size: 0.8rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: 6px;
+    letter-spacing: 0.04em;
+  }
+
+  .brand h1 { font-size: 1.15rem; font-weight: 700; }
+  .brand p { font-size: 0.8rem; color: var(--muted); }
+
+  .stats-bar {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .stat-pill {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    padding: 0.35rem 0.75rem;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .stat-pill span.val { color: var(--accent); }
+  .stat-pill.grade span.val { color: var(--success); }
+
+  .filter-bar {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+  }
+
+  .filter-btn {
+    background: var(--surface);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 0.35rem 0.7rem;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .filter-btn:hover { color: var(--text); border-color: var(--accent); }
+  .filter-btn.active {
+    background: var(--accent);
+    color: #0f172a;
+    border-color: var(--accent);
+  }
+
+  .app-layout {
+    display: grid;
+    grid-template-columns: 270px 1fr;
+    flex: 1;
+    max-width: 1440px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  @media (max-width: 900px) {
+    .app-layout { grid-template-columns: 1fr; }
+    aside { border-right: none; border-bottom: 1px solid var(--border); max-height: 220px; }
+  }
+
+  aside {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 1rem;
+    overflow-y: auto;
+    max-height: calc(100vh - 76px);
+    position: sticky;
+    top: 76px;
+  }
+
+  .aside-title {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-bottom: 0.75rem;
+    font-weight: 700;
+  }
+
+  .q-nav-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .q-nav-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface-2);
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 0.55rem 0.75rem;
+    color: var(--text);
+    cursor: pointer;
+    text-align: left;
+    font-size: 0.85rem;
+    transition: all 0.15s;
+  }
+
+  .q-nav-item:hover { border-color: var(--border); background: #2e3e56; }
+  .q-nav-item.active { border-color: var(--accent); background: rgba(56, 189, 248, 0.12); }
+  .q-nav-item.completed { border-left: 4px solid var(--success); }
+
+  .q-nav-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .type-dot {
+    font-size: 0.68rem;
+    padding: 0.15rem 0.4rem;
+    border-radius: 4px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .type-dnd { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
+  .type-parsons { background: rgba(167, 139, 250, 0.2); color: #c4b5fd; }
+  .type-canvas { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+
+  main {
+    padding: 1.5rem 2rem;
+    overflow-y: auto;
+  }
+
+  @media (max-width: 600px) {
+    main { padding: 1rem; }
+  }
+
+  .question-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+  }
+
+  .q-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.75rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .q-title-group h2 {
+    font-size: 1.35rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+  }
+
+  .marks-badge {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--accent);
+    font-size: 0.8rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 6px;
+    font-weight: 700;
+  }
+
+  .skills-tag {
+    margin-top: 0.35rem;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+
+  .mode-badge {
+    padding: 0.35rem 0.75rem;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  .q-prompt {
+    background: var(--surface-2);
+    border-left: 4px solid var(--accent);
+    padding: 1rem 1.2rem;
+    border-radius: 0 8px 8px 0;
+    margin-bottom: 1.25rem;
+    font-size: 0.95rem;
+  }
+
+  .q-prompt ul { margin: 0.5rem 0 0.5rem 1.4rem; }
+
+  .q-prompt pre {
+    background: var(--code-bg);
+    padding: 0.65rem 0.9rem;
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    margin: 0.5rem 0;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+  }
+
+  .hint-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    margin-bottom: 1rem;
+  }
+
+  .btn {
+    border: none;
+    border-radius: 8px;
+    padding: 0.55rem 1rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    transition: all 0.15s;
+  }
+
+  .btn:active { transform: translateY(1px); }
+
+  .btn-hint-pseudo {
+    background: rgba(167, 139, 250, 0.16);
+    color: #ddd6fe;
+    border: 1px solid rgba(167, 139, 250, 0.45);
+  }
+  .btn-hint-pseudo:hover { background: rgba(167, 139, 250, 0.28); }
+
+  .btn-hint-tip {
+    background: rgba(245, 158, 11, 0.16);
+    color: #fde68a;
+    border: 1px solid rgba(245, 158, 11, 0.45);
+  }
+  .btn-hint-tip:hover { background: rgba(245, 158, 11, 0.28); }
+
+  .btn-primary { background: var(--accent); color: #0f172a; }
+  .btn-primary:hover { background: #7dd3fc; }
+
+  .btn-secondary {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { border-color: var(--muted); }
+
+  .btn-success { background: var(--success); color: #052e16; }
+
+  .hint-drawer {
+    display: none;
+    background: var(--code-bg);
+    border: 1px solid rgba(167, 139, 250, 0.45);
+    border-radius: 8px;
+    padding: 1rem;
+    margin-bottom: 1.25rem;
+    animation: fadeIn 0.2s ease;
+  }
+
+  .hint-drawer.tip-drawer { border-color: rgba(245, 158, 11, 0.45); }
+  .hint-drawer.open { display: block; }
+
+  .hint-drawer-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.5rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #c4b5fd;
+  }
+
+  .hint-drawer.tip-drawer .hint-drawer-header { color: #fcd34d; }
+
+  .hint-drawer pre {
+    font-family: var(--font-mono);
+    font-size: 0.88rem;
+    color: #e2e8f0;
+    white-space: pre-wrap;
+    line-height: 1.5;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .dnd-bank {
+    background: var(--surface-2);
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    padding: 0.85rem;
+    margin-bottom: 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    min-height: 54px;
+    align-items: center;
+  }
+
+  .dnd-bank-label {
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-weight: 700;
+    text-transform: uppercase;
+    margin-right: 0.5rem;
+  }
+
+  .code-chip {
+    background: #1e3a5f;
+    color: #e0f2fe;
+    border: 1px solid #38bdf8;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    padding: 0.3rem 0.65rem;
+    border-radius: 6px;
+    cursor: grab;
+    user-select: none;
+    transition: transform 0.1s, box-shadow 0.1s;
+  }
+
+  .code-chip:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 3px 10px rgba(56, 189, 248, 0.25);
+  }
+
+  .code-chip.selected-chip {
+    outline: 2px solid var(--warning);
+    background: #3b2f1e;
+  }
+
+  .code-template {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.1rem;
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    line-height: 2.1;
+    overflow-x: auto;
+    white-space: pre;
+  }
+
+  .drop-slot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 110px;
+    height: 30px;
+    vertical-align: middle;
+    background: rgba(56, 189, 248, 0.08);
+    border: 1.5px dashed var(--accent);
+    border-radius: 5px;
+    padding: 0 0.5rem;
+    margin: 0 3px;
+    color: var(--muted);
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .drop-slot.drag-over { background: rgba(56, 189, 248, 0.25); transform: scale(1.03); }
+  .drop-slot.filled { background: #1e3a5f; border-style: solid; color: #f0f9ff; font-weight: 600; }
+  .drop-slot.correct { background: var(--success-bg); border-color: var(--success); color: #86efac; }
+  .drop-slot.incorrect { background: var(--danger-bg); border-color: var(--danger); color: #fca5a5; }
+
+  .parsons-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+
+  @media (max-width: 768px) {
+    .parsons-grid { grid-template-columns: 1fr; }
+  }
+
+  .parsons-col {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.85rem;
+    min-height: 240px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .parsons-col-header {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    padding-bottom: 0.4rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 0.25rem;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .parsons-block {
+    background: var(--surface-2);
+    border: 1px solid #475569;
+    border-radius: 6px;
+    padding: 0.45rem 0.65rem;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    cursor: grab;
+    user-select: none;
+    transition: margin-left 0.15s, border-color 0.15s;
+  }
+
+  .parsons-block:hover { border-color: var(--accent); }
+  .parsons-block.correct { border-color: var(--success); background: var(--success-bg); }
+  .parsons-block.incorrect { border-color: var(--danger); background: var(--danger-bg); }
+
+  .parsons-code { white-space: pre; overflow-x: auto; }
+
+  .indent-controls { display: flex; gap: 0.25rem; flex-shrink: 0; }
+
+  .indent-btn {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    width: 24px;
+    height: 24px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .indent-btn:hover { background: var(--accent); color: #0f172a; }
+
+  .canvas-wrapper { display: flex; flex-direction: column; gap: 0.75rem; }
+
+  .code-editor {
+    width: 100%;
+    min-height: 230px;
+    background: var(--code-bg);
+    color: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem;
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    line-height: 1.55;
+    resize: vertical;
+    tab-size: 4;
+  }
+
+  .code-editor:focus { outline: none; border-color: var(--accent); }
+
+  .mark-scheme-box {
+    display: none;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem;
+    margin-top: 1rem;
+  }
+
+  .mark-scheme-box.open { display: block; }
+
+  .mark-scheme-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-top: 0.75rem;
+  }
+
+  @media (max-width: 768px) {
+    .mark-scheme-grid { grid-template-columns: 1fr; }
+  }
+
+  .ms-checklist label {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    font-size: 0.86rem;
+    margin-bottom: 0.45rem;
+    cursor: pointer;
+  }
+
+  .ms-checklist input[type="checkbox"] {
+    margin-top: 0.25rem;
+    accent-color: var(--success);
+    width: 16px;
+    height: 16px;
+  }
+
+  .model-answer-pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.85rem;
+    font-family: var(--font-mono);
+    font-size: 0.83rem;
+    overflow-x: auto;
+    white-space: pre;
+    color: #86efac;
+  }
+
+  .feedback-banner {
+    display: none;
+    margin-top: 1rem;
+    padding: 0.85rem 1rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .feedback-banner.success {
+    display: block;
+    background: var(--success-bg);
+    border: 1px solid var(--success);
+    color: #86efac;
+  }
+
+  .feedback-banner.error {
+    display: block;
+    background: var(--danger-bg);
+    border: 1px solid var(--danger);
+    color: #fca5a5;
+  }
+
+  .q-footer-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .py-runner-box {
+    margin-top: 1rem;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.9rem 1rem;
+  }
+  .py-runner-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.6rem;
+  }
+  .py-runner-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+  .py-status { font-size: 0.75rem; color: var(--muted); }
+  .py-terminal {
+    background: #050811;
+    border: 1px solid #1e293b;
+    border-radius: 6px;
+    padding: 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 0.84rem;
+    color: #e2e8f0;
+    min-height: 90px;
+    max-height: 240px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    line-height: 1.45;
+  }
+  .py-input-row { display: none; margin-top: 0.5rem; gap: 0.5rem; }
+  .py-input-row.active { display: flex; }
+  .py-input-field {
+    flex: 1;
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    padding: 0.45rem 0.7rem;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+  }
+  .py-input-field:focus { outline: none; }
+</style>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="brand-badge">OCR J277</span>
+    <div>
+      <h1>Python &amp; Pseudocode Revision Lab</h1>
+      <p>20-Question Structured Progression &bull; Drag &amp; Drop, Parsons &amp; Blank Canvas</p>
+    </div>
+  </div>
+
+  <div class="stats-bar">
+    <div class="filter-bar" id="filterBar">
+      <button class="filter-btn active" data-filter="all">All (20)</button>
+      <button class="filter-btn" data-filter="dnd">Drag &amp; Drop</button>
+      <button class="filter-btn" data-filter="parsons">Parsons</button>
+      <button class="filter-btn" data-filter="canvas">Blank Canvas</button>
+    </div>
+    <div class="stat-pill">Completed: <span class="val" id="completedCount">0 / 20</span></div>
+    <div class="stat-pill">Marks: <span class="val" id="totalMarks">0 / 105</span></div>
+    <div class="stat-pill grade">Est. Grade: <span class="val" id="estGrade">—</span></div>
+  </div>
+</header>
+
+<div class="app-layout">
+  <aside>
+    <div class="aside-title">Question Navigator</div>
+    <div class="q-nav-list" id="qNavList"></div>
+  </aside>
+
+  <main id="mainStage"></main>
+</div>
+
+<script>
+const QUESTIONS = [
+  {
+    id: 1,
+    title: "Question 1: Driving Licence Eligibility",
+    marks: 2,
+    type: "dnd",
+    typeLabel: "Drag & Drop",
+    skills: "User input and output; Using if for selection",
+    prompt: `<p>Write a program that asks the user to enter their age. The program should:</p>
+      <ul>
+        <li>Check if the user is 16 or over</li>
+        <li>If they are, output <code>You can apply for a driving licence.</code></li>
+        <li>If they are not, output <code>You are too young to apply for a driving licence.</code></li>
+      </ul>`,
+    tip: "Remember to cast the user's input using int() so you can compare it numerically with >= 16.",
+    pseudocode: `OUTPUT "Enter your age"
+INPUT age
+IF age >= 16 THEN
+    OUTPUT "You can apply for a driving licence."
+ELSE
+    OUTPUT "You are too young to apply for a driving licence."
+ENDIF`,
+    template: [
+      "age = ", { slot: "int" }, "(", { slot: "input" }, "(\"Enter your age: \"))\n",
+      { slot: "if" }, " age ", { slot: ">=" }, " 16:\n",
+      "    print(\"You can apply for a driving licence.\")\n",
+      { slot: "else" }, ":\n",
+      "    print(\"You are too young to apply for a driving licence.\")"
+    ],
+    distractors: ["str", "elif", "=="],
+    markScheme: [
+      "Appropriate input of age cast to integer",
+      "Correct selection using if/else (>= 16) and matching outputs"
+    ],
+    modelAnswer: `age = int(input("Enter your age: "))
+if age >= 16:
+    print("You can apply for a driving licence.")
+else:
+    print("You are too young to apply for a driving licence.")`
+  },
+  {
+    id: 2,
+    title: "Question 2: Positive Multiplication Table",
+    marks: 3,
+    type: "parsons",
+    typeLabel: "Parsons Problem",
+    skills: "User input and output; Using if for selection; Using for loops",
+    prompt: `<p>Write a program that asks the user to enter a number. The program should:</p>
+      <ul>
+        <li>Check if the number is positive (greater than 0)</li>
+        <li>If it is, output the multiplication table for that number from 1 to 5 using a <code>for</code> loop.</li>
+        <li>If it isn't, output <code>Please enter a positive number.</code></li>
+      </ul>`,
+    tip: "In Python, range(1, 6) generates the numbers 1, 2, 3, 4, 5 (it stops before 6). Watch your indentation inside the if and for blocks!",
+    pseudocode: `OUTPUT "Enter a number"
+INPUT num
+IF num > 0 THEN
+    FOR count ← 1 TO 5
+        OUTPUT num * count
+    NEXT count
+ELSE
+    OUTPUT "Please enter a positive number."
+ENDIF`,
+    parsonsLines: [
+      { code: 'num = int(input("Enter a number: "))', indent: 0 },
+      { code: 'if num > 0:', indent: 0 },
+      { code: 'for count in range(1, 6):', indent: 1 },
+      { code: 'print(num * count)', indent: 2 },
+      { code: 'else:', indent: 0 },
+      { code: 'print("Please enter a positive number.")', indent: 1 }
+    ],
+    markScheme: [
+      "Inputs a number as an integer",
+      "Uses correct selection (num > 0)",
+      "Uses for loop (range(1, 6)) to produce multiplication table"
+    ],
+    modelAnswer: `num = int(input("Enter a number: "))
+if num > 0:
+    for count in range(1, 6):
+        print(num * count)
+else:
+    print("Please enter a positive number.")`
+  },
+  {
+    id: 3,
+    title: "Question 3: Password Verification Loop",
+    marks: 3,
+    type: "dnd",
+    typeLabel: "Drag & Drop",
+    skills: "User input and output; Using while loops",
+    prompt: `<p>A student must enter the password <code>"Python123"</code>. Write a program that asks the user for a password:</p>
+      <ul>
+        <li>Check the password has been entered correctly</li>
+        <li>If the password is correct, output <code>Access granted</code></li>
+        <li>If the password is not correct, the user should be asked repeatedly until the password is correct.</li>
+      </ul>`,
+    tip: "A condition-controlled WHILE loop should keep repeating while password != \"Python123\".",
+    pseudocode: `password ← ""
+WHILE password <> "Python123"
+    OUTPUT "Enter password"
+    INPUT password
+ENDWHILE
+OUTPUT "Access granted"`,
+    template: [
+      "password = ", { slot: "\"\"" }, "\n",
+      { slot: "while" }, " password ", { slot: "!=" }, " \"Python123\":\n",
+      "    password = ", { slot: "input" }, "(\"Enter password: \")\n",
+      "print(\"Access granted\")"
+    ],
+    distractors: ["if", "==", "for"],
+    markScheme: [
+      "Initialises and inputs password",
+      "Uses while loop appropriately (password != \"Python123\")",
+      "Outputs 'Access granted' once loop terminates"
+    ],
+    modelAnswer: `password = ""
+while password != "Python123":
+    password = input("Enter password: ")
+print("Access granted")`
+  },
+  {
+    id: 4,
+    title: "Question 4: Selecting from a Colours List",
+    marks: 4,
+    type: "parsons",
+    typeLabel: "Parsons Problem",
+    skills: "User input and output; Selection; Accessing items in lists",
+    prompt: `<p>Given the list: <code>colours = ["Red", "Blue", "Green", "Yellow"]</code></p>
+      <p>Write a program that displays one item from the list:</p>
+      <ul>
+        <li>Ask the user to enter a number between 0 and 3.</li>
+        <li>Check if the number is valid.</li>
+        <li>If it is valid, output the correct colour from the list.</li>
+        <li>If it is not, output <code>Invalid choice</code>.</li>
+      </ul>`,
+    tip: "List indexing starts at 0. Check both bounds: 0 <= choice <= 3 (or choice >= 0 and choice <= 3).",
+    pseudocode: `colours ← ["Red","Blue","Green","Yellow"]
+OUTPUT "Enter a number between 0 and 3"
+INPUT choice
+IF choice >= 0 AND choice <= 3 THEN
+    OUTPUT colours[choice]
+ELSE
+    OUTPUT "Invalid choice"
+ENDIF`,
+    parsonsLines: [
+      { code: 'colours = ["Red", "Blue", "Green", "Yellow"]', indent: 0 },
+      { code: 'choice = int(input("Enter a number between 0 and 3: "))', indent: 0 },
+      { code: 'if 0 <= choice <= 3:', indent: 0 },
+      { code: 'print(colours[choice])', indent: 1 },
+      { code: 'else:', indent: 0 },
+      { code: 'print("Invalid choice")', indent: 1 }
+    ],
+    markScheme: [
+      "List provided/used correctly",
+      "User enters index as an integer",
+      "Valid selection check (0 to 3)",
+      "Correct item displayed or 'Invalid choice'"
+    ],
+    modelAnswer: `colours = ["Red", "Blue", "Green", "Yellow"]
+choice = int(input("Enter a number between 0 and 3: "))
+if 0 <= choice <= 3:
+    print(colours[choice])
+else:
+    print("Invalid choice")`
+  },
+  {
+    id: 5,
+    title: "Question 5: Updating Scores in a List",
+    marks: 4,
+    type: "canvas",
+    typeLabel: "Blank Canvas",
+    skills: "Input/output; Changing items in lists; Iteration",
+    prompt: `<p>Given the list: <code>scores = [12, 16, 8, 20, 14]</code></p>
+      <p>Write a program that updates the marks in the list:</p>
+      <ul>
+        <li>Ask the user which position (0-4) they wish to change.</li>
+        <li>Ask the user what new value should be stored.</li>
+        <li>Update the list and display the updated scores.</li>
+      </ul>`,
+    tip: "Use scores[position] = newScore to overwrite an existing element at a specific index, then loop through scores (or print the list) to display it.",
+    pseudocode: `scores ← [12,16,8,20,14]
+OUTPUT "Enter position"
+INPUT position
+OUTPUT "Enter new score"
+INPUT newScore
+scores[position] ← newScore
+OUTPUT scores`,
+    starterCode: `scores = [12, 16, 8, 20, 14]\n# Write your Python code below:\n`,
+    markScheme: [
+      "Correct list initialised: scores = [12, 16, 8, 20, 14]",
+      "Inputs position (0-4) and new value as integers",
+      "Changes selected item using scores[position] = newScore",
+      "Outputs updated list (either via loop or print(scores))"
+    ],
+    modelAnswer: `scores = [12, 16, 8, 20, 14]
+position = int(input("Position (0-4): "))
+newScore = int(input("New score: "))
+scores[position] = newScore
+for item in scores:
+    print(item)`
+  },
+  {
+    id: 6,
+    title: "Question 6: Defining & Calling a Subroutine",
+    marks: 4,
+    type: "dnd",
+    typeLabel: "Drag & Drop",
+    skills: "Writing subroutines; Iteration using for loops",
+    prompt: `<p>Write a program that defines a subroutine called <code>displayMessage()</code>:</p>
+      <ul>
+        <li>The subroutine should output the message <code>Welcome to the club.</code></li>
+        <li>Call the subroutine three times using a <code>for</code> loop.</li>
+      </ul>`,
+    tip: "In Python, procedures and functions are both defined using the def keyword, followed by the identifier and parentheses ().",
+    pseudocode: `PROCEDURE displayMessage()
+    OUTPUT "Welcome to the club."
+ENDPROCEDURE
+FOR count ← 1 TO 3
+    CALL displayMessage()
+NEXT count`,
+    template: [
+      { slot: "def" }, " displayMessage():\n",
+      "    print(\"Welcome to the club.\")\n\n",
+      { slot: "for" }, " count in ", { slot: "range(3)" }, ":\n",
+      "    ", { slot: "displayMessage()" }
+    ],
+    distractors: ["PROCEDURE", "CALL displayMessage()", "range(1, 3)"],
+    markScheme: [
+      "Subroutine defined using def displayMessage():",
+      "Correct output statement inside subroutine",
+      "Uses for loop iterating 3 times",
+      "Calls subroutine correctly inside the loop"
+    ],
+    modelAnswer: `def displayMessage():
+    print("Welcome to the club.")
+
+for count in range(3):
+    displayMessage()`
+  },
+  {
+    id: 7,
+    title: "Question 7: Iterating Through Strings",
+    marks: 4,
+    type: "parsons",
+    typeLabel: "Parsons Problem",
+    skills: "User input; Iterating through strings",
+    prompt: `<p>Write a program that:</p>
+      <ul>
+        <li>Asks the user to enter a word.</li>
+        <li>Displays each character in the word on a new line.</li>
+      </ul>
+      <pre>Example Input: CAT
+Output:
+C
+A
+T</pre>`,
+    tip: "Strings in Python are iterable sequences—you can loop directly over each character using for letter in word:.",
+    pseudocode: `OUTPUT "Enter a word"
+INPUT word
+FOR EACH letter IN word
+    OUTPUT letter
+NEXT letter`,
+    parsonsLines: [
+      { code: 'word = input("Enter a word: ")', indent: 0 },
+      { code: 'for letter in word:', indent: 0 },
+      { code: 'print(letter)', indent: 1 }
+    ],
+    markScheme: [
+      "Inputs word from the user",
+      "Iterates through string character by character",
+      "Outputs individual characters on new lines",
+      "Appropriate loop structure and indentation"
+    ],
+    modelAnswer: `word = input("Enter a word: ")
+for letter in word:
+    print(letter)`
+  },
+  {
+    id: 8,
+    title: "Question 8: Random Number Guessing Game",
+    marks: 5,
+    type: "dnd",
+    typeLabel: "Drag & Drop",
+    skills: "Generating random numbers; Selection",
+    prompt: `<p>Write a program to create a number guessing game:</p>
+      <ul>
+        <li>Import the <code>random</code> library.</li>
+        <li>Generate a random number between 1 and 10 and store it in a variable.</li>
+        <li>Ask the user to guess the number and check it against the random number.</li>
+        <li>Display <code>Correct</code> if it matches, or <code>Incorrect</code> otherwise.</li>
+      </ul>`,
+    tip: "random.randint(1, 10) is inclusive of both 1 and 10 in Python.",
+    pseudocode: `number ← RANDOM(1,10)
+OUTPUT "Guess the number"
+INPUT guess
+IF guess = number THEN
+    OUTPUT "Correct"
+ELSE
+    OUTPUT "Incorrect"
+ENDIF`,
+    template: [
+      { slot: "import random" }, "\n",
+      "number = ", { slot: "random.randint(1, 10)" }, "\n",
+      "guess = int(input(\"Guess the number: \"))\n",
+      "if guess ", { slot: "==" }, " number:\n",
+      "    print(\"Correct\")\n",
+      { slot: "else" }, ":\n",
+      "    print(\"Incorrect\")"
+    ],
+    distractors: ["RANDOM(1, 10)", "=", "elif"],
+    markScheme: [
+      "Imports random module",
+      "Generates random number between 1 and 10",
+      "User inputs integer guess",
+      "Uses selection (guess == number)",
+      "Appropriate output for both branches"
+    ],
+    modelAnswer: `import random
+number = random.randint(1, 10)
+guess = int(input("Guess the number: "))
+if guess == number:
+    print("Correct")
+else:
+    print("Incorrect")`
+  },
+  {
+    id: 9,
+    title: "Question 9: Character to ASCII Code",
+    marks: 4,
+    type: "canvas",
+    typeLabel: "Blank Canvas",
+    skills: "Changing characters to ASCII codes",
+    prompt: `<p>Write a program that shows the ASCII code for a character:</p>
+      <ul>
+        <li>Get the user to enter a single character.</li>
+        <li>Output the ASCII code for that character using the correct Python function.</li>
+      </ul>`,
+    tip: "In OCR Reference Language it is ASC(char), while in Python it is ord(char) (short for ordinal value).",
+    pseudocode: `OUTPUT "Enter a character"
+INPUT character
+code ← ASC(character)
+OUTPUT code`,
+    starterCode: `# Ask the user for a character and output its ASCII value\n`,
+    markScheme: [
+      "Inputs character from user",
+      "Uses ord() function",
+      "Stores or uses the returned integer value",
+      "Displays the ASCII result"
+    ],
+    modelAnswer: `character = input("Enter a character: ")
+code = ord(character)
+print(code)`
+  },
+  {
+    id: 10,
+    title: "Question 10: List Indexing & First-Letter ASCII",
+    marks: 5,
+    type: "parsons",
+    typeLabel: "Parsons Problem",
+    skills: "Lists; Selection; String indexing; ASCII conversion",
+    prompt: `<p>A program stores names in a list: <code>names = ["Ali", "Beth", "Carl", "Dana"]</code></p>
+      <ul>
+        <li>Ask the user to enter a position in the list.</li>
+        <li>If the position is valid, output the name at that position AND the ASCII code of its first character.</li>
+        <li>If the position is not valid, display <code>Invalid position</code>.</li>
+      </ul>`,
+    tip: "names[position][0] accesses the first character (index 0) of the string stored at names[position].",
+    pseudocode: `names ← ["Ali","Beth","Carl","Dana"]
+OUTPUT "Enter a position"
+INPUT position
+IF position >= 0 AND position < LENGTH(names) THEN
+    OUTPUT names[position]
+    firstLetter ← LEFT(names[position],1)
+    OUTPUT ASC(firstLetter)
+ELSE
+    OUTPUT "Invalid position"
+ENDIF`,
+    parsonsLines: [
+      { code: 'names = ["Ali", "Beth", "Carl", "Dana"]', indent: 0 },
+      { code: 'position = int(input("Enter a position: "))', indent: 0 },
+      { code: 'if 0 <= position < len(names):', indent: 0 },
+      { code: 'print(names[position])', indent: 1 },
+      { code: 'firstLetter = names[position][0]', indent: 1 },
+      { code: 'print(ord(firstLetter))', indent: 1 },
+      { code: 'else:', indent: 0 },
+      { code: 'print("Invalid position")', indent: 1 }
+    ],
+    markScheme: [
+      "List used correctly",
+      "Position entered as integer",
+      "Validation using selection (0 <= position < len(names))",
+      "Outputs chosen name",
+      "Outputs ASCII code of first character using ord()"
+    ],
+    modelAnswer: `names = ["Ali", "Beth", "Carl", "Dana"]
+position = int(input("Enter a position: "))
+if 0 <= position < len(names):
+    print(names[position])
+    firstLetter = names[position][0]
+    print(ord(firstLetter))
+else:
+    print("Invalid position")`
+  },
+  {
+    id: 11,
+    title: "Question 11: Five Words List & Lengths",
+    marks: 6,
+    type: "dnd",
+    typeLabel: "Drag & Drop",
+    skills: "Lists; Iteration; String length; Updating lists",
+    prompt: `<p>Write a program that asks a user to enter five words:</p>
+      <ul>
+        <li>Store each word in a list called <code>words</code>.</li>
+        <li>Use a <code>for</code> loop to output each word and the length of each word.</li>
+        <li>Ask the user which position they would like to replace and update the list.</li>
+      </ul>`,
+    tip: "Use words.append(word) to add items to an initially empty list, and len(word) to find each word's length.",
+    pseudocode: `words ← []
+FOR count ← 1 TO 5
+    OUTPUT "Enter a word"
+    INPUT word
+    APPEND word TO words
+NEXT count
+FOR EACH word IN words
+    OUTPUT word
+    OUTPUT LENGTH(word)
+NEXT word
+OUTPUT "Enter position to replace"
+INPUT position
+OUTPUT "Enter replacement word"
+INPUT newWord
+words[position] ← newWord
+OUTPUT words`,
+    template: [
+      "words = ", { slot: "[]" }, "\n",
+      "for count in range(5):\n",
+      "    word = input(\"Enter a word: \")\n",
+      "    ", { slot: "words.append(word)" }, "\n",
+      "for word in words:\n",
+      "    print(word, ", { slot: "len(word)" }, ")\n",
+      "position = int(input(\"Which position to replace (0-4)? \"))\n",
+      "newWord = input(\"Enter replacement word: \")\n",
+      { slot: "words[position]" }, " = newWord\n",
+      "print(words)"
+    ],
+    distractors: ["LENGTH(word)", "words.add(word)", "words(position)"],
+    markScheme: [
+      "Creates empty list words = []",
+      "Inputs five words using a loop",
+      "Appends words to list",
+      "Iterates through list",
+      "Displays each word and its length using len()",
+      "Updates selected item at position"
+    ],
+    modelAnswer: `words = []
+for count in range(5):
+    word = input("Enter a word: ")
+    words.append(word)
+for word in words:
+    print(word, len(word))
+position = int(input("Which position would you like to replace (0-4)? "))
+newWord = input("Enter replacement word: ")
+words[position] = newWord
+print(words)`
+  },
+  {
+    id: 12,
+    title: "Question 12: Vowel Counter Function",
+    marks: 6,
+    type: "parsons",
+    typeLabel: "Parsons Problem",
+    skills: "Functions with parameters & return values; Selection; Iteration",
+    prompt: `<p>Write a program that counts how many vowels there are in a string:</p>
+      <ul>
+        <li>Define a function called <code>countVowels</code> that takes <code>word</code> as a parameter and returns the vowel count.</li>
+        <li>Ask the user for a word, calculate and display the vowel count.</li>
+        <li>Allow the user to keep entering words until they type <code>quit</code>.</li>
+      </ul>`,
+    tip: "Convert word.lower() when checking if letter in \"aeiou\" so uppercase vowels like 'A' or 'E' are also counted!",
+    pseudocode: `FUNCTION countVowels(word)
+    total ← 0
+    FOR EACH letter IN word
+        IF letter = "a" OR letter = "e" OR letter = "i" OR letter = "o" OR letter = "u" THEN
+            total ← total + 1
+        ENDIF
+    NEXT letter
+    RETURN total
+ENDFUNCTION
+OUTPUT "Enter a word"
+INPUT word
+WHILE word <> "quit"
+    OUTPUT countVowels(word)
+    OUTPUT "Enter a word"
+    INPUT word
+ENDWHILE`,
+    parsonsLines: [
+      { code: 'def countVowels(word):', indent: 0 },
+      { code: 'total = 0', indent: 1 },
+      { code: 'for letter in word.lower():', indent: 1 },
+      { code: 'if letter in "aeiou":', indent: 2 },
+      { code: 'total += 1', indent: 3 },
+      { code: 'return total', indent: 1 },
+      { code: 'word = input("Enter a word (or quit): ")', indent: 0 },
+      { code: 'while word != "quit":', indent: 0 },
+      { code: 'print("Vowels:", countVowels(word))', indent: 1 },
+      { code: 'word = input("Enter a word (or quit): ")', indent: 1 }
+    ],
+    markScheme: [
+      "Correct subroutine definition with parameter word",
+      "Loops through characters in word",
+      "Counts vowels accurately",
+      "Returns total value",
+      "Uses while loop until 'quit'",
+      "Displays returned result"
+    ],
+    modelAnswer: `def countVowels(word):
+    total = 0
+    for letter in word.lower():
+        if letter in "aeiou":
+            total += 1
+    return total
+
+word = input("Enter a word (or quit): ")
+while word != "quit":
+    print("Vowels:", countVowels(word))
+    word = input("Enter a word (or quit): ")`
+  },
+  {
+    id: 13,
+    title: "Question 13: Random Uppercase Password Generator",
+    marks: 6,
+    type: "canvas",
+    typeLabel: "Blank Canvas",
+    skills: "Random numbers; Iteration; ASCII chr() conversion; String concatenation",
+    prompt: `<p>Uppercase letters have ASCII values from <strong>65 to 90</strong> (e.g., <code>chr(66)</code> outputs <code>"B"</code>).</p>
+      <p>Write a program to generate a random password of a given length:</p>
+      <ul>
+        <li>Ask the user to enter the password length.</li>
+        <li>Use randomly generated ASCII numbers (65–90) to build a password of that exact length containing only uppercase letters.</li>
+        <li>Display the generated password.</li>
+      </ul>`,
+    tip: "Start with password = \"\", then inside a loop running length times, pick code = random.randint(65, 90) and concatenate password = password + chr(code).",
+    pseudocode: `password ← ""
+OUTPUT "Enter password length"
+INPUT length
+FOR count ← 1 TO length
+    code ← RANDOM(65,90)
+    password ← password + CHR(code)
+NEXT count
+OUTPUT password`,
+    starterCode: `import random\n\n# Write your password generator below:\n`,
+    markScheme: [
+      "Imports random library",
+      "Inputs password length as integer",
+      "Uses loop repeating 'length' times",
+      "Generates random ASCII values between 65 and 90",
+      "Converts ASCII values to characters using chr() and concatenates",
+      "Outputs final password"
+    ],
+    modelAnswer: `import random
+length = int(input("Password length: "))
+password = ""
+for count in range(length):
+    code = random.randint(65, 90)
+    password = password + chr(code)
+print(password)`
+  },
+  {
+    id: 14,
+    title: "Question 14: Student Names Menu System",
+    marks: 7,
+    type: "dnd",
+    typeLabel: "Drag & Drop",
+    skills: "Lists; While loops; Selection; Updating lists",
+    prompt: `<p>A teacher stores student names in a list: <code>names = ["Ali", "Beth", "Carl", "Dana"]</code></p>
+      <p>Write a menu-driven program that allows the teacher to:</p>
+      <ul>
+        <li><strong>View:</strong> output each name one under the other.</li>
+        <li><strong>Edit:</strong> ask which position/name to edit, ask for the updated name, and update the list.</li>
+        <li>Repeat the menu until the user chooses <strong>Exit</strong>.</li>
+      </ul>`,
+    tip: "Keep choice as a string (e.g. choice = \"\") and check while choice != \"3\": so you don't hit a ValueError if a user types text.",
+    pseudocode: `names ← ["Ali","Beth","Carl","Dana"]
+choice ← ""
+WHILE choice <> 3
+    OUTPUT "1 View"
+    OUTPUT "2 Edit"
+    OUTPUT "3 Exit"
+    INPUT choice
+    IF choice = 1 THEN
+        FOR EACH name IN names
+            OUTPUT name
+        NEXT name
+    ELSE
+        IF choice = 2 THEN
+            OUTPUT "Position"
+            INPUT position
+            OUTPUT "New name"
+            INPUT newName
+            names[position] ← newName
+        ENDIF
+    ENDIF
+ENDWHILE`,
+    template: [
+      "names = [\"Ali\", \"Beth\", \"Carl\", \"Dana\"]\n",
+      "choice = \"\"\n",
+      { slot: "while" }, " choice ", { slot: "!=" }, " \"3\":\n",
+      "    print(\"1. View  2. Edit  3. Exit\")\n",
+      "    choice = input(\"Choice: \")\n",
+      "    if choice == \"1\":\n",
+      "        for name in names:\n",
+      "            print(name)\n",
+      "    ", { slot: "elif" }, " choice == \"2\":\n",
+      "        position = int(input(\"Position (0-3): \"))\n",
+      "        newName = input(\"New Name: \")\n",
+      "        ", { slot: "names[position]" }, " = newName"
+    ],
+    distractors: ["else if", "==", "names(position)"],
+    markScheme: [
+      "List created",
+      "Menu displayed repeatedly",
+      "Uses while loop until exit option",
+      "Uses selection (if/elif)",
+      "Displays names one per line",
+      "Updates selected name in list",
+      "Exits cleanly"
+    ],
+    modelAnswer: `names = ["Ali", "Beth", "Carl", "Dana"]
+choice = ""
+while choice != "3":
+    print("1. View")
+    print("2. Edit")
+    print("3. Exit")
+    choice = input("Choice: ")
+    if choice == "1":
+        for name in names:
+            print(name)
+    elif choice == "2":
+        position = int(input("Position: "))
+        newName = input("New Name: ")
+        names[position] = newName`
+  },
+  {
+    id: 15,
+    title: "Question 15: Single-Character Caesar Shift Function",
+    marks: 6,
+    type: "parsons",
+    typeLabel: "Parsons Problem",
+    skills: "Functions; Character conversion ord() & chr()",
+    prompt: `<p>Write a program that uses a function to encrypt a single character:</p>
+      <ul>
+        <li>Define a function called <code>encryptLetter</code> taking a parameter called <code>letter</code>.</li>
+        <li>Convert the character to its ASCII code, add 1, convert back to a character, and return the result.</li>
+        <li>Ask the user for a character, encrypt it using the function, and output the result.</li>
+      </ul>`,
+    tip: "ord() turns a character into a number; chr() turns that number back into a character after adding 1.",
+    pseudocode: `FUNCTION encryptLetter(letter)
+    code ← ASC(letter)
+    code ← code + 1
+    RETURN CHR(code)
+ENDFUNCTION
+OUTPUT "Enter a character"
+INPUT character
+OUTPUT encryptLetter(character)`,
+    parsonsLines: [
+      { code: 'def encryptLetter(letter):', indent: 0 },
+      { code: 'code = ord(letter)', indent: 1 },
+      { code: 'code = code + 1', indent: 1 },
+      { code: 'return chr(code)', indent: 1 },
+      { code: 'character = input("Enter a letter: ")', indent: 0 },
+      { code: 'print(encryptLetter(character))', indent: 0 }
+    ],
+    markScheme: [
+      "Subroutine encryptLetter(letter) defined",
+      "Uses ord() to get ASCII code",
+      "Adds 1 to the code",
+      "Uses chr() to convert back",
+      "Returns the encrypted character",
+      "Demonstrates calling the function with user input"
+    ],
+    modelAnswer: `def encryptLetter(letter):
+    code = ord(letter)
+    code = code + 1
+    return chr(code)
+
+character = input("Enter a letter: ")
+print(encryptLetter(character))`
+  },
+  {
+    id: 16,
+    title: "Question 16: High/Low Guessing Game with Attempt Counter",
+    marks: 7,
+    type: "canvas",
+    typeLabel: "Blank Canvas",
+    skills: "Random number generation; While loops; Selection; Counting",
+    prompt: `<p>Write a program to create a High/Low guessing game:</p>
+      <ul>
+        <li>Generate a random number between 1 and 100 and store it in a variable.</li>
+        <li>Ask the user to guess the number until they are correct.</li>
+        <li>If wrong, output <code>Too high</code> or <code>Too low</code> accordingly.</li>
+        <li>When they guess correctly, display the number of guesses it took.</li>
+      </ul>`,
+    tip: "Initialise guess = 0 and attempts = 0 before your while guess != number: loop, and increment attempts += 1 each time a guess is entered.",
+    pseudocode: `number ← RANDOM(1,100)
+guess ← 0
+attempts ← 0
+WHILE guess <> number
+    OUTPUT "Enter guess"
+    INPUT guess
+    attempts ← attempts + 1
+    IF guess > number THEN
+        OUTPUT "Too high"
+    ELSE
+        IF guess < number THEN
+            OUTPUT "Too low"
+        ENDIF
+    ENDIF
+ENDWHILE
+OUTPUT "Correct"
+OUTPUT attempts`,
+    starterCode: `import random\n\n# Generate number between 1 and 100 and track attempts:\n`,
+    markScheme: [
+      "Generates random number between 1 and 100",
+      "Obtains integer guess inside loop",
+      "Uses while loop until guess == number",
+      "Checks and outputs 'Too high'",
+      "Checks and outputs 'Too low'",
+      "Increments attempt counter on every guess",
+      "Displays total attempts when correct"
+    ],
+    modelAnswer: `import random
+number = random.randint(1, 100)
+guess = 0
+attempts = 0
+while guess != number:
+    guess = int(input("Guess: "))
+    attempts += 1
+    if guess > number:
+        print("Too high")
+    elif guess < number:
+        print("Too low")
+print("Correct")
+print("Attempts:", attempts)`
+  },
+  {
+    id: 17,
+    title: "Question 17: Total ASCII Values Subroutine",
+    marks: 7,
+    type: "dnd",
+    typeLabel: "Drag & Drop",
+    skills: "Subroutines; Lists; Iteration; Running totals; ASCII conversion",
+    prompt: `<p>A list contains: <code>letters = ["A", "B", "C", "D", "E"]</code></p>
+      <p>Write a subroutine called <code>showCodes()</code> that:</p>
+      <ul>
+        <li>Iterates through the list and converts each letter to its ASCII value.</li>
+        <li>Displays each ASCII value.</li>
+        <li>Calculates and displays the total of all ASCII values, then call the subroutine.</li>
+      </ul>`,
+    tip: "Set total = 0 before the loop, add code to total on every iteration (total += code), and print the final total after the loop finishes.",
+    pseudocode: `letters ← ["A","B","C","D","E"]
+PROCEDURE showCodes()
+    total ← 0
+    FOR EACH letter IN letters
+        code ← ASC(letter)
+        OUTPUT code
+        total ← total + code
+    NEXT letter
+    OUTPUT total
+ENDPROCEDURE
+CALL showCodes()`,
+    template: [
+      "letters = [\"A\", \"B\", \"C\", \"D\", \"E\"]\n",
+      "def showCodes():\n",
+      "    ", { slot: "total = 0" }, "\n",
+      "    for letter in letters:\n",
+      "        code = ", { slot: "ord(letter)" }, "\n",
+      "        print(code)\n",
+      "        ", { slot: "total += code" }, "\n",
+      "    print(\"Total =\", total)\n\n",
+      { slot: "showCodes()" }
+    ],
+    distractors: ["chr(letter)", "total = code", "CALL showCodes()"],
+    markScheme: [
+      "Subroutine showCodes() created",
+      "Loops through letters list",
+      "Uses ord() to find ASCII code",
+      "Outputs individual ASCII values",
+      "Maintains running total (total = 0; total += code)",
+      "Displays total after loop",
+      "Calls subroutine"
+    ],
+    modelAnswer: `letters = ["A", "B", "C", "D", "E"]
+def showCodes():
+    total = 0
+    for letter in letters:
+        code = ord(letter)
+        print(code)
+        total += code
+    print("Total =", total)
+
+showCodes()`
+  },
+  {
+    id: 18,
+    title: "Question 18: Password Length Validation",
+    marks: 8,
+    type: "parsons",
+    typeLabel: "Parsons Problem",
+    skills: "Lists; Iteration; Input validation while loop; String length",
+    prompt: `<p>A school stores five passwords in a list. Write a program that:</p>
+      <ul>
+        <li>Displays all passwords.</li>
+        <li>Allows the user to select one password position to change.</li>
+        <li>Checks the new password is at least 8 characters long, continuing to ask until a valid password is entered.</li>
+        <li>Updates the list and displays it.</li>
+      </ul>`,
+    tip: "A validation loop repeats while the input is INVALID: while len(newPassword) < 8:.",
+    pseudocode: `passwords ← ["apple123","banana456","orange789","pear1234","melon567"]
+FOR EACH password IN passwords
+    OUTPUT password
+NEXT password
+OUTPUT "Position to edit"
+INPUT position
+OUTPUT "New password"
+INPUT newPassword
+WHILE LENGTH(newPassword) < 8
+    OUTPUT "Password too short"
+    INPUT newPassword
+ENDWHILE
+passwords[position] ← newPassword
+OUTPUT passwords`,
+    parsonsLines: [
+      { code: 'passwords = ["apple123", "banana456", "orange789", "pear1234", "melon567"]', indent: 0 },
+      { code: 'for password in passwords:', indent: 0 },
+      { code: 'print(password)', indent: 1 },
+      { code: 'position = int(input("Which password to edit (0-4)? "))', indent: 0 },
+      { code: 'newPassword = input("New password: ")', indent: 0 },
+      { code: 'while len(newPassword) < 8:', indent: 0 },
+      { code: 'print("Password too short")', indent: 1 },
+      { code: 'newPassword = input("New password: ")', indent: 1 },
+      { code: 'passwords[position] = newPassword', indent: 0 },
+      { code: 'print(passwords)', indent: 0 }
+    ],
+    markScheme: [
+      "List of 5 passwords used",
+      "Displays all passwords",
+      "Selects password position",
+      "Inputs replacement password",
+      "Uses validation while loop",
+      "Checks length >= 8 (len(newPassword) < 8)",
+      "Updates list at position",
+      "Outputs updated list"
+    ],
+    modelAnswer: `passwords = ["apple123", "banana456", "orange789", "pear1234", "melon567"]
+for password in passwords:
+    print(password)
+position = int(input("Which password to edit? "))
+newPassword = input("New password: ")
+while len(newPassword) < 8:
+    print("Password too short")
+    newPassword = input("New password: ")
+passwords[position] = newPassword
+print(passwords)`
+  },
+  {
+    id: 19,
+    title: "Question 19: Full Message Caesar Cipher",
+    marks: 8,
+    type: "canvas",
+    typeLabel: "Blank Canvas",
+    skills: "String iteration; ASCII conversion ord() & chr(); String building",
+    prompt: `<p>Write a program that asks the user to enter a message and encrypts the entire message by shifting every character forward by one ASCII value:</p>
+      <pre>Example: DOG  -->  EPH</pre>
+      <p>Output the final encrypted message.</p>`,
+    tip: "Initialise encrypted = \"\" before looping over each letter in message. Convert with ord(letter), add 1, convert back with chr(), and append to encrypted.",
+    pseudocode: `OUTPUT "Enter message"
+INPUT message
+encrypted ← ""
+FOR EACH letter IN message
+    code ← ASC(letter)
+    code ← code + 1
+    encrypted ← encrypted + CHR(code)
+NEXT letter
+OUTPUT encrypted`,
+    starterCode: `# Encrypt an entire message by shifting each character +1 ASCII code\n`,
+    markScheme: [
+      "Inputs message string",
+      "Creates empty encrypted string (encrypted = \"\")",
+      "Iterates through every character in message",
+      "Converts each character to ASCII code using ord()",
+      "Adds 1 to the ASCII code",
+      "Converts back to character using chr()",
+      "Concatenates onto encrypted string",
+      "Outputs the final encrypted message"
+    ],
+    modelAnswer: `message = input("Enter message: ")
+encrypted = ""
+for letter in message:
+    code = ord(letter)
+    code = code + 1
+    encrypted = encrypted + chr(code)
+print(encrypted)`
+  },
+  {
+    id: 20,
+    title: "Question 20: Synoptic Username Generator System",
+    marks: 9,
+    type: "canvas",
+    typeLabel: "Blank Canvas",
+    skills: "Synoptic: Lists, Subroutines, Selection, Iteration, Random & ASCII",
+    prompt: `<p>A games company wants a username generator. Write a complete program that:</p>
+      <ul>
+        <li>Stores ten usernames in a list.</li>
+        <li>Allows the user to repeatedly: (1) View usernames, (2) Edit usernames, (3) Generate a random username, and (4) Display the ASCII values of every character in a selected username.</li>
+        <li>Uses one or more subroutines, appropriate selection, and iteration.</li>
+        <li>Continues until the user chooses to exit.</li>
+      </ul>`,
+    tip: "Break the problem down into clean subroutines such as displayNames() and displayASCII(), and call them from inside your main menu while loop.",
+    pseudocode: `usernames ← ["Tiger12","Dragon55","Wizard77","Knight11","Hero99","Ghost44","Pixel22","Rocket88","Ninja66","Shadow33"]
+PROCEDURE displayUsers()
+    FOR EACH user IN usernames
+        OUTPUT user
+    NEXT user
+ENDPROCEDURE
+PROCEDURE displayASCII()
+    OUTPUT "Select username"
+    INPUT position
+    FOR EACH letter IN usernames[position]
+        OUTPUT letter, ASC(letter)
+    NEXT letter
+ENDPROCEDURE
+choice ← 0
+WHILE choice <> 4
+    OUTPUT "1 View usernames"
+    OUTPUT "2 Edit username"
+    OUTPUT "3 Random username"
+    OUTPUT "4 Exit"
+    INPUT choice
+    IF choice = 1 THEN
+        CALL displayUsers()
+    ELSE
+        IF choice = 2 THEN
+            OUTPUT "Position"
+            INPUT position
+            OUTPUT "New username"
+            INPUT newName
+            usernames[position] ← newName
+        ELSE
+            IF choice = 3 THEN
+                randomPosition ← RANDOM(0,9)
+                OUTPUT usernames[randomPosition]
+                CALL displayASCII()
+            ENDIF
+        ENDIF
+    ENDIF
+ENDWHILE
+OUTPUT "Program finished"`,
+    starterCode: `import random
+
+usernames = [
+    "Tiger12", "Dragon55", "Wizard77", "Knight11", "Hero99",
+    "Ghost44", "Pixel22", "Rocket88", "Ninja66", "Shadow33"
+]
+
+# Define your subroutines and main menu loop below:
+`,
+    markScheme: [
+      "Username list of 10 items created",
+      "Defines and calls one or more subroutines",
+      "Displays clear menu options",
+      "Uses while loop repeating until exit",
+      "Uses selection (if/elif) for menu choices",
+      "Random username selection using random.randint(0, 9)",
+      "Username editing at valid index",
+      "ASCII conversion/display for every character in selected username",
+      "Fully working integrated solution (7-9 marks for complete solution)"
+    ],
+    modelAnswer: `import random
+
+usernames = [
+    "Tiger12", "Dragon55", "Wizard77", "Knight11", "Hero99",
+    "Ghost44", "Pixel22", "Rocket88", "Ninja66", "Shadow33"
+]
+
+def displayNames():
+    for user in usernames:
+        print(user)
+
+def displayASCII():
+    position = int(input("Position (0-9): "))
+    if 0 <= position < len(usernames):
+        for letter in usernames[position]:
+            print(letter, ord(letter))
+
+choice = ""
+while choice != "4":
+    print("\\n1. View usernames\\n2. Edit username\\n3. Random username\\n4. Exit")
+    choice = input("Choice: ")
+    if choice == "1":
+        displayNames()
+    elif choice == "2":
+        position = int(input("Position (0-9): "))
+        if 0 <= position < len(usernames):
+            newName = input("New username: ")
+            usernames[position] = newName
+            displayASCII()
+    elif choice == "3":
+        randomPosition = random.randint(0, 9)
+        print(usernames[randomPosition])
+print("Program finished")`
+  }
+];
+
+let currentQuestionIndex = 0;
+let currentFilter = "all";
+const state = {};
+QUESTIONS.forEach(q => {
+  state[q.id] = {
+    completed: false,
+    earnedMarks: 0,
+    dndSlots: {},
+    selectedChip: null,
+    parsonsBank: shuffle([...q.parsonsLines || []].map((item, idx) => ({ ...item, uid: idx, userIndent: 0 }))),
+    parsonsSolution: [],
+    canvasCode: q.starterCode || "",
+    checkedChecks: {}
+  };
+});
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function updateStats() {
+  let completed = 0;
+  let marks = 0;
+  QUESTIONS.forEach(q => {
+    if (state[q.id].completed) completed++;
+    marks += state[q.id].earnedMarks;
+  });
+  document.getElementById("completedCount").textContent = `${completed} / ${QUESTIONS.length}`;
+  document.getElementById("totalMarks").textContent = `${marks} / 105`;
+
+  let grade = "—";
+  if (marks > 0) {
+    if (marks >= 85) grade = "Grade 8–9";
+    else if (marks >= 65) grade = "Grade 6–7";
+    else if (marks >= 40) grade = "Grade 4–5";
+    else grade = "Foundation";
+  }
+  document.getElementById("estGrade").textContent = grade;
+}
+
+function renderSidebar() {
+  const list = document.getElementById("qNavList");
+  list.innerHTML = "";
+  QUESTIONS.forEach((q, idx) => {
+    if (currentFilter !== "all" && q.type !== currentFilter) return;
+    const btn = document.createElement("button");
+    btn.className = "q-nav-item" +
+      (idx === currentQuestionIndex ? " active" : "") +
+      (state[q.id].completed ? " completed" : "");
+    const typeClass = q.type === "dnd" ? "type-dnd" : q.type === "parsons" ? "type-parsons" : "type-canvas";
+    const shortType = q.type === "dnd" ? "D&D" : q.type === "parsons" ? "Parsons" : "Canvas";
+    btn.innerHTML = `
+      <span><strong>Q${q.id}</strong> &bull; ${q.marks}m</span>
+      <span class="q-nav-meta">
+        <span class="type-dot ${typeClass}">${shortType}</span>
+        ${state[q.id].completed ? "✅" : ""}
+      </span>
+    `;
+    btn.onclick = () => {
+      currentQuestionIndex = idx;
+      renderSidebar();
+      renderMain();
+    };
+    list.appendChild(btn);
+  });
+}
+
+function renderMain() {
+  const main = document.getElementById("mainStage");
+  if (!main) return;
+  try {
+  const q = QUESTIONS[currentQuestionIndex];
+  const st = state[q.id];
+
+  const typeClass = q.type === "dnd" ? "type-dnd" : q.type === "parsons" ? "type-parsons" : "type-canvas";
+
+  main.innerHTML = `
+    <div class="question-card">
+      <div class="q-header">
+        <div class="q-title-group">
+          <h2>${q.title} <span class="marks-badge">${q.marks} marks</span></h2>
+          <div class="skills-tag"><strong>Skills:</strong> ${q.skills}</div>
+        </div>
+        <span class="mode-badge ${typeClass}">${q.typeLabel}</span>
+      </div>
+
+      <div class="q-prompt">${q.prompt}</div>
+
+      <div class="hint-controls">
+        <button class="btn btn-hint-pseudo" id="togglePseudoBtn">
+          👁️ Show OCR Pseudocode Hint
+        </button>
+        <button class="btn btn-hint-tip" id="toggleTipBtn">
+          💡 Show Python Tip
+        </button>
+      </div>
+
+      <div class="hint-drawer" id="pseudoDrawer">
+        <div class="hint-drawer-header">
+          <span>OCR Exam Reference Language (Pseudocode)</span>
+          <span>Reference Hint</span>
+        </div>
+        <pre>${escapeHtml(q.pseudocode)}</pre>
+      </div>
+
+      <div class="hint-drawer tip-drawer" id="tipDrawer">
+        <div class="hint-drawer-header">
+          <span>Python Implementation Hint</span>
+        </div>
+        <p style="font-size: 0.9rem; color: #fef3c7;">${escapeHtml(q.tip)}</p>
+      </div>
+
+      <div id="interactiveArea"></div>
+
+      <div class="py-runner-box" id="pyRunnerBox">
+        <div class="py-runner-header">
+          <span class="py-runner-title">▶ Live Browser Python Execution (Pyodide)</span>
+          <div style="display:flex; align-items:center; gap:0.5rem;">
+            <span class="py-status" id="pyStatus">Ready on click</span>
+            <button class="btn btn-success" id="runPythonBtn" style="padding:0.38rem 0.8rem; font-size:0.8rem;">Run Code</button>
+            <button class="btn btn-secondary" id="clearTermBtn" style="padding:0.38rem 0.7rem; font-size:0.8rem;">Clear</button>
+          </div>
+        </div>
+        <div class="py-terminal" id="pyTerminal">Click "Run Code" to assemble your current solution (Drag &amp; Drop, Parsons, or Blank Canvas) and run real Python in your browser.</div>
+        <div class="py-input-row" id="pyInputRow">
+          <input type="text" class="py-input-field" id="pyInputField" placeholder="Type input() value and press Enter...">
+          <button class="btn btn-primary" id="pyInputSubmitBtn" style="padding:0.4rem 0.85rem; font-size:0.82rem;">Send</button>
+        </div>
+      </div>
+
+      <div class="feedback-banner" id="feedbackBanner"></div>
+
+      <div class="mark-scheme-box" id="markSchemeBox">
+        <h3 style="font-size: 1rem; margin-bottom: 0.35rem;">Mark Scheme &amp; Model Python Solution</h3>
+        <p style="font-size: 0.82rem; color: var(--muted);">Tick each criterion met to update your score automatically:</p>
+        <div class="mark-scheme-grid">
+          <div class="ms-checklist" id="msChecklist"></div>
+          <div>
+            <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--muted); font-weight: 700; margin-bottom: 0.35rem;">Model Python Answer</div>
+            <pre class="model-answer-pre">${escapeHtml(q.modelAnswer)}</pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="q-footer-nav">
+        <button class="btn btn-secondary" id="prevBtn" ${currentQuestionIndex === 0 ? "disabled" : ""}>← Previous</button>
+        <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+          <button class="btn btn-secondary" id="resetBtn">Reset Question</button>
+          <button class="btn btn-secondary" id="revealMsBtn">Mark Scheme / Solution</button>
+          <button class="btn btn-primary" id="checkBtn">${q.type === "canvas" ? "Self-Assess Code" : "Check Answer"}</button>
+        </div>
+        <button class="btn btn-secondary" id="nextBtn" ${currentQuestionIndex === QUESTIONS.length - 1 ? "disabled" : ""}>Next →</button>
+      </div>
+    </div>
+  `;
+
+  const pseudoBtn = document.getElementById("togglePseudoBtn");
+  const pseudoDrawer = document.getElementById("pseudoDrawer");
+  pseudoBtn.onclick = () => {
+    const isOpen = pseudoDrawer.classList.toggle("open");
+    pseudoBtn.innerHTML = isOpen ? "🙈 Hide OCR Pseudocode Hint" : "👁️ Show OCR Pseudocode Hint";
+  };
+
+  const tipBtn = document.getElementById("toggleTipBtn");
+  const tipDrawer = document.getElementById("tipDrawer");
+  tipBtn.onclick = () => {
+    const isOpen = tipDrawer.classList.toggle("open");
+    tipBtn.innerHTML = isOpen ? "🙈 Hide Python Tip" : "💡 Show Python Tip";
+  };
+
+  if (q.type === "dnd") renderDnD(q, st);
+  else if (q.type === "parsons") renderParsons(q, st);
+  else renderCanvas(q, st);
+
+  renderMarkScheme(q, st);
+  attachRunnerHandlers(q, st);
+
+  document.getElementById("prevBtn").onclick = () => {
+    if (currentQuestionIndex > 0) {
+      currentQuestionIndex--;
+      renderSidebar();
+      renderMain();
+    }
+  };
+  document.getElementById("nextBtn").onclick = () => {
+    if (currentQuestionIndex < QUESTIONS.length - 1) {
+      currentQuestionIndex++;
+      renderSidebar();
+      renderMain();
+    }
+  };
+  document.getElementById("revealMsBtn").onclick = () => {
+    document.getElementById("markSchemeBox").classList.toggle("open");
+  };
+  document.getElementById("resetBtn").onclick = () => {
+    state[q.id] = {
+      completed: false,
+      earnedMarks: 0,
+      dndSlots: {},
+      selectedChip: null,
+      parsonsBank: shuffle([...q.parsonsLines || []].map((item, idx) => ({ ...item, uid: idx, userIndent: 0 }))),
+      parsonsSolution: [],
+      canvasCode: q.starterCode || "",
+      checkedChecks: {}
+    };
+    updateStats();
+    renderSidebar();
+    renderMain();
+  };
+  } catch (err) {
+    console.error("renderMain error:", err);
+    main.innerHTML = `<div class="question-card"><div class="feedback-banner error" style="display:block;">Render error: ${escapeHtml(err && err.message ? err.message : String(err))}</div></div>`;
+  }
+}
+
+function renderDnD(q, st) {
+  const area = document.getElementById("interactiveArea");
+  const expectedSlots = q.template.filter(part => typeof part === "object").map(p => p.slot);
+  const allChips = [...expectedSlots, ...(q.distractors || [])];
+  if (!st.shuffledChips) {
+    st.shuffledChips = shuffle(allChips);
+  }
+
+  const placedValues = Object.values(st.dndSlots);
+  const availableChips = [...st.shuffledChips];
+  placedValues.forEach(val => {
+    const idx = availableChips.indexOf(val);
+    if (idx !== -1) availableChips.splice(idx, 1);
+  });
+
+  let bankHtml = `<div class="dnd-bank" id="dndBank"><span class="dnd-bank-label">Code Bank (Drag or Click):</span>`;
+  availableChips.forEach((chip) => {
+    const sel = st.selectedChip === chip ? " selected-chip" : "";
+    bankHtml += `<span class="code-chip${sel}" draggable="true" data-chip="${escapeAttr(chip)}">${escapeHtml(chip)}</span>`;
+  });
+  bankHtml += `</div>`;
+
+  let slotIndex = 0;
+  let codeHtml = `<div class="code-template">`;
+  q.template.forEach(part => {
+    if (typeof part === "string") {
+      codeHtml += escapeHtml(part);
+    } else {
+      const idx = slotIndex++;
+      const filledVal = st.dndSlots[idx];
+      const cls = filledVal ? "drop-slot filled" : "drop-slot";
+      codeHtml += `<span class="${cls}" data-slot-idx="${idx}" data-expected="${escapeAttr(part.slot)}">${filledVal ? escapeHtml(filledVal) : "drop here"}</span>`;
+    }
+  });
+  codeHtml += `</div>`;
+
+  area.innerHTML = bankHtml + codeHtml;
+
+  area.querySelectorAll(".code-chip").forEach(chipEl => {
+    chipEl.addEventListener("dragstart", e => {
+      e.dataTransfer.setData("text/plain", chipEl.dataset.chip);
+    });
+    chipEl.addEventListener("click", () => {
+      st.selectedChip = st.selectedChip === chipEl.dataset.chip ? null : chipEl.dataset.chip;
+      renderDnD(q, st);
+    });
+  });
+
+  area.querySelectorAll(".drop-slot").forEach(slotEl => {
+    const sIdx = Number(slotEl.dataset.slotIdx);
+    slotEl.addEventListener("dragover", e => {
+      e.preventDefault();
+      slotEl.classList.add("drag-over");
+    });
+    slotEl.addEventListener("dragleave", () => slotEl.classList.remove("drag-over"));
+    slotEl.addEventListener("drop", e => {
+      e.preventDefault();
+      slotEl.classList.remove("drag-over");
+      const val = e.dataTransfer.getData("text/plain");
+      if (val) {
+        st.dndSlots[sIdx] = val;
+        st.selectedChip = null;
+        renderDnD(q, st);
+      }
+    });
+    slotEl.addEventListener("click", () => {
+      if (st.selectedChip) {
+        st.dndSlots[sIdx] = st.selectedChip;
+        st.selectedChip = null;
+        renderDnD(q, st);
+      } else if (st.dndSlots[sIdx]) {
+        delete st.dndSlots[sIdx];
+        renderDnD(q, st);
+      }
+    });
+  });
+
+  document.getElementById("checkBtn").onclick = () => {
+    let correctCount = 0;
+    const slots = area.querySelectorAll(".drop-slot");
+    slots.forEach(slotEl => {
+      const sIdx = Number(slotEl.dataset.slotIdx);
+      const expected = slotEl.dataset.expected;
+      const actual = st.dndSlots[sIdx];
+      slotEl.classList.remove("correct", "incorrect");
+      if (actual === expected) {
+        slotEl.classList.add("correct");
+        correctCount++;
+      } else {
+        slotEl.classList.add("incorrect");
+      }
+    });
+
+    const banner = document.getElementById("feedbackBanner");
+    if (correctCount === slots.length) {
+      banner.className = "feedback-banner success";
+      banner.textContent = `Spot on! All ${slots.length} code snippets are in the right place (${q.marks}/${q.marks} marks).`;
+      st.completed = true;
+      st.earnedMarks = q.marks;
+      q.markScheme.forEach((_, i) => st.checkedChecks[i] = true);
+      document.getElementById("markSchemeBox").classList.add("open");
+      renderMarkScheme(q, st);
+      attachRunnerHandlers(q, st);
+      updateStats();
+      renderSidebar();
+    } else {
+      banner.className = "feedback-banner error";
+      banner.textContent = `${correctCount} of ${slots.length} slots correct. Click a red slot to return its snippet and try again, or check the OCR Pseudocode hint!`;
+    }
+  };
+}
+
+function renderParsons(q, st) {
+  const area = document.getElementById("interactiveArea");
+  area.innerHTML = `
+    <div class="parsons-grid">
+      <div class="parsons-col" id="parsonsBankCol">
+        <div class="parsons-col-header">
+          <span>Jumbled Code Blocks</span>
+          <span>Click + or Drag →</span>
+        </div>
+        <div id="parsonsBankList" style="display:flex; flex-direction:column; gap:0.45rem; flex:1;"></div>
+      </div>
+      <div class="parsons-col" id="parsonsSolCol">
+        <div class="parsons-col-header">
+          <span>Your Python Solution (Order &amp; Indent)</span>
+          <span>◀ / ▶ Indent</span>
+        </div>
+        <div id="parsonsSolList" style="display:flex; flex-direction:column; gap:0.45rem; flex:1;"></div>
+      </div>
+    </div>
+  `;
+
+  const bankList = document.getElementById("parsonsBankList");
+  const solList = document.getElementById("parsonsSolList");
+
+  st.parsonsBank.forEach(item => {
+    const el = document.createElement("div");
+    el.className = "parsons-block";
+    el.draggable = true;
+    el.innerHTML = `
+      <span class="parsons-code">${escapeHtml(item.code)}</span>
+      <button class="indent-btn" title="Add to solution">+</button>
+    `;
+    el.addEventListener("dragstart", e => {
+      e.dataTransfer.setData("text/plain", JSON.stringify({ from: "bank", uid: item.uid }));
+    });
+    el.querySelector("button").onclick = () => {
+      st.parsonsBank = st.parsonsBank.filter(x => x.uid !== item.uid);
+      st.parsonsSolution.push(item);
+      renderParsons(q, st);
+    };
+    bankList.appendChild(el);
+  });
+
+  st.parsonsSolution.forEach((item, idx) => {
+    const el = document.createElement("div");
+    el.className = "parsons-block";
+    el.style.marginLeft = `${item.userIndent * 24}px`;
+    el.draggable = true;
+    el.innerHTML = `
+      <span class="parsons-code">${escapeHtml(item.code)}</span>
+      <div class="indent-controls">
+        <button class="indent-btn" data-act="outdent" title="Outdent">◀</button>
+        <button class="indent-btn" data-act="indent" title="Indent">▶</button>
+        <button class="indent-btn" data-act="up" title="Move Up">↑</button>
+        <button class="indent-btn" data-act="down" title="Move Down">↓</button>
+        <button class="indent-btn" data-act="remove" title="Remove">✕</button>
+      </div>
+    `;
+    el.addEventListener("dragstart", e => {
+      e.dataTransfer.setData("text/plain", JSON.stringify({ from: "sol", idx }));
+    });
+    el.querySelectorAll("button").forEach(btn => {
+      btn.onclick = () => {
+        const act = btn.dataset.act;
+        if (act === "indent" && item.userIndent < 4) item.userIndent++;
+        else if (act === "outdent" && item.userIndent > 0) item.userIndent--;
+        else if (act === "up" && idx > 0) {
+          [st.parsonsSolution[idx - 1], st.parsonsSolution[idx]] = [st.parsonsSolution[idx], st.parsonsSolution[idx - 1]];
+        } else if (act === "down" && idx < st.parsonsSolution.length - 1) {
+          [st.parsonsSolution[idx + 1], st.parsonsSolution[idx]] = [st.parsonsSolution[idx], st.parsonsSolution[idx + 1]];
+        } else if (act === "remove") {
+          item.userIndent = 0;
+          st.parsonsSolution.splice(idx, 1);
+          st.parsonsBank.push(item);
+        }
+        renderParsons(q, st);
+      };
+    });
+    solList.appendChild(el);
+  });
+
+  solList.addEventListener("dragover", e => e.preventDefault());
+  solList.addEventListener("drop", e => {
+    e.preventDefault();
+    const raw = e.dataTransfer.getData("text/plain");
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (data.from === "bank") {
+      const found = st.parsonsBank.find(x => x.uid === data.uid);
+      if (found) {
+        st.parsonsBank = st.parsonsBank.filter(x => x.uid !== data.uid);
+        st.parsonsSolution.push(found);
+        renderParsons(q, st);
+      }
+    }
+  });
+
+  document.getElementById("checkBtn").onclick = () => {
+    const banner = document.getElementById("feedbackBanner");
+    if (st.parsonsSolution.length !== q.parsonsLines.length) {
+      banner.className = "feedback-banner error";
+      banner.textContent = `Move all ${q.parsonsLines.length} lines into the solution box first (currently ${st.parsonsSolution.length}/${q.parsonsLines.length}).`;
+      return;
+    }
+
+    let allMatch = true;
+    const blocks = solList.querySelectorAll(".parsons-block");
+    st.parsonsSolution.forEach((item, idx) => {
+      const target = q.parsonsLines[idx];
+      const ok = item.code === target.code && item.userIndent === target.indent;
+      blocks[idx].classList.remove("correct", "incorrect");
+      blocks[idx].classList.add(ok ? "correct" : "incorrect");
+      if (!ok) allMatch = false;
+    });
+
+    if (allMatch) {
+      banner.className = "feedback-banner success";
+      banner.textContent = `Excellent! Both line order and Python indentation are 100% accurate (${q.marks}/${q.marks} marks).`;
+      st.completed = true;
+      st.earnedMarks = q.marks;
+      q.markScheme.forEach((_, i) => st.checkedChecks[i] = true);
+      document.getElementById("markSchemeBox").classList.add("open");
+      renderMarkScheme(q, st);
+      attachRunnerHandlers(q, st);
+      updateStats();
+      renderSidebar();
+    } else {
+      banner.className = "feedback-banner error";
+      banner.textContent = "Some lines are in the wrong order or have incorrect indentation (highlighted in red). Use ◀ / ▶ to fix indentation.";
+    }
+  };
+}
+
+function renderCanvas(q, st) {
+  const area = document.getElementById("interactiveArea");
+  area.innerHTML = `
+    <div class="canvas-wrapper">
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; color:var(--muted);">
+        <span>Python 3 Editor (Press <strong>Tab</strong> for 4-space indentation)</span>
+        <span>Blank Canvas Mode</span>
+      </div>
+      <textarea class="code-editor" id="canvasEditor" spellcheck="false">${escapeHtml(st.canvasCode)}</textarea>
+    </div>
+  `;
+
+  const editor = document.getElementById("canvasEditor");
+  editor.addEventListener("input", () => {
+    st.canvasCode = editor.value;
+  });
+
+  editor.addEventListener("keydown", e => {
+    if (e.key === "Tab") {
+      e.preventDefault();
+      const start = editor.selectionStart;
+      const end = editor.selectionEnd;
+      editor.value = editor.value.substring(0, start) + "    " + editor.value.substring(end);
+      editor.selectionStart = editor.selectionEnd = start + 4;
+      st.canvasCode = editor.value;
+    }
+  });
+
+  document.getElementById("checkBtn").onclick = () => {
+    document.getElementById("markSchemeBox").classList.add("open");
+    const banner = document.getElementById("feedbackBanner");
+    banner.className = "feedback-banner success";
+    banner.textContent = "Compare your code against the OCR Mark Scheme and Model Answer below, and tick off each mark you achieved.";
+  };
+}
+
+function renderMarkScheme(q, st) {
+  const container = document.getElementById("msChecklist");
+  container.innerHTML = "";
+  q.markScheme.forEach((criterion, idx) => {
+    const label = document.createElement("label");
+    const checked = !!st.checkedChecks[idx];
+    label.innerHTML = `
+      <input type="checkbox" ${checked ? "checked" : ""} data-idx="${idx}">
+      <span><strong>[1 mark]</strong> ${escapeHtml(criterion)}</span>
+    `;
+    label.querySelector("input").onchange = e => {
+      st.checkedChecks[idx] = e.target.checked;
+      const count = Object.values(st.checkedChecks).filter(Boolean).length;
+      st.earnedMarks = Math.min(q.marks, count);
+      st.completed = st.earnedMarks === q.marks;
+      updateStats();
+      renderSidebar();
+    };
+    container.appendChild(label);
+  });
+}
+
+document.querySelectorAll(".filter-btn").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentFilter = btn.dataset.filter;
+    const firstMatch = QUESTIONS.findIndex(q => currentFilter === "all" || q.type === currentFilter);
+    if (firstMatch !== -1) currentQuestionIndex = firstMatch;
+    renderSidebar();
+    renderMain();
+  };
+});
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function escapeAttr(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+// Pyodide Live Execution Engine using registerJsModule
+let pyodideInstance = null;
+let pyodideLoading = false;
+
+function assembleCurrentPython(q, st) {
+  if (q.type === "dnd") {
+    let slotIdx = 0;
+    return q.template.map(part => {
+      if (typeof part === "string") return part;
+      const val = st.dndSlots[slotIdx++];
+      return val ? val : "___";
+    }).join("");
+  }
+  if (q.type === "parsons") {
+    return st.parsonsSolution.map(item => ("    ".repeat(item.userIndent)) + item.code).join("\n");
+  }
+  return st.canvasCode || "";
+}
+
+async function ensurePyodide() {
+  const statusEl = document.getElementById("pyStatus");
+  if (pyodideInstance) return pyodideInstance;
+  if (pyodideLoading) {
+    while (pyodideLoading) {
+      await new Promise(r => setTimeout(r, 100));
+    }
+    return pyodideInstance;
+  }
+  pyodideLoading = true;
+  statusEl.textContent = "Loading Python runtime...";
+  try {
+    pyodideInstance = await loadPyodide({
+      indexURL: "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/"
+    });
+    pyodideInstance.registerJsModule("_py_bridge", {
+      js_print: (msg) => appendTerminal(String(msg)),
+      js_input: (promptMsg) => requestBrowserInput(promptMsg === undefined || promptMsg === null ? "" : String(promptMsg))
+    });
+    statusEl.textContent = "Python 3 ready";
+    return pyodideInstance;
+  } catch (err) {
+    statusEl.textContent = "Runtime load error";
+    throw err;
+  } finally {
+    pyodideLoading = false;
+  }
+}
+
+function appendTerminal(text) {
+  const term = document.getElementById("pyTerminal");
+  if (!term) return;
+  term.textContent += text;
+  term.scrollTop = term.scrollHeight;
+}
+
+function requestBrowserInput(promptText) {
+  return new Promise(resolve => {
+    if (promptText) appendTerminal(promptText);
+    const row = document.getElementById("pyInputRow");
+    const field = document.getElementById("pyInputField");
+    row.classList.add("active");
+    field.value = "";
+    field.focus();
+
+    const submit = () => {
+      const val = field.value;
+      appendTerminal(val + "\n");
+      row.classList.remove("active");
+      resolve(val);
+    };
+
+    field.onkeydown = e => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        submit();
+      }
+    };
+    document.getElementById("pyInputSubmitBtn").onclick = submit;
+  });
+}
+
+function attachRunnerHandlers(q, st) {
+  const runBtn = document.getElementById("runPythonBtn");
+  const clearBtn = document.getElementById("clearTermBtn");
+  const term = document.getElementById("pyTerminal");
+
+  clearBtn.onclick = () => {
+    term.textContent = "";
+  };
+
+  runBtn.onclick = async () => {
+    const code = assembleCurrentPython(q, st);
+    term.textContent = "";
+    if (!code.trim()) {
+      term.textContent = "No code to run yet. Place blocks/chips or type Python code first.";
+      return;
+    }
+
+    try {
+      const py = await ensurePyodide();
+
+      const wrapperCode = `
+import sys, builtins
+from _py_bridge import js_print, js_input
+
+class _TermWriter:
+    def write(self, s):
+        if s:
+            js_print(s)
+    def flush(self):
+        pass
+
+sys.stdout = _TermWriter()
+sys.stderr = _TermWriter()
+
+async def _async_input(prompt=""):
+    return await js_input(prompt)
+
+builtins.input = _async_input
+`;
+      await py.runPythonAsync(wrapperCode);
+
+      const asyncUserCode = code
+        .split("\n")
+        .map(line => line.replace(/\binput\s*\(/g, "await input("))
+        .join("\n");
+
+      const indentedUserCode = asyncUserCode
+        .split("\n")
+        .map(line => "    " + line)
+        .join("\n");
+
+      await py.runPythonAsync(`
+async def __user_main__():
+${indentedUserCode}
+
+await __user_main__()
+`);
+    } catch (err) {
+      appendTerminal("\nError:\n" + (err.message || String(err)));
+    }
+  };
+}
+
+updateStats();
+renderSidebar();
+renderMain();
+</script>
+</body>
+</html>
