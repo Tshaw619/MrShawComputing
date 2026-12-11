@@ -1,0 +1,2608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Python Foundations — Variables, Input/Output & Selection (30 Exercises)</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface-2: #273549;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-dark: #0284c7;
+    --success: #22c55e;
+    --success-bg: rgba(34, 197, 94, 0.14);
+    --warning: #f59e0b;
+    --warning-bg: rgba(245, 158, 11, 0.14);
+    --danger: #ef4444;
+    --danger-bg: rgba(239, 68, 68, 0.14);
+    --purple: #a78bfa;
+    --code-bg: #0b1120;
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Fira Code', Consolas, Monaco, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    line-height: 1.55;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 1rem 1.5rem;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .brand-badge {
+    background: var(--accent);
+    color: #0f172a;
+    font-weight: 800;
+    font-size: 0.8rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: 6px;
+    letter-spacing: 0.04em;
+  }
+
+  .brand h1 { font-size: 1.15rem; font-weight: 700; }
+  .brand p { font-size: 0.8rem; color: var(--muted); }
+
+  .stats-bar {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .stat-pill {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    padding: 0.35rem 0.75rem;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .stat-pill span.val { color: var(--accent); }
+  .stat-pill.grade span.val { color: var(--success); }
+
+  .filter-bar {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+  }
+
+  .filter-btn {
+    background: var(--surface);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 0.35rem 0.7rem;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .filter-btn:hover { color: var(--text); border-color: var(--accent); }
+  .filter-btn.active {
+    background: var(--accent);
+    color: #0f172a;
+    border-color: var(--accent);
+  }
+
+  .app-layout {
+    display: grid;
+    grid-template-columns: 270px 1fr;
+    flex: 1;
+    max-width: 1440px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  @media (max-width: 900px) {
+    .app-layout { grid-template-columns: 1fr; }
+    aside { border-right: none; border-bottom: 1px solid var(--border); max-height: 220px; }
+  }
+
+  aside {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 1rem;
+    overflow-y: auto;
+    max-height: calc(100vh - 76px);
+    position: sticky;
+    top: 76px;
+  }
+
+  .aside-title {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    margin-bottom: 0.75rem;
+    font-weight: 700;
+  }
+
+  .q-nav-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .q-nav-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface-2);
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 0.55rem 0.75rem;
+    color: var(--text);
+    cursor: pointer;
+    text-align: left;
+    font-size: 0.85rem;
+    transition: all 0.15s;
+  }
+
+  .q-nav-item:hover { border-color: var(--border); background: #2e3e56; }
+  .q-nav-item.active { border-color: var(--accent); background: rgba(56, 189, 248, 0.12); }
+  .q-nav-item.completed { border-left: 4px solid var(--success); }
+
+  .q-nav-meta {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .type-dot {
+    font-size: 0.68rem;
+    padding: 0.15rem 0.4rem;
+    border-radius: 4px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .type-dnd { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
+  .type-parsons { background: rgba(167, 139, 250, 0.2); color: #c4b5fd; }
+  .type-canvas { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+
+  main {
+    padding: 1.5rem 2rem;
+    overflow-y: auto;
+  }
+
+  @media (max-width: 600px) {
+    main { padding: 1rem; }
+  }
+
+  .question-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+  }
+
+  .q-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.75rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .q-title-group h2 {
+    font-size: 1.35rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+  }
+
+  .marks-badge {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--accent);
+    font-size: 0.8rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 6px;
+    font-weight: 700;
+  }
+
+  .skills-tag {
+    margin-top: 0.35rem;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+
+  .mode-badge {
+    padding: 0.35rem 0.75rem;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  .q-prompt {
+    background: var(--surface-2);
+    border-left: 4px solid var(--accent);
+    padding: 1rem 1.2rem;
+    border-radius: 0 8px 8px 0;
+    margin-bottom: 1.25rem;
+    font-size: 0.95rem;
+  }
+
+  .q-prompt ul { margin: 0.5rem 0 0.5rem 1.4rem; }
+
+  .q-prompt pre {
+    background: var(--code-bg);
+    padding: 0.65rem 0.9rem;
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    margin: 0.5rem 0;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+  }
+
+  .hint-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    margin-bottom: 1rem;
+  }
+
+  .btn {
+    border: none;
+    border-radius: 8px;
+    padding: 0.55rem 1rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    transition: all 0.15s;
+  }
+
+  .btn:active { transform: translateY(1px); }
+
+  .btn-hint-pseudo {
+    background: rgba(167, 139, 250, 0.16);
+    color: #ddd6fe;
+    border: 1px solid rgba(167, 139, 250, 0.45);
+  }
+  .btn-hint-pseudo:hover { background: rgba(167, 139, 250, 0.28); }
+
+  .btn-hint-tip {
+    background: rgba(245, 158, 11, 0.16);
+    color: #fde68a;
+    border: 1px solid rgba(245, 158, 11, 0.45);
+  }
+  .btn-hint-tip:hover { background: rgba(245, 158, 11, 0.28); }
+
+  .btn-primary { background: var(--accent); color: #0f172a; }
+  .btn-primary:hover { background: #7dd3fc; }
+
+  .btn-secondary {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { border-color: var(--muted); }
+
+  .btn-success { background: var(--success); color: #052e16; }
+
+  .hint-drawer {
+    display: none;
+    background: var(--code-bg);
+    border: 1px solid rgba(167, 139, 250, 0.45);
+    border-radius: 8px;
+    padding: 1rem;
+    margin-bottom: 1.25rem;
+    animation: fadeIn 0.2s ease;
+  }
+
+  .hint-drawer.tip-drawer { border-color: rgba(245, 158, 11, 0.45); }
+  .hint-drawer.open { display: block; }
+
+  .hint-drawer-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.5rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #c4b5fd;
+  }
+
+  .hint-drawer.tip-drawer .hint-drawer-header { color: #fcd34d; }
+
+  .hint-drawer pre {
+    font-family: var(--font-mono);
+    font-size: 0.88rem;
+    color: #e2e8f0;
+    white-space: pre-wrap;
+    line-height: 1.5;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .dnd-bank {
+    background: var(--surface-2);
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    padding: 0.85rem;
+    margin-bottom: 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    min-height: 54px;
+    align-items: center;
+  }
+
+  .dnd-bank-label {
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-weight: 700;
+    text-transform: uppercase;
+    margin-right: 0.5rem;
+  }
+
+  .code-chip {
+    background: #1e3a5f;
+    color: #e0f2fe;
+    border: 1px solid #38bdf8;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    padding: 0.3rem 0.65rem;
+    border-radius: 6px;
+    cursor: grab;
+    user-select: none;
+    transition: transform 0.1s, box-shadow 0.1s;
+  }
+
+  .code-chip:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 3px 10px rgba(56, 189, 248, 0.25);
+  }
+
+  .code-chip.selected-chip {
+    outline: 2px solid var(--warning);
+    background: #3b2f1e;
+  }
+
+  .code-template {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.1rem;
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    line-height: 2.1;
+    overflow-x: auto;
+    white-space: pre;
+  }
+
+  .drop-slot {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 110px;
+    height: 30px;
+    vertical-align: middle;
+    background: rgba(56, 189, 248, 0.08);
+    border: 1.5px dashed var(--accent);
+    border-radius: 5px;
+    padding: 0 0.5rem;
+    margin: 0 3px;
+    color: var(--muted);
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .drop-slot.drag-over { background: rgba(56, 189, 248, 0.25); transform: scale(1.03); }
+  .drop-slot.filled { background: #1e3a5f; border-style: solid; color: #f0f9ff; font-weight: 600; }
+  .drop-slot.correct { background: var(--success-bg); border-color: var(--success); color: #86efac; }
+  .drop-slot.incorrect { background: var(--danger-bg); border-color: var(--danger); color: #fca5a5; }
+
+  .parsons-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+
+  @media (max-width: 768px) {
+    .parsons-grid { grid-template-columns: 1fr; }
+  }
+
+  .parsons-col {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.85rem;
+    min-height: 240px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .parsons-col-header {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    padding-bottom: 0.4rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 0.25rem;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .parsons-block {
+    background: var(--surface-2);
+    border: 1px solid #475569;
+    border-radius: 6px;
+    padding: 0.45rem 0.65rem;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    cursor: grab;
+    user-select: none;
+    transition: margin-left 0.15s, border-color 0.15s;
+  }
+
+  .parsons-block:hover { border-color: var(--accent); }
+  .parsons-block.correct { border-color: var(--success); background: var(--success-bg); }
+  .parsons-block.incorrect { border-color: var(--danger); background: var(--danger-bg); }
+
+  .parsons-code { white-space: pre; overflow-x: auto; }
+
+  .indent-controls { display: flex; gap: 0.25rem; flex-shrink: 0; }
+
+  .indent-btn {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    width: 24px;
+    height: 24px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .indent-btn:hover { background: var(--accent); color: #0f172a; }
+
+  .canvas-wrapper { display: flex; flex-direction: column; gap: 0.75rem; }
+
+  .code-editor {
+    width: 100%;
+    min-height: 230px;
+    background: var(--code-bg);
+    color: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem;
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    line-height: 1.55;
+    resize: vertical;
+    tab-size: 4;
+  }
+
+  .code-editor:focus { outline: none; border-color: var(--accent); }
+
+  .mark-scheme-box {
+    display: none;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem;
+    margin-top: 1rem;
+  }
+
+  .mark-scheme-box.open { display: block; }
+
+  .mark-scheme-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-top: 0.75rem;
+  }
+
+  @media (max-width: 768px) {
+    .mark-scheme-grid { grid-template-columns: 1fr; }
+  }
+
+  .ms-checklist label {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    font-size: 0.86rem;
+    margin-bottom: 0.45rem;
+    cursor: pointer;
+  }
+
+  .ms-checklist input[type="checkbox"] {
+    margin-top: 0.25rem;
+    accent-color: var(--success);
+    width: 16px;
+    height: 16px;
+  }
+
+  .model-answer-pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.85rem;
+    font-family: var(--font-mono);
+    font-size: 0.83rem;
+    overflow-x: auto;
+    white-space: pre;
+    color: #86efac;
+  }
+
+  .feedback-banner {
+    display: none;
+    margin-top: 1rem;
+    padding: 0.85rem 1rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .feedback-banner.success {
+    display: block;
+    background: var(--success-bg);
+    border: 1px solid var(--success);
+    color: #86efac;
+  }
+
+  .feedback-banner.error {
+    display: block;
+    background: var(--danger-bg);
+    border: 1px solid var(--danger);
+    color: #fca5a5;
+  }
+
+  .q-footer-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .py-runner-box {
+    margin-top: 1rem;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.9rem 1rem;
+  }
+  .py-runner-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.6rem;
+  }
+  .py-runner-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+  .py-status { font-size: 0.75rem; color: var(--muted); }
+  .py-terminal {
+    background: #050811;
+    border: 1px solid #1e293b;
+    border-radius: 6px;
+    padding: 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 0.84rem;
+    color: #e2e8f0;
+    min-height: 90px;
+    max-height: 240px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    line-height: 1.45;
+  }
+  .py-input-row { display: none; margin-top: 0.5rem; gap: 0.5rem; }
+  .py-input-row.active { display: flex; }
+  .py-input-field {
+    flex: 1;
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    padding: 0.45rem 0.7rem;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+  }
+  .py-input-field:focus { outline: none; }
+</style>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="brand-badge">OCR J277</span>
+    <div>
+      <h1>Python Foundations: Variables, I/O &amp; Selection</h1>
+      <p>30-Exercise Beginner Progression &bull; Drag &amp; Drop, Parsons &amp; Consolidation Canvases</p>
+    </div>
+  </div>
+
+  <div class="stats-bar">
+    <div class="filter-bar" id="filterBar">
+      <button class="filter-btn active" data-filter="all">All (30)</button>
+      <button class="filter-btn" data-filter="dnd">Drag &amp; Drop</button>
+      <button class="filter-btn" data-filter="parsons">Parsons</button>
+      <button class="filter-btn" data-filter="canvas">Consolidation</button>
+    </div>
+    <div class="stat-pill">Completed: <span class="val" id="completedCount">0 / 30</span></div>
+    <div class="stat-pill">Marks: <span class="val" id="totalMarks">0 / 127</span></div>
+    <div class="stat-pill grade">Est. Grade: <span class="val" id="estGrade">—</span></div>
+  </div>
+</header>
+
+<div class="app-layout">
+  <aside>
+    <div class="aside-title">Question Navigator</div>
+    <div class="q-nav-list" id="qNavList"></div>
+  </aside>
+
+  <main id="mainStage"></main>
+</div>
+
+<script>
+const QUESTIONS = [
+  {
+    "id": 1,
+    "title": "Question 1: First Output & Variables",
+    "marks": 2,
+    "type": "dnd",
+    "typeLabel": "Drag & Drop",
+    "skills": "Storing text in variables; Using print() for output",
+    "prompt": "<p>Write a program that stores the word <code>Python</code> in a variable called <code>language</code> and then outputs <code>I am learning Python</code>.</p>",
+    "tip": "Strings (text) must be enclosed in speech marks, while variable names like language do not have speech marks around them.",
+    "pseudocode": "language ← \"Python\"\nOUTPUT \"I am learning\", language",
+    "template": [
+      "language = ",
+      {
+        "slot": "\"Python\""
+      },
+      "\n",
+      {
+        "slot": "print"
+      },
+      "(\"I am learning\", ",
+      {
+        "slot": "language"
+      },
+      ")"
+    ],
+    "distractors": [
+      "Python",
+      "OUTPUT",
+      "\"language\""
+    ],
+    "markScheme": [
+      "Assigns the string \"Python\" to the variable language",
+      "Uses print() to output the message and variable value"
+    ],
+    "modelAnswer": "language = \"Python\"\nprint(\"I am learning\", language)"
+  },
+  {
+    "id": 2,
+    "title": "Question 2: Personalised Greeting",
+    "marks": 2,
+    "type": "parsons",
+    "typeLabel": "Parsons Problem",
+    "skills": "Getting text input with input(); Outputting variables",
+    "prompt": "<p>Arrange the lines to ask the user for their first name, store it in a variable called <code>firstName</code>, and output a welcome greeting.</p>",
+    "tip": "You must get the user's input and store it in firstName BEFORE you try to print it!",
+    "pseudocode": "OUTPUT \"Enter your first name\"\nINPUT firstName\nOUTPUT \"Welcome to Computing,\", firstName",
+    "parsonsLines": [
+      {
+        "code": "firstName = input(\"Enter your first name: \")",
+        "indent": 0
+      },
+      {
+        "code": "print(\"Welcome to Computing,\", firstName)",
+        "indent": 0
+      }
+    ],
+    "markScheme": [
+      "Inputs user name into firstName using input()",
+      "Outputs greeting followed by firstName in the correct sequence"
+    ],
+    "modelAnswer": "firstName = input(\"Enter your first name: \")\nprint(\"Welcome to Computing,\", firstName)"
+  },
+  {
+    "id": 3,
+    "title": "Question 3: Combining Two Inputs",
+    "marks": 3,
+    "type": "dnd",
+    "typeLabel": "Drag & Drop",
+    "skills": "Multiple inputs; String concatenation with +",
+    "prompt": "<p>Complete the program to ask the user for their <code>city</code> and their <code>country</code>, then output them joined together with a comma and space (e.g., <code>Bath, UK</code>).</p>",
+    "tip": "In Python, the + operator joins (concatenates) strings together end-to-end.",
+    "pseudocode": "OUTPUT \"Enter city\"\nINPUT city\nOUTPUT \"Enter country\"\nINPUT country\nOUTPUT city + \", \" + country",
+    "template": [
+      "city = ",
+      {
+        "slot": "input"
+      },
+      "(\"Enter your city: \")\n",
+      "country = input(\"Enter your country: \")\n",
+      "location = city ",
+      {
+        "slot": "+"
+      },
+      " \", \" + ",
+      {
+        "slot": "country"
+      },
+      "\n",
+      "print(",
+      {
+        "slot": "location"
+      },
+      ")"
+    ],
+    "distractors": [
+      "int",
+      "&",
+      "\"country\""
+    ],
+    "markScheme": [
+      "Inputs both city and country as strings",
+      "Concatenates city, \", \", and country using +",
+      "Outputs the combined location string"
+    ],
+    "modelAnswer": "city = input(\"Enter your city: \")\ncountry = input(\"Enter your country: \")\nlocation = city + \", \" + country\nprint(location)"
+  },
+  {
+    "id": 4,
+    "title": "Question 4: Swapping Two Variables",
+    "marks": 3,
+    "type": "parsons",
+    "typeLabel": "Parsons Problem",
+    "skills": "Variable assignment; Sequence; Using a temporary variable",
+    "prompt": "<p>Two variables hold player names: <code>player1 = \"Sam\"</code> and <code>player2 = \"Alex\"</code>. Arrange the blocks to swap their values using a third variable <code>temp</code>, then print both players.</p>",
+    "tip": "Save player1 into temp first so you don't lose \"Sam\" when player1 is overwritten by player2.",
+    "pseudocode": "player1 ← \"Sam\"\nplayer2 ← \"Alex\"\ntemp ← player1\nplayer1 ← player2\nplayer2 ← temp\nOUTPUT player1, player2",
+    "parsonsLines": [
+      {
+        "code": "player1 = \"Sam\"",
+        "indent": 0
+      },
+      {
+        "code": "player2 = \"Alex\"",
+        "indent": 0
+      },
+      {
+        "code": "temp = player1",
+        "indent": 0
+      },
+      {
+        "code": "player1 = player2",
+        "indent": 0
+      },
+      {
+        "code": "player2 = temp",
+        "indent": 0
+      },
+      {
+        "code": "print(player1, player2)",
+        "indent": 0
+      }
+    ],
+    "markScheme": [
+      "Initialises player1 and player2",
+      "Uses temp correctly to preserve player1 before overwriting",
+      "Outputs swapped values"
+    ],
+    "modelAnswer": "player1 = \"Sam\"\nplayer2 = \"Alex\"\ntemp = player1\nplayer1 = player2\nplayer2 = temp\nprint(player1, player2)"
+  },
+  {
+    "id": 5,
+    "title": "Question 5: Consolidation Challenge — Digital ID Badge",
+    "marks": 4,
+    "type": "canvas",
+    "typeLabel": "Consolidation Canvas",
+    "skills": "Consolidation: Variables, multiple input() calls, print() formatting",
+    "prompt": "<p><strong>Consolidation Challenge 1 (Builds on Q1–Q4):</strong> Write a program that creates a formatted school ID badge:</p><ul><li>Ask the user to enter their <code>name</code>, <code>tutorGroup</code>, and <code>favouriteSubject</code>.</li><li>Output a clear 3-line badge showing each label and the value they entered.</li></ul>",
+    "tip": "Use three separate input() statements and three print() statements, e.g. print(\"Name:\", name).",
+    "pseudocode": "OUTPUT \"Enter name\"\nINPUT name\nOUTPUT \"Enter tutor group\"\nINPUT tutorGroup\nOUTPUT \"Enter favourite subject\"\nINPUT favouriteSubject\nOUTPUT \"Name:\", name\nOUTPUT \"Tutor Group:\", tutorGroup\nOUTPUT \"Subject:\", favouriteSubject",
+    "starterCode": "# Consolidation Challenge 1: Digital ID Badge\n# Ask for name, tutorGroup, and favouriteSubject, then print them neatly:\n",
+    "markScheme": [
+      "Prompts for and stores name in a variable",
+      "Prompts for and stores tutorGroup in a variable",
+      "Prompts for and stores favouriteSubject in a variable",
+      "Outputs all three pieces of information clearly using print()"
+    ],
+    "modelAnswer": "name = input(\"Enter your name: \")\ntutorGroup = input(\"Enter your tutor group: \")\nfavouriteSubject = input(\"Enter your favourite subject: \")\nprint(\"--- ID BADGE ---\")\nprint(\"Name:\", name)\nprint(\"Tutor Group:\", tutorGroup)\nprint(\"Favourite Subject:\", favouriteSubject)"
+  },
+  {
+    "id": 6,
+    "title": "Question 6: Converting Input to Integers",
+    "marks": 3,
+    "type": "dnd",
+    "typeLabel": "Drag & Drop",
+    "skills": "Type casting with int(); Arithmetic addition",
+    "prompt": "<p><code>input()</code> always returns text (a string). Complete the program so it asks for two whole numbers, adds them together mathematically, and prints the total.</p>",
+    "tip": "Wrap input(...) inside int(...) so Python treats the user's typing as whole numbers rather than text.",
+    "pseudocode": "OUTPUT \"Enter first number\"\nINPUT num1\nOUTPUT \"Enter second number\"\nINPUT num2\ntotal ← num1 + num2\nOUTPUT \"Total is\", total",
+    "template": [
+      "num1 = ",
+      {
+        "slot": "int"
+      },
+      "(input(\"Enter first number: \"))\n",
+      "num2 = int(",
+      {
+        "slot": "input"
+      },
+      "(\"Enter second number: \"))\n",
+      "total = num1 ",
+      {
+        "slot": "+"
+      },
+      " num2\n",
+      "print(\"Total is\", ",
+      {
+        "slot": "total"
+      },
+      ")"
+    ],
+    "distractors": [
+      "str",
+      "float",
+      "\"total\""
+    ],
+    "markScheme": [
+      "Casts both inputs to int()",
+      "Adds num1 and num2 using +",
+      "Outputs the calculated total"
+    ],
+    "modelAnswer": "num1 = int(input(\"Enter first number: \"))\nnum2 = int(input(\"Enter second number: \"))\ntotal = num1 + num2\nprint(\"Total is\", total)"
+  },
+  {
+    "id": 7,
+    "title": "Question 7: Rectangle Area with Decimals",
+    "marks": 3,
+    "type": "parsons",
+    "typeLabel": "Parsons Problem",
+    "skills": "Floating-point casting float(); Multiplication *",
+    "prompt": "<p>Arrange the lines to calculate the area of a rectangle where the width and height can be decimal numbers (e.g., <code>4.5</code> and <code>2.0</code>).</p>",
+    "tip": "Use float() instead of int() when measurements can include decimal points.",
+    "pseudocode": "OUTPUT \"Enter width\"\nINPUT width\nOUTPUT \"Enter height\"\nINPUT height\narea ← width * height\nOUTPUT \"Area =\", area",
+    "parsonsLines": [
+      {
+        "code": "width = float(input(\"Enter width: \"))",
+        "indent": 0
+      },
+      {
+        "code": "height = float(input(\"Enter height: \"))",
+        "indent": 0
+      },
+      {
+        "code": "area = width * height",
+        "indent": 0
+      },
+      {
+        "code": "print(\"Area =\", area)",
+        "indent": 0
+      }
+    ],
+    "markScheme": [
+      "Uses float() to cast width and height",
+      "Multiplies width * height",
+      "Outputs the area"
+    ],
+    "modelAnswer": "width = float(input(\"Enter width: \"))\nheight = float(input(\"Enter height: \"))\narea = width * height\nprint(\"Area =\", area)"
+  },
+  {
+    "id": 8,
+    "title": "Question 8: First Selection Statement (Pass or Fail)",
+    "marks": 3,
+    "type": "dnd",
+    "typeLabel": "Drag & Drop",
+    "skills": "Selection with if and else; Comparison operator >=",
+    "prompt": "<p>A student passes a test if they score <strong>50 or more</strong>. Complete the code to check the score and output <code>Pass</code> or <code>Fail</code>.</p>",
+    "tip": "Remember the colon : at the end of the if line and else line, and indent the print() statements inside them.",
+    "pseudocode": "OUTPUT \"Enter test score\"\nINPUT score\nIF score >= 50 THEN\n    OUTPUT \"Pass\"\nELSE\n    OUTPUT \"Fail\"\nENDIF",
+    "template": [
+      "score = int(input(\"Enter test score: \"))\n",
+      {
+        "slot": "if"
+      },
+      " score ",
+      {
+        "slot": ">="
+      },
+      " 50:\n",
+      "    print(\"Pass\")\n",
+      {
+        "slot": "else"
+      },
+      ":\n",
+      "    print(\"Fail\")"
+    ],
+    "distractors": [
+      "elif",
+      ">",
+      "=="
+    ],
+    "markScheme": [
+      "Inputs score as integer",
+      "Uses if score >= 50: correctly",
+      "Uses else: with indented outputs for Pass and Fail"
+    ],
+    "modelAnswer": "score = int(input(\"Enter test score: \"))\nif score >= 50:\n    print(\"Pass\")\nelse:\n    print(\"Fail\")"
+  },
+  {
+    "id": 9,
+    "title": "Question 9: Freezing Temperature Alert",
+    "marks": 4,
+    "type": "parsons",
+    "typeLabel": "Parsons Problem",
+    "skills": "Float input; Selection with <=; Indentation",
+    "prompt": "<p>Arrange and indent the lines so the program asks for the outside temperature in °C. If it is <code>0</code> or below, output <code>Warning: Icy roads!</code>; otherwise output <code>Roads clear.</code></p>",
+    "tip": "Both print() statements belong inside their respective if / else branches, so both need 1 level of indentation.",
+    "pseudocode": "OUTPUT \"Enter temperature\"\nINPUT temp\nIF temp <= 0 THEN\n    OUTPUT \"Warning: Icy roads!\"\nELSE\n    OUTPUT \"Roads clear.\"\nENDIF",
+    "parsonsLines": [
+      {
+        "code": "temp = float(input(\"Enter temperature in C: \"))",
+        "indent": 0
+      },
+      {
+        "code": "if temp <= 0:",
+        "indent": 0
+      },
+      {
+        "code": "print(\"Warning: Icy roads!\")",
+        "indent": 1
+      },
+      {
+        "code": "else:",
+        "indent": 0
+      },
+      {
+        "code": "print(\"Roads clear.\")",
+        "indent": 1
+      }
+    ],
+    "markScheme": [
+      "Inputs temperature as float (or int)",
+      "Checks temp <= 0 accurately",
+      "Correctly indents both print branches"
+    ],
+    "modelAnswer": "temp = float(input(\"Enter temperature in C: \"))\nif temp <= 0:\n    print(\"Warning: Icy roads!\")\nelse:\n    print(\"Roads clear.\")"
+  },
+  {
+    "id": 10,
+    "title": "Question 10: Consolidation Challenge — Pocket Money & Purchase Check",
+    "marks": 5,
+    "type": "canvas",
+    "typeLabel": "Consolidation Canvas",
+    "skills": "Consolidation: Float input, subtraction, if/else selection",
+    "prompt": "<p><strong>Consolidation Challenge 2 (Builds on Q6–Q9):</strong> Write a program for a shop checkout:</p><ul><li>Ask the user how much money they have (<code>budget</code>) and the price of an item (<code>price</code>).</li><li>If <code>budget >= price</code>, calculate the change left over and output <code>Purchase successful! Change:</code> followed by the change.</li><li>Otherwise, output <code>Not enough money.</code></li></ul>",
+    "tip": "Use float(input(...)) for both money amounts, and calculate change = budget - price inside the if branch.",
+    "pseudocode": "OUTPUT \"Enter budget\"\nINPUT budget\nOUTPUT \"Enter item price\"\nINPUT price\nIF budget >= price THEN\n    change ← budget - price\n    OUTPUT \"Purchase successful! Change:\", change\nELSE\n    OUTPUT \"Not enough money.\"\nENDIF",
+    "starterCode": "# Consolidation Challenge 2: Shop Checkout\n# Ask for budget and price, then check if the user can afford the item:\n",
+    "markScheme": [
+      "Inputs budget and price cast as float",
+      "Uses selection checking budget >= price",
+      "Calculates remaining change (budget - price)",
+      "Outputs success message with change when affordable",
+      "Outputs \"Not enough money.\" in the else branch"
+    ],
+    "modelAnswer": "budget = float(input(\"Enter your budget: \"))\nprice = float(input(\"Enter item price: \"))\nif budget >= price:\n    change = budget - price\n    print(\"Purchase successful! Change:\", change)\nelse:\n    print(\"Not enough money.\")"
+  },
+  {
+    "id": 11,
+    "title": "Question 11: Exact String Match (Secret Word)",
+    "marks": 3,
+    "type": "dnd",
+    "typeLabel": "Drag & Drop",
+    "skills": "Equality comparison ==; String selection",
+    "prompt": "<p>Complete the program to ask the user for the magic word. If they enter <code>\"open\"</code>, output <code>Door unlocked</code>; otherwise output <code>Wrong word</code>.</p>",
+    "tip": "Use a single = to assign a value to a variable, and a double == to compare whether two values are equal.",
+    "pseudocode": "OUTPUT \"Enter magic word\"\nINPUT guess\nIF guess = \"open\" THEN\n    OUTPUT \"Door unlocked\"\nELSE\n    OUTPUT \"Wrong word\"\nENDIF",
+    "template": [
+      "guess ",
+      {
+        "slot": "="
+      },
+      " input(\"Enter magic word: \")\n",
+      "if guess ",
+      {
+        "slot": "=="
+      },
+      " \"open\":\n",
+      "    print(\"Door unlocked\")\n",
+      {
+        "slot": "else"
+      },
+      ":\n",
+      "    print(\"Wrong word\")"
+    ],
+    "distractors": [
+      "!=",
+      "elif",
+      "int"
+    ],
+    "markScheme": [
+      "Assigns input to guess using =",
+      "Compares guess == \"open\" using ==",
+      "Includes else branch with matching outputs"
+    ],
+    "modelAnswer": "guess = input(\"Enter magic word: \")\nif guess == \"open\":\n    print(\"Door unlocked\")\nelse:\n    print(\"Wrong word\")"
+  },
+  {
+    "id": 12,
+    "title": "Question 12: Odd or Even Number Checker",
+    "marks": 4,
+    "type": "parsons",
+    "typeLabel": "Parsons Problem",
+    "skills": "Modulus operator %; Equality check ==; Selection",
+    "prompt": "<p>Arrange and indent the lines to ask for a whole number and report whether it is <code>Even</code> or <code>Odd</code>.</p>",
+    "tip": "The modulus operator % gives the remainder after division. Any even number divided by 2 has a remainder of 0 (num % 2 == 0).",
+    "pseudocode": "OUTPUT \"Enter a number\"\nINPUT num\nIF num MOD 2 = 0 THEN\n    OUTPUT \"Even\"\nELSE\n    OUTPUT \"Odd\"\nENDIF",
+    "parsonsLines": [
+      {
+        "code": "num = int(input(\"Enter a whole number: \"))",
+        "indent": 0
+      },
+      {
+        "code": "if num % 2 == 0:",
+        "indent": 0
+      },
+      {
+        "code": "print(\"Even\")",
+        "indent": 1
+      },
+      {
+        "code": "else:",
+        "indent": 0
+      },
+      {
+        "code": "print(\"Odd\")",
+        "indent": 1
+      }
+    ],
+    "markScheme": [
+      "Inputs num as integer",
+      "Uses modulus operator num % 2 == 0",
+      "Outputs Even and Odd in correct indented branches"
+    ],
+    "modelAnswer": "num = int(input(\"Enter a whole number: \"))\nif num % 2 == 0:\n    print(\"Even\")\nelse:\n    print(\"Odd\")"
+  },
+  {
+    "id": 13,
+    "title": "Question 13: Not-Equal Operator (!=)",
+    "marks": 3,
+    "type": "dnd",
+    "typeLabel": "Drag & Drop",
+    "skills": "Inequality operator !=; Selection",
+    "prompt": "<p>A quiz question asks: <em>What is the capital of France?</em> Complete the code using the <strong>not equal to</strong> operator (<code>!=</code>) so that any answer other than <code>\"Paris\"</code> outputs <code>Incorrect</code>.</p>",
+    "tip": "In OCR Reference Language, not equal is <>. In Python, it is !=.",
+    "pseudocode": "OUTPUT \"Capital of France?\"\nINPUT answer\nIF answer <> \"Paris\" THEN\n    OUTPUT \"Incorrect\"\nELSE\n    OUTPUT \"Correct\"\nENDIF",
+    "template": [
+      "answer = input(\"Capital of France? \")\n",
+      "if answer ",
+      {
+        "slot": "!="
+      },
+      " ",
+      {
+        "slot": "\"Paris\""
+      },
+      ":\n",
+      "    print(\"Incorrect\")\n",
+      "else:\n",
+      "    ",
+      {
+        "slot": "print(\"Correct\")"
+      }
+    ],
+    "distractors": [
+      "<>",
+      "==",
+      "Paris"
+    ],
+    "markScheme": [
+      "Uses != operator to test inequality",
+      "Compares against string literal \"Paris\"",
+      "Outputs Correct in the else branch"
+    ],
+    "modelAnswer": "answer = input(\"Capital of France? \")\nif answer != \"Paris\":\n    print(\"Incorrect\")\nelse:\n    print(\"Correct\")"
+  },
+  {
+    "id": 14,
+    "title": "Question 14: Whole Boxes & Leftover Sweets (DIV & MOD)",
+    "marks": 4,
+    "type": "parsons",
+    "typeLabel": "Parsons Problem",
+    "skills": "Integer division //; Remainder %; Arithmetic output",
+    "prompt": "<p>Each gift box holds exactly <strong>6 sweets</strong>. Arrange the code to ask how many sweets were baked, calculate how many full boxes can be filled, and calculate how many sweets are left over.</p>",
+    "tip": "// performs integer (floor) division (DIV), while % finds the remainder (MOD).",
+    "pseudocode": "OUTPUT \"How many sweets?\"\nINPUT sweets\nboxes ← sweets DIV 6\nleftover ← sweets MOD 6\nOUTPUT \"Full boxes:\", boxes\nOUTPUT \"Leftover:\", leftover",
+    "parsonsLines": [
+      {
+        "code": "sweets = int(input(\"How many sweets? \"))",
+        "indent": 0
+      },
+      {
+        "code": "boxes = sweets // 6",
+        "indent": 0
+      },
+      {
+        "code": "leftover = sweets % 6",
+        "indent": 0
+      },
+      {
+        "code": "print(\"Full boxes:\", boxes)",
+        "indent": 0
+      },
+      {
+        "code": "print(\"Leftover:\", leftover)",
+        "indent": 0
+      }
+    ],
+    "markScheme": [
+      "Inputs sweets as integer",
+      "Uses // 6 to calculate full boxes",
+      "Uses % 6 to calculate leftover sweets",
+      "Outputs both results clearly"
+    ],
+    "modelAnswer": "sweets = int(input(\"How many sweets? \"))\nboxes = sweets // 6\nleftover = sweets % 6\nprint(\"Full boxes:\", boxes)\nprint(\"Leftover:\", leftover)"
+  },
+  {
+    "id": 15,
+    "title": "Question 15: Consolidation Challenge — Overtime Pay Calculator",
+    "marks": 5,
+    "type": "canvas",
+    "typeLabel": "Consolidation Canvas",
+    "skills": "Consolidation: Arithmetic, comparison, if/else branching calculations",
+    "prompt": "<p><strong>Consolidation Challenge 3 (Builds on Q11–Q14):</strong> An employee earns <strong>£12 per hour</strong> for up to 40 hours. Any hours worked <strong>above 40</strong> are paid at an overtime rate of <strong>£18 per hour</strong>.</p><ul><li>Ask the user to enter total <code>hours</code> worked.</li><li>If <code>hours <= 40</code>, calculate <code>pay = hours * 12</code>.</li><li>Otherwise, calculate standard pay for 40 hours plus £18 for every extra hour (<code>(40 * 12) + ((hours - 40) * 18)</code>).</li><li>Output the total weekly pay.</li></ul>",
+    "tip": "Only the hours over 40 get the £18 rate! Subtract 40 from hours to find the overtime hours.",
+    "pseudocode": "OUTPUT \"Enter hours worked\"\nINPUT hours\nIF hours <= 40 THEN\n    pay ← hours * 12\nELSE\n    pay ← (40 * 12) + ((hours - 40) * 18)\nENDIF\nOUTPUT \"Total pay: £\", pay",
+    "starterCode": "# Consolidation Challenge 3: Overtime Pay Calculator\n# Standard rate: £12/hr (up to 40 hrs). Overtime rate: £18/hr (over 40 hrs).\n",
+    "markScheme": [
+      "Inputs hours worked as a number (int or float)",
+      "Uses selection checking hours <= 40 (or hours > 40)",
+      "Calculates standard pay accurately (hours * 12)",
+      "Calculates overtime pay accurately ((40 * 12) + ((hours - 40) * 18))",
+      "Outputs final pay"
+    ],
+    "modelAnswer": "hours = float(input(\"Enter hours worked: \"))\nif hours <= 40:\n    pay = hours * 12\nelse:\n    pay = (40 * 12) + ((hours - 40) * 18)\nprint(\"Total pay: £\", pay)"
+  },
+  {
+    "id": 16,
+    "title": "Question 16: Positive, Negative, or Zero (elif)",
+    "marks": 4,
+    "type": "dnd",
+    "typeLabel": "Drag & Drop",
+    "skills": "Multi-branch selection using if, elif, and else",
+    "prompt": "<p>When there are three or more possible outcomes, Python uses <code>elif</code> (short for <em>else if</em>). Complete the program to classify a number as <code>Positive</code>, <code>Negative</code>, or <code>Zero</code>.</p>",
+    "tip": "Check > 0 first, then use elif num < 0:, leaving Zero for the final else: branch.",
+    "pseudocode": "OUTPUT \"Enter a number\"\nINPUT num\nIF num > 0 THEN\n    OUTPUT \"Positive\"\nELSE\n    IF num < 0 THEN\n        OUTPUT \"Negative\"\n    ELSE\n        OUTPUT \"Zero\"\n    ENDIF\nENDIF",
+    "template": [
+      "num = int(input(\"Enter a number: \"))\n",
+      {
+        "slot": "if"
+      },
+      " num > 0:\n",
+      "    print(\"Positive\")\n",
+      {
+        "slot": "elif"
+      },
+      " num ",
+      {
+        "slot": "<"
+      },
+      " 0:\n",
+      "    print(\"Negative\")\n",
+      {
+        "slot": "else"
+      },
+      ":\n",
+      "    print(\"Zero\")"
+    ],
+    "distractors": [
+      "else if",
+      "==",
+      ">"
+    ],
+    "markScheme": [
+      "Inputs integer number",
+      "Uses if num > 0: for Positive",
+      "Uses elif num < 0: for Negative",
+      "Uses else: for Zero"
+    ],
+    "modelAnswer": "num = int(input(\"Enter a number: \"))\nif num > 0:\n    print(\"Positive\")\nelif num < 0:\n    print(\"Negative\")\nelse:\n    print(\"Zero\")"
+  },
+  {
+    "id": 17,
+    "title": "Question 17: Traffic Light Action",
+    "marks": 4,
+    "type": "parsons",
+    "typeLabel": "Parsons Problem",
+    "skills": "String comparison; Multi-branch if/elif/else",
+    "prompt": "<p>Arrange and indent the lines to ask the user for a traffic light colour (<code>\"Red\"</code>, <code>\"Amber\"</code>, or <code>\"Green\"</code>) and output <code>Stop</code>, <code>Get ready</code>, <code>Go</code>, or <code>Invalid colour</code>.</p>",
+    "tip": "All conditions (if, elif, elif, else) sit at indent level 0, and every print() sits at indent level 1.",
+    "pseudocode": "OUTPUT \"Enter light colour\"\nINPUT light\nIF light = \"Red\" THEN\n    OUTPUT \"Stop\"\nELSEIF light = \"Amber\" THEN\n    OUTPUT \"Get ready\"\nELSEIF light = \"Green\" THEN\n    OUTPUT \"Go\"\nELSE\n    OUTPUT \"Invalid colour\"\nENDIF",
+    "parsonsLines": [
+      {
+        "code": "light = input(\"Enter light colour: \")",
+        "indent": 0
+      },
+      {
+        "code": "if light == \"Red\":",
+        "indent": 0
+      },
+      {
+        "code": "print(\"Stop\")",
+        "indent": 1
+      },
+      {
+        "code": "elif light == \"Amber\":",
+        "indent": 0
+      },
+      {
+        "code": "print(\"Get ready\")",
+        "indent": 1
+      },
+      {
+        "code": "elif light == \"Green\":",
+        "indent": 0
+      },
+      {
+        "code": "print(\"Go\")",
+        "indent": 1
+      },
+      {
+        "code": "else:",
+        "indent": 0
+      },
+      {
+        "code": "print(\"Invalid colour\")",
+        "indent": 1
+      }
+    ],
+    "markScheme": [
+      "Inputs light colour",
+      "Checks Red, Amber, and Green using if and elif",
+      "Includes else branch for invalid input",
+      "Consistent 1-level indentation for all outputs"
+    ],
+    "modelAnswer": "light = input(\"Enter light colour: \")\nif light == \"Red\":\n    print(\"Stop\")\nelif light == \"Amber\":\n    print(\"Get ready\")\nelif light == \"Green\":\n    print(\"Go\")\nelse:\n    print(\"Invalid colour\")"
+  },
+  {
+    "id": 18,
+    "title": "Question 18: Cinema Ticket Pricing by Age",
+    "marks": 4,
+    "type": "dnd",
+    "typeLabel": "Drag & Drop",
+    "skills": "Ordered boundary checks with if/elif/else",
+    "prompt": "<p>Cinema tickets cost <strong>£6</strong> for children under 12, <strong>£8</strong> for teenagers aged 12–17, and <strong>£11</strong> for adults 18 and over. Complete the code.</p>",
+    "tip": "Because Python checks if/elif top-to-bottom, once age < 12 is false, we already know age is at least 12—so elif age < 18: cleanly catches ages 12 to 17!",
+    "pseudocode": "OUTPUT \"Enter age\"\nINPUT age\nIF age < 12 THEN\n    OUTPUT \"Ticket: £6\"\nELSEIF age < 18 THEN\n    OUTPUT \"Ticket: £8\"\nELSE\n    OUTPUT \"Ticket: £11\"\nENDIF",
+    "template": [
+      "age = int(input(\"Enter your age: \"))\n",
+      "if age ",
+      {
+        "slot": "<"
+      },
+      " 12:\n",
+      "    print(\"Ticket: £6\")\n",
+      {
+        "slot": "elif"
+      },
+      " age ",
+      {
+        "slot": "<"
+      },
+      " 18:\n",
+      "    print(\"Ticket: £8\")\n",
+      {
+        "slot": "else"
+      },
+      ":\n",
+      "    print(\"Ticket: £11\")"
+    ],
+    "distractors": [
+      "<=",
+      ">",
+      "if"
+    ],
+    "markScheme": [
+      "Inputs age as integer",
+      "Checks < 12 for £6",
+      "Uses elif < 18 for £8",
+      "Uses else for £11"
+    ],
+    "modelAnswer": "age = int(input(\"Enter your age: \"))\nif age < 12:\n    print(\"Ticket: £6\")\nelif age < 18:\n    print(\"Ticket: £8\")\nelse:\n    print(\"Ticket: £11\")"
+  },
+  {
+    "id": 19,
+    "title": "Question 19: Exam Grade Boundaries",
+    "marks": 5,
+    "type": "parsons",
+    "typeLabel": "Parsons Problem",
+    "skills": "Descending threshold checks with if/elif/else",
+    "prompt": "<p>Arrange and indent the lines to award a grade from an exam mark: <strong>80+</strong> = <code>Distinction</code>, <strong>60–79</strong> = <code>Merit</code>, <strong>40–59</strong> = <code>Pass</code>, below 40 = <code>Fail</code>.</p>",
+    "tip": "Test from highest boundary (mark >= 80) down to lowest (mark >= 40) so higher marks aren't caught early by lower thresholds.",
+    "pseudocode": "OUTPUT \"Enter mark\"\nINPUT mark\nIF mark >= 80 THEN\n    OUTPUT \"Distinction\"\nELSEIF mark >= 60 THEN\n    OUTPUT \"Merit\"\nELSEIF mark >= 40 THEN\n    OUTPUT \"Pass\"\nELSE\n    OUTPUT \"Fail\"\nENDIF",
+    "parsonsLines": [
+      {
+        "code": "mark = int(input(\"Enter exam mark: \"))",
+        "indent": 0
+      },
+      {
+        "code": "if mark >= 80:",
+        "indent": 0
+      },
+      {
+        "code": "print(\"Distinction\")",
+        "indent": 1
+      },
+      {
+        "code": "elif mark >= 60:",
+        "indent": 0
+      },
+      {
+        "code": "print(\"Merit\")",
+        "indent": 1
+      },
+      {
+        "code": "elif mark >= 40:",
+        "indent": 0
+      },
+      {
+        "code": "print(\"Pass\")",
+        "indent": 1
+      },
+      {
+        "code": "else:",
+        "indent": 0
+      },
+      {
+        "code": "print(\"Fail\")",
+        "indent": 1
+      }
+    ],
+    "markScheme": [
+      "Inputs mark as integer",
+      "Checks >= 80, >= 60, >= 40 in descending order",
+      "Outputs Distinction, Merit, Pass, and Fail accurately"
+    ],
+    "modelAnswer": "mark = int(input(\"Enter exam mark: \"))\nif mark >= 80:\n    print(\"Distinction\")\nelif mark >= 60:\n    print(\"Merit\")\nelif mark >= 40:\n    print(\"Pass\")\nelse:\n    print(\"Fail\")"
+  },
+  {
+    "id": 20,
+    "title": "Question 20: Consolidation Challenge — Parcel Delivery Cost Calculator",
+    "marks": 6,
+    "type": "canvas",
+    "typeLabel": "Consolidation Canvas",
+    "skills": "Consolidation: Float input, if/elif/else tiers, arithmetic total",
+    "prompt": "<p><strong>Consolidation Challenge 4 (Builds on Q16–Q19):</strong> A courier charges delivery based on parcel weight in kg:</p><ul><li>Up to and including <strong>1 kg</strong>: <code>£3.50</code></li><li>Over 1 kg up to and including <strong>5 kg</strong>: <code>£6.00</code></li><li>Over <strong>5 kg</strong>: <code>£10.00</code></li></ul><p>Ask the user for the parcel <code>weight</code> and how many parcels (<code>quantity</code>) they are sending. Calculate and output the <strong>total delivery cost</strong>.</p>",
+    "tip": "First use if/elif/else to set a rate variable (e.g. rate = 3.50), then after the if block multiply total = rate * quantity.",
+    "pseudocode": "OUTPUT \"Enter weight (kg)\"\nINPUT weight\nOUTPUT \"Enter quantity\"\nINPUT quantity\nIF weight <= 1 THEN\n    rate ← 3.50\nELSEIF weight <= 5 THEN\n    rate ← 6.00\nELSE\n    rate ← 10.00\nENDIF\ntotal ← rate * quantity\nOUTPUT \"Total cost: £\", total",
+    "starterCode": "# Consolidation Challenge 4: Parcel Delivery Calculator\n# Ask for weight (float) and quantity (int), determine rate, and output total:\n",
+    "markScheme": [
+      "Inputs weight as float and quantity as integer",
+      "Uses if weight <= 1: setting rate to 3.50",
+      "Uses elif weight <= 5: setting rate to 6.00",
+      "Uses else: setting rate to 10.00",
+      "Multiplies rate * quantity",
+      "Outputs the total delivery cost"
+    ],
+    "modelAnswer": "weight = float(input(\"Enter parcel weight in kg: \"))\nquantity = int(input(\"Enter number of parcels: \"))\nif weight <= 1:\n    rate = 3.50\nelif weight <= 5:\n    rate = 6.00\nelse:\n    rate = 10.00\ntotal = rate * quantity\nprint(\"Total delivery cost: £\", total)"
+  },
+  {
+    "id": 21,
+    "title": "Question 21: Boolean AND — Rollercoaster Height & Age",
+    "marks": 4,
+    "type": "dnd",
+    "typeLabel": "Drag & Drop",
+    "skills": "Boolean operator and; Compound selection",
+    "prompt": "<p>To ride the Megacoaster, a visitor must be at least <strong>140 cm tall</strong> AND at least <strong>10 years old</strong>. Complete the selection check.</p>",
+    "tip": "With the and operator, BOTH comparisons must be True for the whole condition to be True.",
+    "pseudocode": "OUTPUT \"Enter height (cm)\"\nINPUT height\nOUTPUT \"Enter age\"\nINPUT age\nIF height >= 140 AND age >= 10 THEN\n    OUTPUT \"You may ride\"\nELSE\n    OUTPUT \"Sorry, requirements not met\"\nENDIF",
+    "template": [
+      "height = int(input(\"Enter height in cm: \"))\n",
+      "age = int(input(\"Enter age: \"))\n",
+      "if height ",
+      {
+        "slot": ">="
+      },
+      " 140 ",
+      {
+        "slot": "and"
+      },
+      " age ",
+      {
+        "slot": ">="
+      },
+      " 10:\n",
+      "    print(\"You may ride\")\n",
+      "else:\n",
+      "    print(\"Sorry, requirements not met\")"
+    ],
+    "distractors": [
+      "or",
+      ">",
+      "not"
+    ],
+    "markScheme": [
+      "Inputs height and age as integers",
+      "Uses >= 140 and >= 10",
+      "Joins both conditions with lowercase and",
+      "Outputs appropriate messages"
+    ],
+    "modelAnswer": "height = int(input(\"Enter height in cm: \"))\nage = int(input(\"Enter age: \"))\nif height >= 140 and age >= 10:\n    print(\"You may ride\")\nelse:\n    print(\"Sorry, requirements not met\")"
+  },
+  {
+    "id": 22,
+    "title": "Question 22: Boolean OR — Weekend Day Check",
+    "marks": 4,
+    "type": "parsons",
+    "typeLabel": "Parsons Problem",
+    "skills": "Boolean operator or; Compound string comparisons",
+    "prompt": "<p>Arrange and indent the lines to ask the user for the day of the week. If it is <code>\"Saturday\"</code> OR <code>\"Sunday\"</code>, output <code>It is the weekend!</code>; otherwise output <code>School day.</code></p>",
+    "tip": "In Python, you must write the full comparison on both sides of or: day == \"Saturday\" or day == \"Sunday\".",
+    "pseudocode": "OUTPUT \"Enter day\"\nINPUT day\nIF day = \"Saturday\" OR day = \"Sunday\" THEN\n    OUTPUT \"It is the weekend!\"\nELSE\n    OUTPUT \"School day.\"\nENDIF",
+    "parsonsLines": [
+      {
+        "code": "day = input(\"Enter day of the week: \")",
+        "indent": 0
+      },
+      {
+        "code": "if day == \"Saturday\" or day == \"Sunday\":",
+        "indent": 0
+      },
+      {
+        "code": "print(\"It is the weekend!\")",
+        "indent": 1
+      },
+      {
+        "code": "else:",
+        "indent": 0
+      },
+      {
+        "code": "print(\"School day.\")",
+        "indent": 1
+      }
+    ],
+    "markScheme": [
+      "Inputs day string",
+      "Uses day == \"Saturday\" or day == \"Sunday\"",
+      "Indents both output branches properly"
+    ],
+    "modelAnswer": "day = input(\"Enter day of the week: \")\nif day == \"Saturday\" or day == \"Sunday\":\n    print(\"It is the weekend!\")\nelse:\n    print(\"School day.\")"
+  },
+  {
+    "id": 23,
+    "title": "Question 23: First Nested Selection — Username & PIN",
+    "marks": 5,
+    "type": "dnd",
+    "typeLabel": "Drag & Drop",
+    "skills": "Nested selection (if inside an if block)",
+    "prompt": "<p><strong>Nested selection</strong> means placing one <code>if</code> statement inside another. Complete this two-step login check:</p><ul><li>First check if <code>username == \"admin\"</code>.</li><li>Only if the username is right, ask for the <code>pin</code> and check if <code>pin == \"1234\"</code>.</li><li>If the PIN is wrong, output <code>Wrong PIN</code>; if the username is wrong, output <code>Unknown user</code>.</li></ul>",
+    "tip": "Notice how the inner if/else is indented one extra level inside the outer if block!",
+    "pseudocode": "OUTPUT \"Username\"\nINPUT username\nIF username = \"admin\" THEN\n    OUTPUT \"PIN\"\n    INPUT pin\n    IF pin = \"1234\" THEN\n        OUTPUT \"Login successful\"\n    ELSE\n        OUTPUT \"Wrong PIN\"\n    ENDIF\nELSE\n    OUTPUT \"Unknown user\"\nENDIF",
+    "template": [
+      "username = input(\"Username: \")\n",
+      "if username ",
+      {
+        "slot": "=="
+      },
+      " \"admin\":\n",
+      "    pin = input(\"PIN: \")\n",
+      "    ",
+      {
+        "slot": "if"
+      },
+      " pin == \"1234\":\n",
+      "        print(\"Login successful\")\n",
+      "    ",
+      {
+        "slot": "else"
+      },
+      ":\n",
+      "        print(\"Wrong PIN\")\n",
+      {
+        "slot": "else"
+      },
+      ":\n",
+      "    print(\"Unknown user\")"
+    ],
+    "distractors": [
+      "elif",
+      "!=",
+      "if"
+    ],
+    "markScheme": [
+      "Outer if checks username == \"admin\"",
+      "Prompts for PIN inside the outer if branch",
+      "Inner if/else checks pin == \"1234\" with proper indentation",
+      "Outer else outputs \"Unknown user\""
+    ],
+    "modelAnswer": "username = input(\"Username: \")\nif username == \"admin\":\n    pin = input(\"PIN: \")\n    if pin == \"1234\":\n        print(\"Login successful\")\n    else:\n        print(\"Wrong PIN\")\nelse:\n    print(\"Unknown user\")"
+  },
+  {
+    "id": 24,
+    "title": "Question 24: Nested Selection — Weather & Umbrella Advice",
+    "marks": 5,
+    "type": "parsons",
+    "typeLabel": "Parsons Problem",
+    "skills": "Nested selection; Multi-level indentation (0, 1, and 2 levels)",
+    "prompt": "<p>Arrange and indent the lines to give outdoor advice:</p><ul><li>Ask if it is raining (<code>\"yes\"</code> or <code>\"no\"</code>).</li><li>If <code>\"yes\"</code>, ask if it is windy (<code>\"yes\"</code> or <code>\"no\"</code>). If windy, output <code>Wear a waterproof coat</code>; otherwise output <code>Take an umbrella</code>.</li><li>If it is not raining, output <code>Enjoy the dry weather!</code></li></ul>",
+    "tip": "Pay close attention to indentation levels: level 0 for outer if/else, level 1 for the inner if/else, and level 2 for the inner print() statements.",
+    "pseudocode": "OUTPUT \"Is it raining?\"\nINPUT raining\nIF raining = \"yes\" THEN\n    OUTPUT \"Is it windy?\"\n    INPUT windy\n    IF windy = \"yes\" THEN\n        OUTPUT \"Wear a waterproof coat\"\n    ELSE\n        OUTPUT \"Take an umbrella\"\n    ENDIF\nELSE\n    OUTPUT \"Enjoy the dry weather!\"\nENDIF",
+    "parsonsLines": [
+      {
+        "code": "raining = input(\"Is it raining (yes/no)? \")",
+        "indent": 0
+      },
+      {
+        "code": "if raining == \"yes\":",
+        "indent": 0
+      },
+      {
+        "code": "windy = input(\"Is it windy (yes/no)? \")",
+        "indent": 1
+      },
+      {
+        "code": "if windy == \"yes\":",
+        "indent": 1
+      },
+      {
+        "code": "print(\"Wear a waterproof coat\")",
+        "indent": 2
+      },
+      {
+        "code": "else:",
+        "indent": 1
+      },
+      {
+        "code": "print(\"Take an umbrella\")",
+        "indent": 2
+      },
+      {
+        "code": "else:",
+        "indent": 0
+      },
+      {
+        "code": "print(\"Enjoy the dry weather!\")",
+        "indent": 1
+      }
+    ],
+    "markScheme": [
+      "Outer if checks raining == \"yes\"",
+      "Asks windy inside the raining branch",
+      "Nested if/else checks windy == \"yes\" at indent level 1 with outputs at level 2",
+      "Outer else at indent level 0 outputs dry weather message"
+    ],
+    "modelAnswer": "raining = input(\"Is it raining (yes/no)? \")\nif raining == \"yes\":\n    windy = input(\"Is it windy (yes/no)? \")\n    if windy == \"yes\":\n        print(\"Wear a waterproof coat\")\n    else:\n        print(\"Take an umbrella\")\nelse:\n    print(\"Enjoy the dry weather!\")"
+  },
+  {
+    "id": 25,
+    "title": "Question 25: Consolidation Challenge — Concert VIP Ticket Booking",
+    "marks": 6,
+    "type": "canvas",
+    "typeLabel": "Consolidation Canvas",
+    "skills": "Consolidation: Nested selection, range validation, arithmetic total",
+    "prompt": "<p><strong>Consolidation Challenge 5 (Builds on Q21–Q24):</strong> Write a ticket booking program:</p><ul><li>Ask the user to choose ticket type: <code>\"Standard\"</code> (£30) or <code>\"VIP\"</code> (£65).</li><li>If they choose <code>\"VIP\"</code>, ask if they want backstage access (<code>\"yes\"</code> or <code>\"no\"</code>). If <code>\"yes\"</code>, add <strong>£25</strong> per ticket.</li><li>Ask how many tickets they want, calculate the total price, and output it.</li></ul>",
+    "tip": "Set ticketPrice = 30 or 65 first (and add 25 inside a nested if backstage == \"yes\":), then multiply ticketPrice * quantity at the end.",
+    "pseudocode": "OUTPUT \"Ticket type (Standard/VIP)\"\nINPUT ticketType\nIF ticketType = \"VIP\" THEN\n    ticketPrice ← 65\n    OUTPUT \"Backstage pass? (yes/no)\"\n    INPUT backstage\n    IF backstage = \"yes\" THEN\n        ticketPrice ← ticketPrice + 25\n    ENDIF\nELSE\n    ticketPrice ← 30\nENDIF\nOUTPUT \"How many tickets?\"\nINPUT quantity\ntotal ← ticketPrice * quantity\nOUTPUT \"Total: £\", total",
+    "starterCode": "# Consolidation Challenge 5: Concert Ticket Booking\n# Use nested selection for VIP backstage passes, then calculate total cost:\n",
+    "markScheme": [
+      "Inputs ticketType (Standard/VIP)",
+      "Uses selection to distinguish VIP (£65) from Standard (£30)",
+      "Uses nested if inside VIP branch to ask about backstage access",
+      "Adds £25 when backstage == \"yes\"",
+      "Inputs quantity and calculates ticketPrice * quantity",
+      "Outputs final total"
+    ],
+    "modelAnswer": "ticketType = input(\"Ticket type (Standard or VIP): \")\nif ticketType == \"VIP\":\n    ticketPrice = 65\n    backstage = input(\"Add backstage pass for £25 (yes/no)? \")\n    if backstage == \"yes\":\n        ticketPrice = ticketPrice + 25\nelse:\n    ticketPrice = 30\nquantity = int(input(\"How many tickets? \"))\ntotal = ticketPrice * quantity\nprint(\"Total cost: £\", total)"
+  },
+  {
+    "id": 26,
+    "title": "Question 26: Range Validation with Nested Selection",
+    "marks": 5,
+    "type": "dnd",
+    "typeLabel": "Drag & Drop",
+    "skills": "Input range validation; Nested if/else",
+    "prompt": "<p>A percentage score must be between <strong>0 and 100</strong>. Complete the nested selection so that invalid numbers are rejected first, and valid numbers are checked for a pass (<strong>50 or more</strong>).</p>",
+    "tip": "Use the outer if to check 0 <= score <= 100 (or score >= 0 and score <= 100), and nest the >= 50 pass check inside it.",
+    "pseudocode": "OUTPUT \"Enter percentage (0-100)\"\nINPUT score\nIF score >= 0 AND score <= 100 THEN\n    IF score >= 50 THEN\n        OUTPUT \"Valid: Pass\"\n    ELSE\n        OUTPUT \"Valid: Fail\"\n    ENDIF\nELSE\n    OUTPUT \"Error: Out of range\"\nENDIF",
+    "template": [
+      "score = int(input(\"Enter percentage (0-100): \"))\n",
+      "if score >= 0 ",
+      {
+        "slot": "and"
+      },
+      " score <= 100:\n",
+      "    ",
+      {
+        "slot": "if"
+      },
+      " score ",
+      {
+        "slot": ">="
+      },
+      " 50:\n",
+      "        print(\"Valid: Pass\")\n",
+      "    else:\n",
+      "        print(\"Valid: Fail\")\n",
+      {
+        "slot": "else"
+      },
+      ":\n",
+      "    print(\"Error: Out of range\")"
+    ],
+    "distractors": [
+      "or",
+      "elif",
+      "<="
+    ],
+    "markScheme": [
+      "Outer if validates 0 <= score <= 100 using and",
+      "Inner if checks score >= 50",
+      "Inner else handles valid fail",
+      "Outer else outputs out-of-range error"
+    ],
+    "modelAnswer": "score = int(input(\"Enter percentage (0-100): \"))\nif score >= 0 and score <= 100:\n    if score >= 50:\n        print(\"Valid: Pass\")\n    else:\n        print(\"Valid: Fail\")\nelse:\n    print(\"Error: Out of range\")"
+  },
+  {
+    "id": 27,
+    "title": "Question 27: Student Discount Eligibility",
+    "marks": 5,
+    "type": "parsons",
+    "typeLabel": "Parsons Problem",
+    "skills": "Nested selection; Combining string and numeric checks",
+    "prompt": "<p>Arrange and indent the lines to determine a bus fare:</p><ul><li>Ask the user's <code>age</code>.</li><li>If under 16, output <code>Free travel</code>.</li><li>Otherwise, ask if they have a student card (<code>\"yes\"</code> or <code>\"no\"</code>). If <code>\"yes\"</code>, output <code>Half fare: £1.50</code>; otherwise output <code>Full fare: £3.00</code>.</li></ul>",
+    "tip": "Here the nested if sits inside the outer else: branch (for passengers aged 16 or over).",
+    "pseudocode": "OUTPUT \"Enter age\"\nINPUT age\nIF age < 16 THEN\n    OUTPUT \"Free travel\"\nELSE\n    OUTPUT \"Student card? (yes/no)\"\n    INPUT hasCard\n    IF hasCard = \"yes\" THEN\n        OUTPUT \"Half fare: £1.50\"\n    ELSE\n        OUTPUT \"Full fare: £3.00\"\n    ENDIF\nENDIF",
+    "parsonsLines": [
+      {
+        "code": "age = int(input(\"Enter your age: \"))",
+        "indent": 0
+      },
+      {
+        "code": "if age < 16:",
+        "indent": 0
+      },
+      {
+        "code": "print(\"Free travel\")",
+        "indent": 1
+      },
+      {
+        "code": "else:",
+        "indent": 0
+      },
+      {
+        "code": "hasCard = input(\"Student card (yes/no)? \")",
+        "indent": 1
+      },
+      {
+        "code": "if hasCard == \"yes\":",
+        "indent": 1
+      },
+      {
+        "code": "print(\"Half fare: £1.50\")",
+        "indent": 2
+      },
+      {
+        "code": "else:",
+        "indent": 1
+      },
+      {
+        "code": "print(\"Full fare: £3.00\")",
+        "indent": 2
+      }
+    ],
+    "markScheme": [
+      "Checks age < 16 first for free travel",
+      "Asks hasCard inside the outer else branch",
+      "Nests if/else for student card check at indent level 1 with outputs at level 2"
+    ],
+    "modelAnswer": "age = int(input(\"Enter your age: \"))\nif age < 16:\n    print(\"Free travel\")\nelse:\n    hasCard = input(\"Student card (yes/no)? \")\n    if hasCard == \"yes\":\n        print(\"Half fare: £1.50\")\n    else:\n        print(\"Full fare: £3.00\")"
+  },
+  {
+    "id": 28,
+    "title": "Question 28: Largest of Three Numbers",
+    "marks": 5,
+    "type": "dnd",
+    "typeLabel": "Drag & Drop",
+    "skills": "Compound comparisons with and; Finding maximum without lists",
+    "prompt": "<p>Complete the program to input three whole numbers (<code>a</code>, <code>b</code>, and <code>c</code>) and output whichever number is the largest.</p>",
+    "tip": "If a >= b and a >= c, then a is the largest. Otherwise check if b >= a and b >= c; if neither, c must be the largest!",
+    "pseudocode": "INPUT a, b, c\nIF a >= b AND a >= c THEN\n    OUTPUT a\nELSEIF b >= a AND b >= c THEN\n    OUTPUT b\nELSE\n    OUTPUT c\nENDIF",
+    "template": [
+      "a = int(input(\"First number: \"))\n",
+      "b = int(input(\"Second number: \"))\n",
+      "c = int(input(\"Third number: \"))\n",
+      "if a >= b ",
+      {
+        "slot": "and"
+      },
+      " a >= c:\n",
+      "    print(\"Largest:\", ",
+      {
+        "slot": "a"
+      },
+      ")\n",
+      {
+        "slot": "elif"
+      },
+      " b >= a and b >= c:\n",
+      "    print(\"Largest:\", b)\n",
+      {
+        "slot": "else"
+      },
+      ":\n",
+      "    print(\"Largest:\", c)"
+    ],
+    "distractors": [
+      "or",
+      "if",
+      "\"a\""
+    ],
+    "markScheme": [
+      "Inputs three integers a, b, c",
+      "Uses compound condition a >= b and a >= c",
+      "Uses elif for b and else for c",
+      "Outputs the largest variable"
+    ],
+    "modelAnswer": "a = int(input(\"First number: \"))\nb = int(input(\"Second number: \"))\nc = int(input(\"Third number: \"))\nif a >= b and a >= c:\n    print(\"Largest:\", a)\nelif b >= a and b >= c:\n    print(\"Largest:\", b)\nelse:\n    print(\"Largest:\", c)"
+  },
+  {
+    "id": 29,
+    "title": "Question 29: Triangle Type Classifier",
+    "marks": 6,
+    "type": "parsons",
+    "typeLabel": "Parsons Problem",
+    "skills": "Nested selection; Combining == and or operators",
+    "prompt": "<p>Arrange and indent the lines to classify a triangle from its three side lengths (<code>s1</code>, <code>s2</code>, <code>s3</code>):</p><ul><li>First check if all three sides are positive (<code>s1 > 0 and s2 > 0 and s3 > 0</code>).</li><li>Inside that valid branch: if all three sides are equal, output <code>Equilateral</code>; else if any two sides are equal, output <code>Isosceles</code>; else output <code>Scalene</code>.</li><li>If any side is 0 or negative, output <code>Invalid side lengths</code>.</li></ul>",
+    "tip": "The outer if checks that all sides are > 0. Inside it, if / elif / else sit at indent level 1, and their print() statements sit at indent level 2.",
+    "pseudocode": "INPUT s1, s2, s3\nIF s1 > 0 AND s2 > 0 AND s3 > 0 THEN\n    IF s1 = s2 AND s2 = s3 THEN\n        OUTPUT \"Equilateral\"\n    ELSEIF s1 = s2 OR s1 = s3 OR s2 = s3 THEN\n        OUTPUT \"Isosceles\"\n    ELSE\n        OUTPUT \"Scalene\"\n    ENDIF\nELSE\n    OUTPUT \"Invalid side lengths\"\nENDIF",
+    "parsonsLines": [
+      {
+        "code": "s1 = int(input(\"Side 1: \"))",
+        "indent": 0
+      },
+      {
+        "code": "s2 = int(input(\"Side 2: \"))",
+        "indent": 0
+      },
+      {
+        "code": "s3 = int(input(\"Side 3: \"))",
+        "indent": 0
+      },
+      {
+        "code": "if s1 > 0 and s2 > 0 and s3 > 0:",
+        "indent": 0
+      },
+      {
+        "code": "if s1 == s2 and s2 == s3:",
+        "indent": 1
+      },
+      {
+        "code": "print(\"Equilateral\")",
+        "indent": 2
+      },
+      {
+        "code": "elif s1 == s2 or s1 == s3 or s2 == s3:",
+        "indent": 1
+      },
+      {
+        "code": "print(\"Isosceles\")",
+        "indent": 2
+      },
+      {
+        "code": "else:",
+        "indent": 1
+      },
+      {
+        "code": "print(\"Scalene\")",
+        "indent": 2
+      },
+      {
+        "code": "else:",
+        "indent": 0
+      },
+      {
+        "code": "print(\"Invalid side lengths\")",
+        "indent": 1
+      }
+    ],
+    "markScheme": [
+      "Validates s1 > 0 and s2 > 0 and s3 > 0 in outer if",
+      "Checks Equilateral (s1 == s2 and s2 == s3) at indent level 1",
+      "Checks Isosceles using or at indent level 1",
+      "Outputs Scalene and Invalid side lengths in their respective else branches"
+    ],
+    "modelAnswer": "s1 = int(input(\"Side 1: \"))\ns2 = int(input(\"Side 2: \"))\ns3 = int(input(\"Side 3: \"))\nif s1 > 0 and s2 > 0 and s3 > 0:\n    if s1 == s2 and s2 == s3:\n        print(\"Equilateral\")\n    elif s1 == s2 or s1 == s3 or s2 == s3:\n        print(\"Isosceles\")\n    else:\n        print(\"Scalene\")\nelse:\n    print(\"Invalid side lengths\")"
+  },
+  {
+    "id": 30,
+    "title": "Question 30: Final Consolidation — Smart Energy Tariff Advisor",
+    "marks": 8,
+    "type": "canvas",
+    "typeLabel": "Consolidation Canvas",
+    "skills": "Final Consolidation: Variables, input/output, arithmetic, if/elif/else & nested selection",
+    "prompt": "<p><strong>Final Consolidation Challenge (Builds on all skills Q1–Q29):</strong> Write a complete program for a Smart Energy Tariff calculator (no loops or lists needed):</p><ul><li>Ask the user for their meter type: <code>\"Smart\"</code> or <code>\"Standard\"</code>.</li><li>Ask how many units of electricity (<code>units</code>) they used this month. If <code>units < 0</code>, output <code>Invalid meter reading</code>.</li><li>Otherwise, calculate the bill using nested selection:<ul><li>If meter type is <code>\"Smart\"</code>: the first 100 units cost <strong>£0.20</strong> per unit, and any units above 100 cost <strong>£0.30</strong> per unit. Also ask if they have solar panels (<code>\"yes\"</code>/<code>\"no\"</code>) — if <code>\"yes\"</code>, subtract a <strong>£10</strong> green credit from the bill.</li><li>If meter type is <code>\"Standard\"</code>: all units cost a flat rate of <strong>£0.28</strong> per unit.</li></ul></li><li>Output the final monthly bill.</li></ul>",
+    "tip": "Start with an outer if units < 0: validation check. Inside the else: branch, nest an if meterType == \"Smart\": check, and inside that nest the units <= 100 split and the solar == \"yes\" discount!",
+    "pseudocode": "OUTPUT \"Meter type (Smart/Standard)\"\nINPUT meterType\nOUTPUT \"Units used\"\nINPUT units\nIF units < 0 THEN\n    OUTPUT \"Invalid meter reading\"\nELSE\n    IF meterType = \"Smart\" THEN\n        IF units <= 100 THEN\n            bill ← units * 0.20\n        ELSE\n            bill ← (100 * 0.20) + ((units - 100) * 0.30)\n        ENDIF\n        OUTPUT \"Solar panels? (yes/no)\"\n        INPUT solar\n        IF solar = \"yes\" THEN\n            bill ← bill - 10\n        ENDIF\n    ELSE\n        bill ← units * 0.28\n    ENDIF\n    OUTPUT \"Monthly bill: £\", bill\nENDIF",
+    "starterCode": "# Final Consolidation Challenge: Smart Energy Tariff Advisor\n# Use input(), arithmetic, validation, and nested selection (no loops or lists):\n",
+    "markScheme": [
+      "Inputs meterType (string) and units (int or float)",
+      "Validates units < 0 and outputs an error message",
+      "Uses nested selection to separate \"Smart\" and \"Standard\" meters",
+      "Calculates tiered Smart rate accurately (<= 100 at 0.20, > 100 at 0.30)",
+      "Asks about solar panels inside the Smart branch and deducts £10 if \"yes\"",
+      "Calculates Standard flat rate accurately (units * 0.28)",
+      "Outputs the final monthly bill clearly",
+      "Fully working, well-indented solution using only variables, I/O, and selection"
+    ],
+    "modelAnswer": "meterType = input(\"Enter meter type (Smart or Standard): \")\nunits = float(input(\"Enter units used: \"))\nif units < 0:\n    print(\"Invalid meter reading\")\nelse:\n    if meterType == \"Smart\":\n        if units <= 100:\n            bill = units * 0.20\n        else:\n            bill = (100 * 0.20) + ((units - 100) * 0.30)\n        solar = input(\"Do you have solar panels (yes/no)? \")\n        if solar == \"yes\":\n            bill = bill - 10\n    else:\n        bill = units * 0.28\n    print(\"Monthly bill: £\", bill)"
+  }
+];
+let currentQuestionIndex = 0;
+let currentFilter = "all";
+const state = {};
+QUESTIONS.forEach(q => {
+  state[q.id] = {
+    completed: false,
+    earnedMarks: 0,
+    dndSlots: {},
+    selectedChip: null,
+    parsonsBank: shuffle([...q.parsonsLines || []].map((item, idx) => ({ ...item, uid: idx, userIndent: 0 }))),
+    parsonsSolution: [],
+    canvasCode: q.starterCode || "",
+    checkedChecks: {}
+  };
+});
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function updateStats() {
+  let completed = 0;
+  let marks = 0;
+  QUESTIONS.forEach(q => {
+    if (state[q.id].completed) completed++;
+    marks += state[q.id].earnedMarks;
+  });
+  document.getElementById("completedCount").textContent = `${completed} / ${QUESTIONS.length}`;
+  document.getElementById("totalMarks").textContent = `${marks} / 127`;
+
+  let grade = "—";
+  if (marks > 0) {
+    if (marks >= 102) grade = "Mastery";
+    else if (marks >= 76) grade = "Secure";
+    else if (marks >= 50) grade = "Developing";
+    else grade = "Foundation";
+  }
+  document.getElementById("estGrade").textContent = grade;
+}
+
+function renderSidebar() {
+  const list = document.getElementById("qNavList");
+  list.innerHTML = "";
+  QUESTIONS.forEach((q, idx) => {
+    if (currentFilter !== "all" && q.type !== currentFilter) return;
+    const btn = document.createElement("button");
+    btn.className = "q-nav-item" +
+      (idx === currentQuestionIndex ? " active" : "") +
+      (state[q.id].completed ? " completed" : "");
+    const typeClass = q.type === "dnd" ? "type-dnd" : q.type === "parsons" ? "type-parsons" : "type-canvas";
+    const shortType = q.type === "dnd" ? "D&D" : q.type === "parsons" ? "Parsons" : "Canvas";
+    btn.innerHTML = `
+      <span><strong>Q${q.id}</strong> &bull; ${q.marks}m</span>
+      <span class="q-nav-meta">
+        <span class="type-dot ${typeClass}">${shortType}</span>
+        ${state[q.id].completed ? "✅" : ""}
+      </span>
+    `;
+    btn.onclick = () => {
+      currentQuestionIndex = idx;
+      renderSidebar();
+      renderMain();
+    };
+    list.appendChild(btn);
+  });
+}
+
+function renderMain() {
+  const main = document.getElementById("mainStage");
+  if (!main) return;
+  try {
+  const q = QUESTIONS[currentQuestionIndex];
+  const st = state[q.id];
+
+  const typeClass = q.type === "dnd" ? "type-dnd" : q.type === "parsons" ? "type-parsons" : "type-canvas";
+
+  main.innerHTML = `
+    <div class="question-card">
+      <div class="q-header">
+        <div class="q-title-group">
+          <h2>${q.title} <span class="marks-badge">${q.marks} marks</span></h2>
+          <div class="skills-tag"><strong>Skills:</strong> ${q.skills}</div>
+        </div>
+        <span class="mode-badge ${typeClass}">${q.typeLabel}</span>
+      </div>
+
+      <div class="q-prompt">${q.prompt}</div>
+
+      <div class="hint-controls">
+        <button class="btn btn-hint-pseudo" id="togglePseudoBtn">
+          👁️ Show OCR Pseudocode Hint
+        </button>
+        <button class="btn btn-hint-tip" id="toggleTipBtn">
+          💡 Show Python Tip
+        </button>
+      </div>
+
+      <div class="hint-drawer" id="pseudoDrawer">
+        <div class="hint-drawer-header">
+          <span>OCR Exam Reference Language (Pseudocode)</span>
+          <span>Reference Hint</span>
+        </div>
+        <pre>${escapeHtml(q.pseudocode)}</pre>
+      </div>
+
+      <div class="hint-drawer tip-drawer" id="tipDrawer">
+        <div class="hint-drawer-header">
+          <span>Python Implementation Hint</span>
+        </div>
+        <p style="font-size: 0.9rem; color: #fef3c7;">${escapeHtml(q.tip)}</p>
+      </div>
+
+      <div id="interactiveArea"></div>
+
+      <div class="py-runner-box" id="pyRunnerBox">
+        <div class="py-runner-header">
+          <span class="py-runner-title">▶ Live Browser Python Execution (Pyodide)</span>
+          <div style="display:flex; align-items:center; gap:0.5rem;">
+            <span class="py-status" id="pyStatus">Ready on click</span>
+            <button class="btn btn-success" id="runPythonBtn" style="padding:0.38rem 0.8rem; font-size:0.8rem;">Run Code</button>
+            <button class="btn btn-secondary" id="clearTermBtn" style="padding:0.38rem 0.7rem; font-size:0.8rem;">Clear</button>
+          </div>
+        </div>
+        <div class="py-terminal" id="pyTerminal">Click "Run Code" to assemble your current solution (Drag &amp; Drop, Parsons, or Blank Canvas) and run real Python in your browser.</div>
+        <div class="py-input-row" id="pyInputRow">
+          <input type="text" class="py-input-field" id="pyInputField" placeholder="Type input() value and press Enter...">
+          <button class="btn btn-primary" id="pyInputSubmitBtn" style="padding:0.4rem 0.85rem; font-size:0.82rem;">Send</button>
+        </div>
+      </div>
+
+      <div class="feedback-banner" id="feedbackBanner"></div>
+
+      <div class="mark-scheme-box" id="markSchemeBox">
+        <h3 style="font-size: 1rem; margin-bottom: 0.35rem;">Mark Scheme &amp; Model Python Solution</h3>
+        <p style="font-size: 0.82rem; color: var(--muted);">Tick each criterion met to update your score automatically:</p>
+        <div class="mark-scheme-grid">
+          <div class="ms-checklist" id="msChecklist"></div>
+          <div>
+            <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--muted); font-weight: 700; margin-bottom: 0.35rem;">Model Python Answer</div>
+            <pre class="model-answer-pre">${escapeHtml(q.modelAnswer)}</pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="q-footer-nav">
+        <button class="btn btn-secondary" id="prevBtn" ${currentQuestionIndex === 0 ? "disabled" : ""}>← Previous</button>
+        <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+          <button class="btn btn-secondary" id="resetBtn">Reset Question</button>
+          <button class="btn btn-secondary" id="revealMsBtn">Mark Scheme / Solution</button>
+          <button class="btn btn-primary" id="checkBtn">${q.type === "canvas" ? "Self-Assess Code" : "Check Answer"}</button>
+        </div>
+        <button class="btn btn-secondary" id="nextBtn" ${currentQuestionIndex === QUESTIONS.length - 1 ? "disabled" : ""}>Next →</button>
+      </div>
+    </div>
+  `;
+
+  const pseudoBtn = document.getElementById("togglePseudoBtn");
+  const pseudoDrawer = document.getElementById("pseudoDrawer");
+  pseudoBtn.onclick = () => {
+    const isOpen = pseudoDrawer.classList.toggle("open");
+    pseudoBtn.innerHTML = isOpen ? "🙈 Hide OCR Pseudocode Hint" : "👁️ Show OCR Pseudocode Hint";
+  };
+
+  const tipBtn = document.getElementById("toggleTipBtn");
+  const tipDrawer = document.getElementById("tipDrawer");
+  tipBtn.onclick = () => {
+    const isOpen = tipDrawer.classList.toggle("open");
+    tipBtn.innerHTML = isOpen ? "🙈 Hide Python Tip" : "💡 Show Python Tip";
+  };
+
+  if (q.type === "dnd") renderDnD(q, st);
+  else if (q.type === "parsons") renderParsons(q, st);
+  else renderCanvas(q, st);
+
+  renderMarkScheme(q, st);
+  attachRunnerHandlers(q, st);
+
+  document.getElementById("prevBtn").onclick = () => {
+    if (currentQuestionIndex > 0) {
+      currentQuestionIndex--;
+      renderSidebar();
+      renderMain();
+    }
+  };
+  document.getElementById("nextBtn").onclick = () => {
+    if (currentQuestionIndex < QUESTIONS.length - 1) {
+      currentQuestionIndex++;
+      renderSidebar();
+      renderMain();
+    }
+  };
+  document.getElementById("revealMsBtn").onclick = () => {
+    document.getElementById("markSchemeBox").classList.toggle("open");
+  };
+  document.getElementById("resetBtn").onclick = () => {
+    state[q.id] = {
+      completed: false,
+      earnedMarks: 0,
+      dndSlots: {},
+      selectedChip: null,
+      parsonsBank: shuffle([...q.parsonsLines || []].map((item, idx) => ({ ...item, uid: idx, userIndent: 0 }))),
+      parsonsSolution: [],
+      canvasCode: q.starterCode || "",
+      checkedChecks: {}
+    };
+    updateStats();
+    renderSidebar();
+    renderMain();
+  };
+  } catch (err) {
+    console.error("renderMain error:", err);
+    main.innerHTML = `<div class="question-card"><div class="feedback-banner error" style="display:block;">Render error: ${escapeHtml(err && err.message ? err.message : String(err))}</div></div>`;
+  }
+}
+
+function renderDnD(q, st) {
+  const area = document.getElementById("interactiveArea");
+  const expectedSlots = q.template.filter(part => typeof part === "object").map(p => p.slot);
+  const allChips = [...expectedSlots, ...(q.distractors || [])];
+  if (!st.shuffledChips) {
+    st.shuffledChips = shuffle(allChips);
+  }
+
+  const placedValues = Object.values(st.dndSlots);
+  const availableChips = [...st.shuffledChips];
+  placedValues.forEach(val => {
+    const idx = availableChips.indexOf(val);
+    if (idx !== -1) availableChips.splice(idx, 1);
+  });
+
+  let bankHtml = `<div class="dnd-bank" id="dndBank"><span class="dnd-bank-label">Code Bank (Drag or Click):</span>`;
+  availableChips.forEach((chip) => {
+    const sel = st.selectedChip === chip ? " selected-chip" : "";
+    bankHtml += `<span class="code-chip${sel}" draggable="true" data-chip="${escapeAttr(chip)}">${escapeHtml(chip)}</span>`;
+  });
+  bankHtml += `</div>`;
+
+  let slotIndex = 0;
+  let codeHtml = `<div class="code-template">`;
+  q.template.forEach(part => {
+    if (typeof part === "string") {
+      codeHtml += escapeHtml(part);
+    } else {
+      const idx = slotIndex++;
+      const filledVal = st.dndSlots[idx];
+      const cls = filledVal ? "drop-slot filled" : "drop-slot";
+      codeHtml += `<span class="${cls}" data-slot-idx="${idx}" data-expected="${escapeAttr(part.slot)}">${filledVal ? escapeHtml(filledVal) : "drop here"}</span>`;
+    }
+  });
+  codeHtml += `</div>`;
+
+  area.innerHTML = bankHtml + codeHtml;
+
+  area.querySelectorAll(".code-chip").forEach(chipEl => {
+    chipEl.addEventListener("dragstart", e => {
+      e.dataTransfer.setData("text/plain", chipEl.dataset.chip);
+    });
+    chipEl.addEventListener("click", () => {
+      st.selectedChip = st.selectedChip === chipEl.dataset.chip ? null : chipEl.dataset.chip;
+      renderDnD(q, st);
+    });
+  });
+
+  area.querySelectorAll(".drop-slot").forEach(slotEl => {
+    const sIdx = Number(slotEl.dataset.slotIdx);
+    slotEl.addEventListener("dragover", e => {
+      e.preventDefault();
+      slotEl.classList.add("drag-over");
+    });
+    slotEl.addEventListener("dragleave", () => slotEl.classList.remove("drag-over"));
+    slotEl.addEventListener("drop", e => {
+      e.preventDefault();
+      slotEl.classList.remove("drag-over");
+      const val = e.dataTransfer.getData("text/plain");
+      if (val) {
+        st.dndSlots[sIdx] = val;
+        st.selectedChip = null;
+        renderDnD(q, st);
+      }
+    });
+    slotEl.addEventListener("click", () => {
+      if (st.selectedChip) {
+        st.dndSlots[sIdx] = st.selectedChip;
+        st.selectedChip = null;
+        renderDnD(q, st);
+      } else if (st.dndSlots[sIdx]) {
+        delete st.dndSlots[sIdx];
+        renderDnD(q, st);
+      }
+    });
+  });
+
+  document.getElementById("checkBtn").onclick = () => {
+    let correctCount = 0;
+    const slots = area.querySelectorAll(".drop-slot");
+    slots.forEach(slotEl => {
+      const sIdx = Number(slotEl.dataset.slotIdx);
+      const expected = slotEl.dataset.expected;
+      const actual = st.dndSlots[sIdx];
+      slotEl.classList.remove("correct", "incorrect");
+      if (actual === expected) {
+        slotEl.classList.add("correct");
+        correctCount++;
+      } else {
+        slotEl.classList.add("incorrect");
+      }
+    });
+
+    const banner = document.getElementById("feedbackBanner");
+    if (correctCount === slots.length) {
+      banner.className = "feedback-banner success";
+      banner.textContent = `Spot on! All ${slots.length} code snippets are in the right place (${q.marks}/${q.marks} marks).`;
+      st.completed = true;
+      st.earnedMarks = q.marks;
+      q.markScheme.forEach((_, i) => st.checkedChecks[i] = true);
+      document.getElementById("markSchemeBox").classList.add("open");
+      renderMarkScheme(q, st);
+      attachRunnerHandlers(q, st);
+      updateStats();
+      renderSidebar();
+    } else {
+      banner.className = "feedback-banner error";
+      banner.textContent = `${correctCount} of ${slots.length} slots correct. Click a red slot to return its snippet and try again, or check the OCR Pseudocode hint!`;
+    }
+  };
+}
+
+function renderParsons(q, st) {
+  const area = document.getElementById("interactiveArea");
+  area.innerHTML = `
+    <div class="parsons-grid">
+      <div class="parsons-col" id="parsonsBankCol">
+        <div class="parsons-col-header">
+          <span>Jumbled Code Blocks</span>
+          <span>Click + or Drag →</span>
+        </div>
+        <div id="parsonsBankList" style="display:flex; flex-direction:column; gap:0.45rem; flex:1;"></div>
+      </div>
+      <div class="parsons-col" id="parsonsSolCol">
+        <div class="parsons-col-header">
+          <span>Your Python Solution (Order &amp; Indent)</span>
+          <span>◀ / ▶ Indent</span>
+        </div>
+        <div id="parsonsSolList" style="display:flex; flex-direction:column; gap:0.45rem; flex:1;"></div>
+      </div>
+    </div>
+  `;
+
+  const bankList = document.getElementById("parsonsBankList");
+  const solList = document.getElementById("parsonsSolList");
+
+  st.parsonsBank.forEach(item => {
+    const el = document.createElement("div");
+    el.className = "parsons-block";
+    el.draggable = true;
+    el.innerHTML = `
+      <span class="parsons-code">${escapeHtml(item.code)}</span>
+      <button class="indent-btn" title="Add to solution">+</button>
+    `;
+    el.addEventListener("dragstart", e => {
+      e.dataTransfer.setData("text/plain", JSON.stringify({ from: "bank", uid: item.uid }));
+    });
+    el.querySelector("button").onclick = () => {
+      st.parsonsBank = st.parsonsBank.filter(x => x.uid !== item.uid);
+      st.parsonsSolution.push(item);
+      renderParsons(q, st);
+    };
+    bankList.appendChild(el);
+  });
+
+  st.parsonsSolution.forEach((item, idx) => {
+    const el = document.createElement("div");
+    el.className = "parsons-block";
+    el.style.marginLeft = `${item.userIndent * 24}px`;
+    el.draggable = true;
+    el.innerHTML = `
+      <span class="parsons-code">${escapeHtml(item.code)}</span>
+      <div class="indent-controls">
+        <button class="indent-btn" data-act="outdent" title="Outdent">◀</button>
+        <button class="indent-btn" data-act="indent" title="Indent">▶</button>
+        <button class="indent-btn" data-act="up" title="Move Up">↑</button>
+        <button class="indent-btn" data-act="down" title="Move Down">↓</button>
+        <button class="indent-btn" data-act="remove" title="Remove">✕</button>
+      </div>
+    `;
+    el.addEventListener("dragstart", e => {
+      e.dataTransfer.setData("text/plain", JSON.stringify({ from: "sol", idx }));
+    });
+    el.querySelectorAll("button").forEach(btn => {
+      btn.onclick = () => {
+        const act = btn.dataset.act;
+        if (act === "indent" && item.userIndent < 4) item.userIndent++;
+        else if (act === "outdent" && item.userIndent > 0) item.userIndent--;
+        else if (act === "up" && idx > 0) {
+          [st.parsonsSolution[idx - 1], st.parsonsSolution[idx]] = [st.parsonsSolution[idx], st.parsonsSolution[idx - 1]];
+        } else if (act === "down" && idx < st.parsonsSolution.length - 1) {
+          [st.parsonsSolution[idx + 1], st.parsonsSolution[idx]] = [st.parsonsSolution[idx], st.parsonsSolution[idx + 1]];
+        } else if (act === "remove") {
+          item.userIndent = 0;
+          st.parsonsSolution.splice(idx, 1);
+          st.parsonsBank.push(item);
+        }
+        renderParsons(q, st);
+      };
+    });
+    solList.appendChild(el);
+  });
+
+  solList.addEventListener("dragover", e => e.preventDefault());
+  solList.addEventListener("drop", e => {
+    e.preventDefault();
+    const raw = e.dataTransfer.getData("text/plain");
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (data.from === "bank") {
+      const found = st.parsonsBank.find(x => x.uid === data.uid);
+      if (found) {
+        st.parsonsBank = st.parsonsBank.filter(x => x.uid !== data.uid);
+        st.parsonsSolution.push(found);
+        renderParsons(q, st);
+      }
+    }
+  });
+
+  document.getElementById("checkBtn").onclick = () => {
+    const banner = document.getElementById("feedbackBanner");
+    if (st.parsonsSolution.length !== q.parsonsLines.length) {
+      banner.className = "feedback-banner error";
+      banner.textContent = `Move all ${q.parsonsLines.length} lines into the solution box first (currently ${st.parsonsSolution.length}/${q.parsonsLines.length}).`;
+      return;
+    }
+
+    let allMatch = true;
+    const blocks = solList.querySelectorAll(".parsons-block");
+    st.parsonsSolution.forEach((item, idx) => {
+      const target = q.parsonsLines[idx];
+      const ok = item.code === target.code && item.userIndent === target.indent;
+      blocks[idx].classList.remove("correct", "incorrect");
+      blocks[idx].classList.add(ok ? "correct" : "incorrect");
+      if (!ok) allMatch = false;
+    });
+
+    if (allMatch) {
+      banner.className = "feedback-banner success";
+      banner.textContent = `Excellent! Both line order and Python indentation are 100% accurate (${q.marks}/${q.marks} marks).`;
+      st.completed = true;
+      st.earnedMarks = q.marks;
+      q.markScheme.forEach((_, i) => st.checkedChecks[i] = true);
+      document.getElementById("markSchemeBox").classList.add("open");
+      renderMarkScheme(q, st);
+      attachRunnerHandlers(q, st);
+      updateStats();
+      renderSidebar();
+    } else {
+      banner.className = "feedback-banner error";
+      banner.textContent = "Some lines are in the wrong order or have incorrect indentation (highlighted in red). Use ◀ / ▶ to fix indentation.";
+    }
+  };
+}
+
+function renderCanvas(q, st) {
+  const area = document.getElementById("interactiveArea");
+  area.innerHTML = `
+    <div class="canvas-wrapper">
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; color:var(--muted);">
+        <span>Python 3 Editor (Press <strong>Tab</strong> for 4-space indentation)</span>
+        <span>Blank Canvas Mode</span>
+      </div>
+      <textarea class="code-editor" id="canvasEditor" spellcheck="false">${escapeHtml(st.canvasCode)}</textarea>
+    </div>
+  `;
+
+  const editor = document.getElementById("canvasEditor");
+  editor.addEventListener("input", () => {
+    st.canvasCode = editor.value;
+  });
+
+  editor.addEventListener("keydown", e => {
+    if (e.key === "Tab") {
+      e.preventDefault();
+      const start = editor.selectionStart;
+      const end = editor.selectionEnd;
+      editor.value = editor.value.substring(0, start) + "    " + editor.value.substring(end);
+      editor.selectionStart = editor.selectionEnd = start + 4;
+      st.canvasCode = editor.value;
+    }
+  });
+
+  document.getElementById("checkBtn").onclick = () => {
+    document.getElementById("markSchemeBox").classList.add("open");
+    const banner = document.getElementById("feedbackBanner");
+    banner.className = "feedback-banner success";
+    banner.textContent = "Compare your code against the OCR Mark Scheme and Model Answer below, and tick off each mark you achieved.";
+  };
+}
+
+function renderMarkScheme(q, st) {
+  const container = document.getElementById("msChecklist");
+  container.innerHTML = "";
+  q.markScheme.forEach((criterion, idx) => {
+    const label = document.createElement("label");
+    const checked = !!st.checkedChecks[idx];
+    label.innerHTML = `
+      <input type="checkbox" ${checked ? "checked" : ""} data-idx="${idx}">
+      <span><strong>[1 mark]</strong> ${escapeHtml(criterion)}</span>
+    `;
+    label.querySelector("input").onchange = e => {
+      st.checkedChecks[idx] = e.target.checked;
+      const count = Object.values(st.checkedChecks).filter(Boolean).length;
+      st.earnedMarks = Math.min(q.marks, count);
+      st.completed = st.earnedMarks === q.marks;
+      updateStats();
+      renderSidebar();
+    };
+    container.appendChild(label);
+  });
+}
+
+document.querySelectorAll(".filter-btn").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentFilter = btn.dataset.filter;
+    const firstMatch = QUESTIONS.findIndex(q => currentFilter === "all" || q.type === currentFilter);
+    if (firstMatch !== -1) currentQuestionIndex = firstMatch;
+    renderSidebar();
+    renderMain();
+  };
+});
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function escapeAttr(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+// Pyodide Live Execution Engine using registerJsModule
+let pyodideInstance = null;
+let pyodideLoading = false;
+
+function assembleCurrentPython(q, st) {
+  if (q.type === "dnd") {
+    let slotIdx = 0;
+    return q.template.map(part => {
+      if (typeof part === "string") return part;
+      const val = st.dndSlots[slotIdx++];
+      return val ? val : "___";
+    }).join("");
+  }
+  if (q.type === "parsons") {
+    return st.parsonsSolution.map(item => ("    ".repeat(item.userIndent)) + item.code).join("\n");
+  }
+  return st.canvasCode || "";
+}
+
+async function ensurePyodide() {
+  const statusEl = document.getElementById("pyStatus");
+  if (pyodideInstance) return pyodideInstance;
+  if (pyodideLoading) {
+    while (pyodideLoading) {
+      await new Promise(r => setTimeout(r, 100));
+    }
+    return pyodideInstance;
+  }
+  pyodideLoading = true;
+  statusEl.textContent = "Loading Python runtime...";
+  try {
+    pyodideInstance = await loadPyodide({
+      indexURL: "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/"
+    });
+    pyodideInstance.registerJsModule("_py_bridge", {
+      js_print: (msg) => appendTerminal(String(msg)),
+      js_input: (promptMsg) => requestBrowserInput(promptMsg === undefined || promptMsg === null ? "" : String(promptMsg))
+    });
+    statusEl.textContent = "Python 3 ready";
+    return pyodideInstance;
+  } catch (err) {
+    statusEl.textContent = "Runtime load error";
+    throw err;
+  } finally {
+    pyodideLoading = false;
+  }
+}
+
+function appendTerminal(text) {
+  const term = document.getElementById("pyTerminal");
+  if (!term) return;
+  term.textContent += text;
+  term.scrollTop = term.scrollHeight;
+}
+
+function requestBrowserInput(promptText) {
+  return new Promise(resolve => {
+    if (promptText) appendTerminal(promptText);
+    const row = document.getElementById("pyInputRow");
+    const field = document.getElementById("pyInputField");
+    row.classList.add("active");
+    field.value = "";
+    field.focus();
+
+    const submit = () => {
+      const val = field.value;
+      appendTerminal(val + "\n");
+      row.classList.remove("active");
+      resolve(val);
+    };
+
+    field.onkeydown = e => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        submit();
+      }
+    };
+    document.getElementById("pyInputSubmitBtn").onclick = submit;
+  });
+}
+
+function attachRunnerHandlers(q, st) {
+  const runBtn = document.getElementById("runPythonBtn");
+  const clearBtn = document.getElementById("clearTermBtn");
+  const term = document.getElementById("pyTerminal");
+
+  clearBtn.onclick = () => {
+    term.textContent = "";
+  };
+
+  runBtn.onclick = async () => {
+    const code = assembleCurrentPython(q, st);
+    term.textContent = "";
+    if (!code.trim()) {
+      term.textContent = "No code to run yet. Place blocks/chips or type Python code first.";
+      return;
+    }
+
+    try {
+      const py = await ensurePyodide();
+
+      const wrapperCode = `
+import sys, builtins
+from _py_bridge import js_print, js_input
+
+class _TermWriter:
+    def write(self, s):
+        if s:
+            js_print(s)
+    def flush(self):
+        pass
+
+sys.stdout = _TermWriter()
+sys.stderr = _TermWriter()
+
+async def _async_input(prompt=""):
+    return await js_input(prompt)
+
+builtins.input = _async_input
+`;
+      await py.runPythonAsync(wrapperCode);
+
+      const asyncUserCode = code
+        .split("\n")
+        .map(line => line.replace(/\binput\s*\(/g, "await input("))
+        .join("\n");
+
+      const indentedUserCode = asyncUserCode
+        .split("\n")
+        .map(line => "    " + line)
+        .join("\n");
+
+      await py.runPythonAsync(`
+async def __user_main__():
+${indentedUserCode}
+
+await __user_main__()
+`);
+    } catch (err) {
+      appendTerminal("\nError:\n" + (err.message || String(err)));
+    }
+  };
+}
+
+updateStats();
+renderSidebar();
+renderMain();
+</script>
+</body>
+</html>
