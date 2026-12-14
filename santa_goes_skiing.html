@@ -1,0 +1,1578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Santa Goes Skiing: North Pole Slalom</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #061021;
+            font-family: 'Inter', sans-serif;
+        }
+        h1, h2, h3, .font-festive {
+            font-family: 'Fredoka', sans-serif;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+        .kbd {
+            display: inline-block;
+            padding: 2px 6px;
+            font-size: 11px;
+            font-weight: 800;
+            line-height: 1.2;
+            color: #f8fafc;
+            background: rgba(30, 41, 59, 0.9);
+            border: 1px solid rgba(148, 163, 184, 0.45);
+            border-bottom-width: 2.5px;
+            border-radius: 6px;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body class="relative text-white">
+
+    <!-- Main Game Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Top Classroom Arcade HUD -->
+    <div class="absolute top-0 left-0 right-0 p-3 md:p-4 flex flex-wrap items-center justify-between gap-2 pointer-events-none z-10">
+
+        <!-- Left: Score, High Score & Cash -->
+        <div class="flex items-center gap-2 md:gap-3 pointer-events-auto">
+            <div class="bg-slate-950/85 border-2 border-rose-500/50 backdrop-blur-md px-3.5 py-2 rounded-2xl shadow-xl flex items-center gap-3">
+                <div>
+                    <div class="text-[10px] uppercase tracking-wider text-rose-300 font-bold">Score</div>
+                    <div id="hudScore" class="font-festive text-lg md:text-xl font-bold text-white leading-none">0000</div>
+                </div>
+                <div class="h-6 w-px bg-slate-700"></div>
+                <div>
+                    <div class="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Best</div>
+                    <div id="hudHighScore" class="font-festive text-lg md:text-xl font-bold text-amber-300 leading-none">0000</div>
+                </div>
+                <div class="h-6 w-px bg-slate-700"></div>
+                <div title="North Pole Coins for Ski Rental & Ambulance Fees">
+                    <div class="text-[10px] uppercase tracking-wider text-emerald-300 font-bold">Coins</div>
+                    <div id="hudMoney" class="font-festive text-lg md:text-xl font-bold text-emerald-400 leading-none">$40</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Center: Current Stage / Objective Banner -->
+        <div class="bg-slate-950/85 border border-sky-400/40 backdrop-blur-md px-4 py-2 rounded-2xl shadow-xl text-center">
+            <div class="text-[10px] uppercase tracking-widest text-sky-300 font-bold">
+                Level <span id="hudLevel">1</span> • <span id="hudPhaseLabel">Stage 1: Cross the Road!</span>
+            </div>
+            <div id="hudObjectiveText" class="font-festive text-sm md:text-base font-bold text-white">
+                Reach the North Pole Ski Shop ➔
+            </div>
+        </div>
+
+        <!-- Right: Skis Status, Audio & Help -->
+        <div class="flex items-center gap-2 pointer-events-auto">
+            <div class="bg-slate-950/85 border border-slate-700 backdrop-blur-md px-3 py-2 rounded-2xl shadow-xl flex items-center gap-2">
+                <span class="text-lg">🎿</span>
+                <div>
+                    <div class="text-[9px] uppercase font-bold text-slate-400">Equipment</div>
+                    <div id="hudSkisStatus" class="text-xs font-bold text-amber-300">No Skis Yet</div>
+                </div>
+            </div>
+
+            <button id="btnMusic" onclick="AudioFX.toggleMusic()" title="Toggle Retro Holiday Music" class="bg-slate-950/85 hover:bg-slate-800 border border-slate-700 p-2.5 rounded-2xl shadow-lg transition">
+                🎵
+            </button>
+            <button id="btnMute" onclick="AudioFX.toggleMute()" title="Mute All Sound" class="bg-slate-950/85 hover:bg-slate-800 border border-slate-700 p-2.5 rounded-2xl shadow-lg transition">
+                🔊
+            </button>
+            <button onclick="UI.openHelp()" title="How to Play" class="bg-slate-950/85 hover:bg-slate-800 border border-slate-700 px-3 py-2.5 rounded-2xl shadow-lg text-xs font-bold text-sky-300 transition">
+                ?
+            </button>
+        </div>
+    </div>
+
+    <!-- Bottom Controls Bar (Keyboard + Touch D-Pad for Interactive Whiteboards/Tablets) -->
+    <div class="absolute bottom-3 left-3 right-3 flex items-end justify-between pointer-events-none z-10">
+        <div class="hidden sm:flex bg-slate-950/75 backdrop-blur-sm border border-slate-700/80 px-3.5 py-1.5 rounded-xl text-xs text-slate-200 items-center gap-2">
+            <span class="font-bold text-rose-400">Controls:</span>
+            <span><span class="kbd">WASD</span> or <span class="kbd">ARROWS</span> to Move / Steer • <span class="kbd">SPACE</span> Turbo Tuck (on Slopes)</span>
+        </div>
+
+        <!-- Touch / On-Screen Pad for Mobile or Classroom Smartboard -->
+        <div class="sm:hidden pointer-events-auto mx-auto flex items-center gap-3 bg-slate-950/80 border border-slate-700 p-2 rounded-2xl">
+            <button id="touchLeft" class="w-12 h-12 rounded-xl bg-slate-800 active:bg-sky-600 flex items-center justify-center text-xl font-bold">◀</button>
+            <div class="flex flex-col gap-1.5">
+                <button id="touchUp" class="w-12 h-10 rounded-xl bg-slate-800 active:bg-sky-600 flex items-center justify-center text-lg font-bold">▲</button>
+                <button id="touchDown" class="w-12 h-10 rounded-xl bg-slate-800 active:bg-sky-600 flex items-center justify-center text-lg font-bold">▼</button>
+            </div>
+            <button id="touchRight" class="w-12 h-12 rounded-xl bg-slate-800 active:bg-sky-600 flex items-center justify-center text-xl font-bold">▶</button>
+        </div>
+    </div>
+
+    <!-- Welcome / Title Modal -->
+    <div id="startModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 z-50">
+        <div class="bg-gradient-to-b from-slate-900 to-slate-950 border-2 border-sky-400/50 rounded-3xl max-w-xl w-full p-6 md:p-8 text-center shadow-2xl">
+            <div class="text-5xl mb-2">🎅🎿🎄🚑</div>
+            <div class="inline-block bg-rose-600/30 border border-rose-400/50 text-rose-300 text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full mb-2">
+                Classic 1982 Arcade Tribute • Festive Edition
+            </div>
+            <h1 class="font-festive text-3xl md:text-4xl font-bold text-white mb-2">
+                Santa Goes <span class="text-sky-400">Skiing!</span>
+            </h1>
+            <p class="text-slate-300 text-xs md:text-sm mb-5 leading-relaxed">
+                Inspired by the iconic 8-bit classic <em>Horace Goes Skiing</em>! Help Santa rent his skis across a bustling North Pole highway, then carve down the alpine slalom course!
+            </p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left mb-6">
+                <div class="bg-rose-950/40 border border-rose-500/40 rounded-2xl p-3.5">
+                    <div class="font-festive font-bold text-rose-400 text-base mb-1">1. Cross the Highway 🚦</div>
+                    <p class="text-xs text-slate-200 leading-relaxed">
+                        Dodge sleighs, candy trucks &amp; snowplows to reach the <strong>Ski Shop</strong> at the top ($10 rental), then cross back safely to the Ski Lift! Watch out—getting bumped costs $10 ambulance fare!
+                    </p>
+                </div>
+                <div class="bg-sky-950/40 border border-sky-500/40 rounded-2xl p-3.5">
+                    <div class="font-festive font-bold text-sky-400 text-base mb-1">2. Slalom the Mountain ⛷️</div>
+                    <p class="text-xs text-slate-200 leading-relaxed">
+                        Ski <strong>between</strong> the numbered red &amp; green Christmas flags for bonus points, avoid pine trees &amp; frost snowmen, and cross the finish line with your skis intact!
+                    </p>
+                </div>
+            </div>
+
+            <button onclick="UI.startGame()" class="w-full py-3.5 px-6 bg-gradient-to-r from-rose-600 via-amber-500 to-emerald-600 hover:brightness-110 text-white font-festive text-xl font-bold rounded-2xl shadow-xl transition transform hover:scale-[1.01] active:scale-95">
+                Hit the Slopes! 🎿❄️
+            </button>
+        </div>
+    </div>
+
+    <!-- Stage Transition / Game Over Modal -->
+    <div id="statusModal" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 z-40">
+        <div class="bg-gradient-to-b from-slate-900 to-slate-950 border-2 border-amber-400/50 rounded-3xl max-w-md w-full p-6 md:p-7 text-center shadow-2xl">
+            <div id="statusEmoji" class="text-5xl mb-2">🏆🎿</div>
+            <h2 id="statusTitle" class="font-festive text-3xl font-bold text-white mb-1">Slalom Complete!</h2>
+            <p id="statusSubtitle" class="text-slate-300 text-sm mb-5">Santa conquered the North Pole mountain!</p>
+
+            <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-4 mb-6 space-y-2 text-sm">
+                <div class="flex justify-between text-slate-300">
+                    <span>Current Score:</span>
+                    <span id="statusScore" class="font-bold text-white">0</span>
+                </div>
+                <div class="flex justify-between text-slate-300">
+                    <span>Remaining Coins:</span>
+                    <span id="statusCoins" class="font-bold text-emerald-400">$40</span>
+                </div>
+                <div id="statusBonusRow" class="flex justify-between text-amber-300 font-bold pt-1 border-t border-slate-700">
+                    <span id="statusBonusLabel">Perfect Run Bonus:</span>
+                    <span id="statusBonusVal">+500</span>
+                </div>
+            </div>
+
+            <button id="btnStatusAction" onclick="Game.handleModalAction()" class="w-full py-3.5 px-6 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-festive text-lg font-bold rounded-2xl shadow-lg transition">
+                Next Mountain Level ➔
+            </button>
+        </div>
+    </div>
+
+<script>
+/**
+ * ============================================================================
+ * RETRO-FESTIVE WEB AUDIO ENGINE (ZX Spectrum Tribute + Holiday Chiptune)
+ * ============================================================================
+ */
+const AudioFX = {
+    ctx: null,
+    muted: false,
+    musicEnabled: false,
+    musicTimer: null,
+    stepIdx: 0,
+
+    init() {
+        if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
+    },
+
+    toggleMute() {
+        this.muted = !this.muted;
+        document.getElementById('btnMute').textContent = this.muted ? '🔇' : '🔊';
+        if (this.muted && this.musicTimer) {
+            clearInterval(this.musicTimer);
+            this.musicTimer = null;
+        } else if (!this.muted && this.musicEnabled) {
+            this.startMusic();
+        }
+    },
+
+    toggleMusic() {
+        this.init();
+        this.musicEnabled = !this.musicEnabled;
+        const btn = document.getElementById('btnMusic');
+        btn.classList.toggle('bg-emerald-600', this.musicEnabled);
+        btn.classList.toggle('bg-slate-950/85', !this.musicEnabled);
+
+        if (this.musicEnabled && !this.muted) {
+            this.startMusic();
+        } else if (this.musicTimer) {
+            clearInterval(this.musicTimer);
+            this.musicTimer = null;
+        }
+    },
+
+    startMusic() {
+        if (this.musicTimer) clearInterval(this.musicTimer);
+        // Upbeat 8-bit Jingle Bells / Winter Wonderland melody
+        const notes = [
+            329.63, 329.63, 329.63, 0,
+            329.63, 329.63, 329.63, 0,
+            329.63, 392.00, 261.63, 293.66,
+            329.63, 0, 0, 0,
+            349.23, 349.23, 349.23, 349.23,
+            349.23, 329.63, 329.63, 329.63,
+            329.63, 293.66, 293.66, 329.63,
+            293.66, 0, 392.00, 0
+        ];
+        this.stepIdx = 0;
+        this.musicTimer = setInterval(() => {
+            if (this.muted || !this.musicEnabled || !this.ctx) return;
+            const freq = notes[this.stepIdx % notes.length];
+            this.stepIdx++;
+            if (freq <= 0) return;
+
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(0.032, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.15);
+        }, 165);
+    },
+
+    playStep() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(220 + Math.random() * 60, now);
+        osc.frequency.exponentialRampToValueAtTime(110, now + 0.04);
+        gain.gain.setValueAtTime(0.04, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.05);
+    },
+
+    playGatePass() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [659.25, 987.77].forEach((f, i) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f, now + i * 0.05);
+            gain.gain.setValueAtTime(0.14, now + i * 0.05);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.05 + 0.2);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + i * 0.05);
+            osc.stop(now + i * 0.05 + 0.22);
+        });
+    },
+
+    playRentSkis() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(f, now + i * 0.06);
+            gain.gain.setValueAtTime(0.15, now + i * 0.06);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.25);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + i * 0.06);
+            osc.stop(now + i * 0.06 + 0.26);
+        });
+    },
+
+    playBump() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.exponentialRampToValueAtTime(52, now + 0.35);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.38);
+    },
+
+    playAmbulance() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [620, 480, 620, 480].forEach((f, i) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(f, now + i * 0.16);
+            gain.gain.setValueAtTime(0.07, now + i * 0.16);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.16 + 0.15);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + i * 0.16);
+            osc.stop(now + i * 0.16 + 0.16);
+        });
+    }
+};
+
+/**
+ * ============================================================================
+ * LOGICAL ARENA & GAME CONTROLLER (1280 x 720 Virtual Resolution)
+ * ============================================================================
+ */
+const ARENA_W = 1280;
+const ARENA_H = 720;
+
+const Game = {
+    canvas: null,
+    ctx: null,
+    scale: 1,
+    offsetX: 0,
+    offsetY: 0,
+
+    // Progression & Economy (Faithful to Horace Goes Skiing!)
+    level: 1,
+    score: 0,
+    highScore: 0,
+    money: 40,
+    hasSkis: false,
+    phase: 'road', // 'road' | 'skiing' | 'ambulance'
+    modalAction: 'nextLevel', // 'nextLevel' | 'restartGame'
+
+    // Player (Santa)
+    santa: {
+        x: 640,
+        y: 655,
+        vx: 0,
+        vy: 0,
+        facing: 0, // -1 left, 0 straight, 1 right
+        stepTimer: 0,
+        stunTimer: 0,
+        invulnTimer: 0
+    },
+
+    // Phase 1: Highway Crossing State
+    roadLanes: [],
+    vehicles: [],
+    ambulance: { active: false, x: -120, y: 0, targetX: 0 },
+    roadTimer: 0,
+
+    // Phase 2: Alpine Slalom State
+    skiDistance: 0,
+    skiFinishDistance: 5200,
+    gatesPassed: 0,
+    gatesMissed: 0,
+    totalGates: 15,
+    gates: [],
+    obstacles: [],
+    skiTrail: [],
+    giftPickups: [],
+
+    // Shared Scenery & Effects
+    snowflakes: [],
+    particles: [],
+    popups: [],
+    keys: {},
+    touchDir: { up: false, down: false, left: false, right: false },
+    lastTime: 0,
+
+    init() {
+        this.canvas = document.getElementById('gameCanvas');
+        this.ctx = this.canvas.getContext('2d');
+
+        try {
+            const savedHigh = localStorage.getItem('santaSkiHigh_v1');
+            if (savedHigh) this.highScore = parseInt(savedHigh, 10) || 0;
+        } catch (e) {}
+
+        for (let i = 0; i < 80; i++) {
+            this.snowflakes.push({
+                x: Math.random() * ARENA_W,
+                y: Math.random() * ARENA_H,
+                r: 1.5 + Math.random() * 2.8,
+                vy: 35 + Math.random() * 55,
+                phase: Math.random() * Math.PI * 2
+            });
+        }
+
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+        this.bindInputs();
+
+        this.setupRoadPhase();
+        this.updateHUD();
+
+        this.lastTime = performance.now();
+        requestAnimationFrame(t => this.loop(t));
+    },
+
+    resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this.canvas.width = window.innerWidth * dpr;
+        this.canvas.height = window.innerHeight * dpr;
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const scaleX = window.innerWidth / ARENA_W;
+        const scaleY = window.innerHeight / ARENA_H;
+        this.scale = Math.min(scaleX, scaleY);
+        this.offsetX = (window.innerWidth - ARENA_W * this.scale) * 0.5;
+        this.offsetY = (window.innerHeight - ARENA_H * this.scale) * 0.5;
+    },
+
+    bindInputs() {
+        window.addEventListener('keydown', (e) => {
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+                e.preventDefault();
+            }
+            this.keys[e.code] = true;
+        });
+        window.addEventListener('keyup', (e) => {
+            this.keys[e.code] = false;
+        });
+
+        // Mobile / Smartboard touch buttons
+        const bindTouch = (id, dirKey) => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const start = (e) => { e.preventDefault(); AudioFX.init(); this.touchDir[dirKey] = true; };
+            const end = (e) => { e.preventDefault(); this.touchDir[dirKey] = false; };
+            el.addEventListener('touchstart', start, { passive: false });
+            el.addEventListener('touchend', end, { passive: false });
+            el.addEventListener('mousedown', start);
+            el.addEventListener('mouseup', end);
+            el.addEventListener('mouseleave', end);
+        };
+        bindTouch('touchUp', 'up');
+        bindTouch('touchDown', 'down');
+        bindTouch('touchLeft', 'left');
+        bindTouch('touchRight', 'right');
+    },
+
+    addScore(pts, x, y, label = null, color = '#fde047') {
+        this.score += pts;
+        if (this.score > this.highScore) {
+            this.highScore = this.score;
+            try { localStorage.setItem('santaSkiHigh_v1', String(this.highScore)); } catch (e) {}
+        }
+        if (label && x !== undefined) {
+            this.addPopup(x, y, label, color);
+        }
+        this.updateHUD();
+    },
+
+    addPopup(x, y, text, color = '#fde047') {
+        this.popups.push({ x, y, text, color, life: 1.15, maxLife: 1.15 });
+    },
+
+    spawnParticles(x, y, count, color, speed = 160, life = 0.55, size = 4) {
+        for (let i = 0; i < count; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const s = (0.25 + Math.random() * 0.75) * speed;
+            this.particles.push({
+                x, y,
+                vx: Math.cos(a) * s,
+                vy: Math.sin(a) * s,
+                color,
+                size: size * (0.6 + Math.random() * 0.7),
+                life,
+                maxLife: life
+            });
+        }
+    },
+
+    /**
+     * ========================================================================
+     * PHASE 1: NORTH POLE HIGHWAY CROSSING (Get Skis & Return to Ski Lift)
+     * ========================================================================
+     */
+    setupRoadPhase() {
+        this.phase = 'road';
+        this.hasSkis = false;
+        this.roadTimer = 0;
+        this.ambulance.active = false;
+
+        this.santa.x = 640;
+        this.santa.y = 652;
+        this.santa.vx = 0;
+        this.santa.vy = 0;
+        this.santa.stunTimer = 0;
+        this.santa.invulnTimer = 0.8;
+
+        // 4 bustling highway lanes between bottom snowbank (y>565) and top Ski Shop sidewalk (y<235)
+        const speedScale = 1 + (this.level - 1) * 0.14;
+        this.roadLanes = [
+            { y: 275, dir: 1,  speed: 195 * speedScale, type: 'sleigh',   color: '#e11d48', count: 3 },
+            { y: 355, dir: -1, speed: 245 * speedScale, type: 'truck',    color: '#059669', count: 2 },
+            { y: 435, dir: 1,  speed: 280 * speedScale, type: 'snowplow', color: '#f59e0b', count: 2 },
+            { y: 515, dir: -1, speed: 215 * speedScale, type: 'sleigh',   color: '#0284c7', count: 3 }
+        ];
+
+        this.vehicles = [];
+        this.roadLanes.forEach(lane => {
+            const spacing = (ARENA_W + 260) / lane.count;
+            for (let i = 0; i < lane.count; i++) {
+                this.vehicles.push({
+                    lane,
+                    x: -130 + i * spacing + Math.random() * 70,
+                    y: lane.y,
+                    w: lane.type === 'truck' ? 124 : (lane.type === 'snowplow' ? 104 : 88),
+                    h: 44
+                });
+            }
+        });
+
+        this.updateHUD();
+    },
+
+    updateRoadPhase(dt) {
+        this.roadTimer += dt;
+
+        // Update vehicles
+        this.vehicles.forEach(v => {
+            v.x += v.lane.dir * v.lane.speed * dt;
+            if (v.lane.dir > 0 && v.x > ARENA_W + 140) v.x = -140;
+            if (v.lane.dir < 0 && v.x < -140) v.x = ARENA_W + 140;
+        });
+
+        // If Ambulance is rescuing Santa
+        if (this.phase === 'ambulance') {
+            this.ambulance.x += 540 * dt;
+            if (this.ambulance.x >= this.ambulance.targetX && this.santa.stunTimer > 0) {
+                // Pick up Santa!
+                this.santa.stunTimer = 0;
+                this.santa.x = -200;
+            }
+            if (this.ambulance.x > ARENA_W + 160) {
+                this.ambulance.active = false;
+                if (this.money <= 0) {
+                    this.triggerGameOver('Out of North Pole Coins!', 'Santa could not afford another candy-cane ambulance ride!');
+                } else {
+                    // Respawn Santa on the side he was trying to cross from
+                    this.phase = 'road';
+                    this.santa.x = 640;
+                    this.santa.y = this.hasSkis ? 195 : 652;
+                    this.santa.invulnTimer = 1.4;
+                }
+            }
+            return;
+        }
+
+        if (this.santa.invulnTimer > 0) this.santa.invulnTimer -= dt;
+
+        // Read directional inputs
+        const up = this.keys['ArrowUp'] || this.keys['KeyW'] || this.touchDir.up;
+        const down = this.keys['ArrowDown'] || this.keys['KeyS'] || this.touchDir.down;
+        const left = this.keys['ArrowLeft'] || this.keys['KeyA'] || this.touchDir.left;
+        const right = this.keys['ArrowRight'] || this.keys['KeyD'] || this.touchDir.right;
+
+        let dx = 0, dy = 0;
+        if (left) dx -= 1;
+        if (right) dx += 1;
+        if (up) dy -= 1;
+        if (down) dy += 1;
+
+        if (dx !== 0 || dy !== 0) {
+            const len = Math.hypot(dx, dy);
+            dx /= len;
+            dy /= len;
+            const walkSpeed = this.hasSkis ? 225 : 250;
+            this.santa.x += dx * walkSpeed * dt;
+            this.santa.y += dy * walkSpeed * dt;
+            this.santa.facing = dx;
+
+            this.santa.stepTimer += dt;
+            if (this.santa.stepTimer > 0.16) {
+                this.santa.stepTimer = 0;
+                AudioFX.playStep();
+            }
+        } else {
+            this.santa.facing = 0;
+        }
+
+        // Keep inside arena bounds
+        this.santa.x = Math.max(40, Math.min(ARENA_W - 40, this.santa.x));
+        this.santa.y = Math.max(145, Math.min(675, this.santa.y));
+
+        // 1. Check reaching North Pole Ski Shop (top center door: x in [520..760], y <= 205)
+        if (!this.hasSkis && this.santa.y <= 205 && Math.abs(this.santa.x - 640) < 130) {
+            if (this.money >= 10) {
+                this.money -= 10;
+                this.hasSkis = true;
+                AudioFX.playRentSkis();
+                this.addScore(250, this.santa.x, this.santa.y - 25, 'SKIS RENTED! (-$10) +250', '#38bdf8');
+                this.spawnParticles(this.santa.x, this.santa.y, 20, '#fde047', 180, 0.65, 4);
+                this.updateHUD();
+            } else {
+                this.triggerGameOver('Not Enough Coins to Rent Skis!', 'Santa needs at least $10 at the Ski Shop!');
+                return;
+            }
+        }
+
+        // 2. Check returning across highway to Ski Lift Gate (bottom center: x in [500..780], y >= 615)
+        if (this.hasSkis && this.santa.y >= 615 && Math.abs(this.santa.x - 640) < 150) {
+            AudioFX.playRentSkis();
+            this.addScore(400, this.santa.x, this.santa.y - 30, 'MADE IT TO THE LIFT! +400', '#34d399');
+            this.setupSkiPhase();
+            return;
+        }
+
+        // 3. Check traffic collision (friendly arcade knock-down + ambulance rescue!)
+        if (this.santa.invulnTimer <= 0) {
+            for (const v of this.vehicles) {
+                if (Math.abs(this.santa.x - v.x) < (v.w * 0.44 + 14) &&
+                    Math.abs(this.santa.y - v.y) < (v.h * 0.42 + 16)) {
+                    this.hitByTraffic();
+                    break;
+                }
+            }
+        }
+    },
+
+    hitByTraffic() {
+        AudioFX.playBump();
+        AudioFX.playAmbulance();
+        this.spawnParticles(this.santa.x, this.santa.y, 22, '#ffffff', 200, 0.7, 4.5);
+
+        this.money = Math.max(0, this.money - 10);
+        this.phase = 'ambulance';
+        this.santa.stunTimer = 99;
+        this.ambulance = {
+            active: true,
+            x: -140,
+            y: this.santa.y,
+            targetX: this.santa.x
+        };
+        this.addPopup(this.santa.x, this.santa.y - 30, 'AMBULANCE FEE -$10!', '#fb7185');
+        this.updateHUD();
+    },
+
+    /**
+     * ========================================================================
+     * PHASE 2: ALPINE SLALOM RUN (Downhill Skiing Tribute)
+     * ========================================================================
+     */
+    setupSkiPhase() {
+        this.phase = 'skiing';
+        this.hasSkis = true;
+        this.skiDistance = 0;
+        this.totalGates = 12 + this.level * 3;
+        this.skiFinishDistance = 700 + this.totalGates * 340 + 450;
+        this.gatesPassed = 0;
+        this.gatesMissed = 0;
+        this.gates = [];
+        this.obstacles = [];
+        this.skiTrail = [];
+        this.giftPickups = [];
+
+        this.santa.x = 640;
+        this.santa.y = 175;
+        this.santa.vx = 0;
+        this.santa.vy = 0;
+        this.santa.facing = 0;
+        this.santa.invulnTimer = 1.0;
+
+        // Generate numbered slalom gates (alternating left/right like Horace Goes Skiing)
+        let lastGateX = 640;
+        for (let i = 0; i < this.totalGates; i++) {
+            const distY = 620 + i * 340;
+            const shift = (i % 2 === 0 ? -1 : 1) * (160 + Math.random() * 190);
+            const gx = Math.max(240, Math.min(ARENA_W - 240, 640 + shift));
+            lastGateX = gx;
+
+            this.gates.push({
+                num: i + 1,
+                x: gx,
+                y: distY,
+                width: Math.max(125, 168 - this.level * 5),
+                status: 'pending' // 'pending' | 'passed' | 'missed'
+            });
+
+            // Place a festive gift coin pickup occasionally near the slalom line
+            if (i % 3 === 1) {
+                this.giftPickups.push({
+                    x: gx + (Math.random() - 0.5) * 60,
+                    y: distY + 150,
+                    collected: false
+                });
+            }
+        }
+
+        // Generate festive mountain obstacles (avoiding direct overlap with gate centers)
+        const obsCount = 34 + this.level * 8;
+        for (let i = 0; i < obsCount; i++) {
+            const oy = 460 + Math.random() * (this.skiFinishDistance - 680);
+            const ox = 90 + Math.random() * (ARENA_W - 180);
+
+            // Keep clear of slalom gate openings
+            const nearGate = this.gates.some(g => Math.abs(g.y - oy) < 95 && Math.abs(g.x - ox) < g.width * 0.85);
+            if (nearGate) continue;
+
+            const roll = Math.random();
+            const kind = roll < 0.58 ? 'tree' : (roll < 0.84 ? 'snowman' : 'rock');
+            this.obstacles.push({
+                kind,
+                x: ox,
+                y: oy,
+                radius: kind === 'tree' ? 24 : 20,
+                hit: false
+            });
+        }
+
+        this.updateHUD();
+    },
+
+    updateSkiPhase(dt) {
+        if (this.santa.invulnTimer > 0) this.santa.invulnTimer -= dt;
+
+        const left = this.keys['ArrowLeft'] || this.keys['KeyA'] || this.touchDir.left;
+        const right = this.keys['ArrowRight'] || this.keys['KeyD'] || this.touchDir.right;
+        const up = this.keys['ArrowUp'] || this.keys['KeyW'] || this.touchDir.up;
+        const down = this.keys['ArrowDown'] || this.keys['KeyS'] || this.keys['Space'] || this.touchDir.down;
+
+        // Carve steering
+        const steerAccel = 1150;
+        if (left) {
+            this.santa.vx -= steerAccel * dt;
+            this.santa.facing = -1;
+        } else if (right) {
+            this.santa.vx += steerAccel * dt;
+            this.santa.facing = 1;
+        } else {
+            this.santa.vx *= Math.pow(0.05, dt);
+            if (Math.abs(this.santa.vx) < 18) {
+                this.santa.vx = 0;
+                this.santa.facing = 0;
+            }
+        }
+
+        this.santa.vx = Math.max(-420, Math.min(420, this.santa.vx));
+        this.santa.x += this.santa.vx * dt;
+        this.santa.x = Math.max(55, Math.min(ARENA_W - 55, this.santa.x));
+
+        // Downhill speed: Up = Snowplow brake, Down/Space = Turbo Tuck!
+        const baseDownSpeed = (290 + (this.level - 1) * 32) * (this.hasSkis ? 1.0 : 0.72);
+        let downSpeed = baseDownSpeed;
+        if (up) downSpeed *= 0.62;
+        if (down) downSpeed *= 1.38;
+
+        // Carve slightly slows vertical descent (just like real skiing)
+        downSpeed *= (1 - Math.min(0.22, Math.abs(this.santa.vx) / 1600));
+        this.skiDistance += downSpeed * dt;
+
+        // Record twin ski tracks in the snow
+        const worldSantaY = this.skiDistance + this.santa.y;
+        this.skiTrail.push({
+            x: this.santa.x,
+            y: worldSantaY + 14,
+            hasSkis: this.hasSkis
+        });
+        if (this.skiTrail.length > 90) this.skiTrail.shift();
+
+        // Snow spray particles when carving hard
+        if (Math.abs(this.santa.vx) > 150 && Math.random() < 0.75) {
+            this.spawnParticles(this.santa.x - this.santa.facing * 12, this.santa.y + 16, 1, '#ffffff', 95, 0.32, 3);
+        }
+
+        // Check Slalom Gates
+        this.gates.forEach(g => {
+            if (g.status !== 'pending') return;
+            if (worldSantaY >= g.y) {
+                if (Math.abs(this.santa.x - g.x) <= g.width * 0.5) {
+                    g.status = 'passed';
+                    this.gatesPassed++;
+                    AudioFX.playGatePass();
+                    this.addScore(150, g.x, this.santa.y - 25, `GATE #${g.num}! +150`, '#34d399');
+                    this.spawnParticles(g.x, this.santa.y, 12, '#fde047', 150, 0.5, 3.5);
+                } else {
+                    g.status = 'missed';
+                    this.gatesMissed++;
+                    AudioFX.playBump();
+                    this.addPopup(this.santa.x, this.santa.y - 25, `MISSED GATE #${g.num}!`, '#fb7185');
+                }
+            }
+        });
+
+        // Check Bonus Gift Pickups ($5 coin gifts)
+        this.giftPickups.forEach(gift => {
+            if (gift.collected) return;
+            if (Math.hypot(this.santa.x - gift.x, worldSantaY - gift.y) < 34) {
+                gift.collected = true;
+                this.money += 5;
+                AudioFX.playRentSkis();
+                this.addScore(100, gift.x, this.santa.y - 25, 'GIFT COIN +$5!', '#fbbf24');
+                this.spawnParticles(gift.x, this.santa.y, 14, '#fbbf24', 160, 0.55, 4);
+                this.updateHUD();
+            }
+        });
+
+        // Check Mountain Obstacles (Trees, Snowmen, Ice Boulders)
+        if (this.santa.invulnTimer <= 0) {
+            for (const obs of this.obstacles) {
+                if (obs.hit) continue;
+                if (Math.hypot(this.santa.x - obs.x, worldSantaY - obs.y) < obs.radius + 14) {
+                    obs.hit = true;
+                    AudioFX.playBump();
+                    this.spawnParticles(this.santa.x, this.santa.y, 24, '#ffffff', 220, 0.7, 5);
+                    this.santa.invulnTimer = 1.4;
+                    this.santa.vx = (this.santa.x < obs.x ? -260 : 260);
+
+                    if (this.hasSkis) {
+                        // Just like Horace Goes Skiing: first crash breaks a ski, second crash ends run!
+                        this.hasSkis = false;
+                        this.addPopup(this.santa.x, this.santa.y - 30, 'CRASH! SKIS SNAPPED! 🎿💥', '#fb7185');
+                        this.updateHUD();
+                    } else {
+                        this.triggerGameOver('Wipeout on the Slopes!', 'Santa crashed without any spare skis!');
+                        return;
+                    }
+                }
+            }
+        }
+
+        // Check Finish Line Lodge!
+        if (worldSantaY >= this.skiFinishDistance) {
+            this.completeMountainRun();
+        }
+    },
+
+    completeMountainRun() {
+        this.phase = 'modal';
+        AudioFX.playRentSkis();
+
+        const perfectBonus = this.gatesMissed === 0 ? 500 : this.gatesPassed * 25;
+        const skiBonus = this.hasSkis ? 300 : 0;
+        const totalBonus = perfectBonus + skiBonus;
+        this.addScore(totalBonus);
+        this.money += 10; // Prize money for next mountain!
+        this.updateHUD();
+
+        const modal = document.getElementById('statusModal');
+        modal.classList.remove('hidden');
+
+        document.getElementById('statusEmoji').textContent = this.gatesMissed === 0 ? '👑🎿🎄' : '⛷️🌟';
+        document.getElementById('statusTitle').textContent = `Mountain ${this.level} Cleared!`;
+        document.getElementById('statusSubtitle').textContent = `Gates Passed: ${this.gatesPassed}/${this.totalGates} • Prize Earned: +$10`;
+        document.getElementById('statusScore').textContent = this.score.toLocaleString();
+        document.getElementById('statusCoins').textContent = `$${this.money}`;
+        document.getElementById('statusBonusLabel').textContent = this.gatesMissed === 0 ? 'Flawless Slalom + Intact Skis:' : 'Slalom & Ski Bonus:';
+        document.getElementById('statusBonusVal').textContent = `+${totalBonus}`;
+
+        const btn = document.getElementById('btnStatusAction');
+        btn.textContent = `Advance to Mountain ${this.level + 1} ➔`;
+        this.modalAction = 'nextLevel';
+    },
+
+    triggerGameOver(title, subtitle) {
+        this.phase = 'modal';
+        const modal = document.getElementById('statusModal');
+        modal.classList.remove('hidden');
+
+        document.getElementById('statusEmoji').textContent = '🚑❄️🎅';
+        document.getElementById('statusTitle').textContent = title;
+        document.getElementById('statusSubtitle').textContent = subtitle;
+        document.getElementById('statusScore').textContent = this.score.toLocaleString();
+        document.getElementById('statusCoins').textContent = `$${this.money}`;
+        document.getElementById('statusBonusLabel').textContent = 'High Score Record:';
+        document.getElementById('statusBonusVal').textContent = this.highScore.toLocaleString();
+
+        const btn = document.getElementById('btnStatusAction');
+        btn.textContent = 'Play Again from Level 1 🔄';
+        this.modalAction = 'restartGame';
+    },
+
+    handleModalAction() {
+        document.getElementById('statusModal').classList.add('hidden');
+        if (this.modalAction === 'nextLevel') {
+            this.level++;
+            this.setupRoadPhase();
+        } else {
+            this.level = 1;
+            this.score = 0;
+            this.money = 40;
+            this.setupRoadPhase();
+        }
+    },
+
+    updateHUD() {
+        document.getElementById('hudScore').textContent = String(this.score).padStart(4, '0');
+        document.getElementById('hudHighScore').textContent = String(this.highScore).padStart(4, '0');
+        document.getElementById('hudMoney').textContent = `$${this.money}`;
+        document.getElementById('hudLevel').textContent = this.level;
+
+        const phaseLabel = document.getElementById('hudPhaseLabel');
+        const objText = document.getElementById('hudObjectiveText');
+        const skiStatus = document.getElementById('hudSkisStatus');
+
+        if (this.phase === 'road' || this.phase === 'ambulance') {
+            phaseLabel.textContent = 'Stage 1: North Pole Highway';
+            objText.textContent = this.hasSkis
+                ? 'Cross BACK to the Ski Lift Gate! ⬇'
+                : 'Cross the road to the Ski Shop! ⬆';
+        } else if (this.phase === 'skiing') {
+            phaseLabel.textContent = 'Stage 2: Alpine Slalom';
+            objText.textContent = `Gates: ${this.gatesPassed}/${this.totalGates} • Finish: ${Math.max(0, Math.round((this.skiFinishDistance - (this.skiDistance + this.santa.y)) / 10))}m`;
+        }
+
+        if (this.hasSkis) {
+            skiStatus.textContent = 'Twin Skis Ready ✓';
+            skiStatus.className = 'text-xs font-bold text-emerald-400';
+        } else {
+            skiStatus.textContent = this.phase === 'skiing' ? 'Skis Broken! Careful!' : 'No Skis ($10)';
+            skiStatus.className = 'text-xs font-bold text-amber-300';
+        }
+    },
+
+    loop(now) {
+        const dt = Math.min(0.033, (now - this.lastTime) / 1000);
+        this.lastTime = now;
+
+        // Ambient snowflakes
+        this.snowflakes.forEach(s => {
+            s.y += s.vy * dt;
+            s.phase += dt * 1.6;
+            s.x += Math.sin(s.phase) * 22 * dt;
+            if (s.y > ARENA_H) {
+                s.y = -10;
+                s.x = Math.random() * ARENA_W;
+            }
+        });
+
+        // Particles & Popups
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+            const pt = this.particles[i];
+            pt.x += pt.vx * dt;
+            pt.y += pt.vy * dt;
+            pt.life -= dt;
+            if (pt.life <= 0) this.particles.splice(i, 1);
+        }
+        for (let i = this.popups.length - 1; i >= 0; i--) {
+            const pop = this.popups[i];
+            pop.y -= 42 * dt;
+            pop.life -= dt;
+            if (pop.life <= 0) this.popups.splice(i, 1);
+        }
+
+        if (this.phase === 'road' || this.phase === 'ambulance') {
+            this.updateRoadPhase(dt);
+        } else if (this.phase === 'skiing') {
+            this.updateSkiPhase(dt);
+            this.updateHUD();
+        }
+
+        this.render(now / 1000);
+        requestAnimationFrame(t => this.loop(t));
+    },
+
+    render(timeSec) {
+        const ctx = this.ctx;
+        ctx.save();
+
+        ctx.fillStyle = '#050c1a';
+        ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+
+        ctx.translate(this.offsetX, this.offsetY);
+        ctx.scale(this.scale, this.scale);
+
+        if (this.phase === 'road' || this.phase === 'ambulance') {
+            this.renderRoadScene(ctx, timeSec);
+        } else {
+            this.renderSkiScene(ctx, timeSec);
+        }
+
+        // Particles & Popups
+        this.particles.forEach(pt => {
+            ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+            ctx.fillStyle = pt.color;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+            ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+
+        this.popups.forEach(pop => {
+            ctx.save();
+            ctx.globalAlpha = Math.min(1, (pop.life / pop.maxLife) * 1.4);
+            ctx.font = '700 19px Fredoka, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#020617';
+            ctx.fillText(pop.text, pop.x + 2, pop.y + 2);
+            ctx.fillStyle = pop.color;
+            ctx.fillText(pop.text, pop.x, pop.y);
+            ctx.restore();
+        });
+
+        // Falling snow
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+        this.snowflakes.forEach(s => {
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            ctx.fill();
+        });
+
+        ctx.restore();
+    },
+
+    /**
+     * ========================================================================
+     * RENDER STAGE 1: NORTH POLE HIGHWAY & SKI SHOP
+     * ========================================================================
+     */
+    renderRoadScene(ctx, timeSec) {
+        // Snowy Sidewalks (Top & Bottom)
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(0, 0, ARENA_W, ARENA_H);
+
+        // Festive Top Backdrop & North Pole Ski Rental Chalet
+        const topSky = ctx.createLinearGradient(0, 0, 0, 145);
+        topSky.addColorStop(0, '#0f172a');
+        topSky.addColorStop(1, '#1e3a5f');
+        ctx.fillStyle = topSky;
+        ctx.fillRect(0, 0, ARENA_W, 145);
+
+        // Ski Shop Building (Center Top)
+        ctx.fillStyle = '#7c2d12';
+        ctx.fillRect(490, 56, 300, 95);
+        // Snowy Roof
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.moveTo(475, 62);
+        ctx.lineTo(640, 14);
+        ctx.lineTo(805, 62);
+        ctx.closePath();
+        ctx.fill();
+
+        // Glowing Ski Shop Sign
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.roundRect(530, 68, 220, 32, 8);
+        ctx.fill();
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.font = '700 16px Fredoka, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fde047';
+        ctx.fillText('🎿 NORTH POLE SKIS ($10)', 640, 89);
+
+        // Open Shop Doorway
+        ctx.fillStyle = this.hasSkis ? '#10b981' : '#f59e0b';
+        ctx.fillRect(612, 108, 56, 43);
+
+        // Decorative pine trees flanking the Ski Shop
+        [140, 260, 380, 900, 1020, 1140].forEach(tx => {
+            this.drawPineTree(ctx, tx, 148, 0.85);
+        });
+
+        // 4-Lane Asphalt Highway (y = 235 to 555)
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(0, 235, ARENA_W, 320);
+
+        // Candy-Cane Road Curbs
+        for (let x = 0; x < ARENA_W; x += 40) {
+            ctx.fillStyle = (x / 40) % 2 === 0 ? '#ef4444' : '#ffffff';
+            ctx.fillRect(x, 229, 40, 7);
+            ctx.fillRect(x, 554, 40, 7);
+        }
+
+        // Dashed Lane Dividers
+        ctx.strokeStyle = 'rgba(248, 250, 252, 0.45)';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([28, 24]);
+        [315, 395, 475].forEach(ly => {
+            ctx.beginPath();
+            ctx.moveTo(0, ly);
+            ctx.lineTo(ARENA_W, ly);
+            ctx.stroke();
+        });
+        ctx.setLineDash([]);
+
+        // Bottom Ski Lift Gate Zone
+        ctx.fillStyle = this.hasSkis ? 'rgba(16, 185, 129, 0.25)' : 'rgba(148, 163, 184, 0.2)';
+        ctx.beginPath();
+        ctx.roundRect(510, 588, 260, 88, 16);
+        ctx.fill();
+        ctx.strokeStyle = this.hasSkis ? '#10b981' : '#94a3b8';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.font = '700 17px Fredoka, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = this.hasSkis ? '#047857' : '#475569';
+        ctx.fillText(this.hasSkis ? '⬇ SKI LIFT ENTRANCE READY! ⬇' : '🎿 SKI LIFT (Rent Skis First)', 640, 616);
+
+        // Draw Highway Vehicles
+        this.vehicles.forEach(v => this.drawVehicle(ctx, v, timeSec));
+
+        // Draw Santa (if not inside ambulance)
+        if (this.santa.stunTimer <= 0) {
+            this.drawSanta(ctx, this.santa.x, this.santa.y, this.santa.facing, this.hasSkis, timeSec, this.santa.invulnTimer > 0);
+        }
+
+        // Draw Festive Candy-Cane Ambulance if active
+        if (this.ambulance.active) {
+            this.drawAmbulance(ctx, this.ambulance.x, this.ambulance.y, timeSec);
+        }
+    },
+
+    drawVehicle(ctx, v, timeSec) {
+        ctx.save();
+        ctx.translate(v.x, v.y);
+        if (v.lane.dir < 0) ctx.scale(-1, 1);
+
+        const hw = v.w / 2;
+        const hh = v.h / 2;
+
+        if (v.lane.type === 'truck') {
+            // Festive Gift Delivery Truck
+            ctx.fillStyle = v.lane.color;
+            ctx.beginPath();
+            ctx.roundRect(-hw, -hh, v.w * 0.72, v.h, 6);
+            ctx.fill();
+            // Gold Ribbon on Cargo
+            ctx.fillStyle = '#fde047';
+            ctx.fillRect(-hw + 28, -hh, 10, v.h);
+            // Cab
+            ctx.fillStyle = '#e11d48';
+            ctx.beginPath();
+            ctx.roundRect(hw * 0.42, -hh + 6, v.w * 0.28, v.h - 6, 6);
+            ctx.fill();
+        } else if (v.lane.type === 'snowplow') {
+            // Yellow/Amber North Pole Snowplow
+            ctx.fillStyle = '#d97706';
+            ctx.beginPath();
+            ctx.roundRect(-hw, -hh + 4, v.w * 0.78, v.h - 4, 6);
+            ctx.fill();
+            // Angled Plow Blade
+            ctx.fillStyle = '#94a3b8';
+            ctx.beginPath();
+            ctx.moveTo(hw * 0.55, -hh - 2);
+            ctx.lineTo(hw + 6, -hh + 6);
+            ctx.lineTo(hw + 2, hh + 4);
+            ctx.lineTo(hw * 0.55, hh + 4);
+            ctx.closePath();
+            ctx.fill();
+        } else {
+            // Turbo Elf Sleigh Car
+            ctx.fillStyle = v.lane.color;
+            ctx.beginPath();
+            ctx.roundRect(-hw, -hh + 4, v.w, v.h - 6, 12);
+            ctx.fill();
+            ctx.strokeStyle = '#fde047';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+        }
+
+        // Glowing Headlight Cone
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.25)';
+        ctx.beginPath();
+        ctx.moveTo(hw, -6);
+        ctx.lineTo(hw + 55, -22);
+        ctx.lineTo(hw + 55, 16);
+        ctx.lineTo(hw, 6);
+        ctx.closePath();
+        ctx.fill();
+
+        // Wheels
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(-hw * 0.55, hh, 8, 0, Math.PI * 2);
+        ctx.arc(hw * 0.55, hh, 8, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+    },
+
+    drawAmbulance(ctx, x, y, timeSec) {
+        ctx.save();
+        ctx.translate(x, y);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.roundRect(-56, -24, 112, 46, 10);
+        ctx.fill();
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Red Cross / Candy Cross
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(-16, -12, 10, 26);
+        ctx.fillRect(-24, -4, 26, 10);
+
+        // Flashing Siren Light
+        const flash = Math.floor(timeSec * 12) % 2 === 0;
+        ctx.fillStyle = flash ? '#ef4444' : '#38bdf8';
+        ctx.shadowColor = ctx.fillStyle;
+        ctx.shadowBlur = 16;
+        ctx.beginPath();
+        ctx.arc(10, -28, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        ctx.restore();
+    },
+
+    /**
+     * ========================================================================
+     * RENDER STAGE 2: ALPINE SLALOM MOUNTAIN RUN
+     * ========================================================================
+     */
+    renderSkiScene(ctx, timeSec) {
+        // Crisp Alpine Snow Slope Background
+        const snowGrad = ctx.createLinearGradient(0, 0, 0, ARENA_H);
+        snowGrad.addColorStop(0, '#f1f5f9');
+        snowGrad.addColorStop(1, '#dbeafe');
+        ctx.fillStyle = snowGrad;
+        ctx.fillRect(0, 0, ARENA_W, ARENA_H);
+
+        // Subtle scrolling snow contour lines for speed sensation
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+        ctx.lineWidth = 2;
+        const offsetScroll = this.skiDistance % 140;
+        for (let y = -offsetScroll; y < ARENA_H + 140; y += 140) {
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.quadraticCurveTo(640, y + 25, ARENA_W, y);
+            ctx.stroke();
+        }
+
+        // Draw Twin Ski Tracks in the Snow
+        if (this.skiTrail.length > 1) {
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+            ctx.lineWidth = 3;
+            [-7, 7].forEach(offset => {
+                ctx.beginPath();
+                this.skiTrail.forEach((pt, idx) => {
+                    const screenY = pt.y - this.skiDistance;
+                    if (idx === 0) ctx.moveTo(pt.x + offset, screenY);
+                    else ctx.lineTo(pt.x + offset, screenY);
+                });
+                ctx.stroke();
+            });
+        }
+
+        // Draw Finish Line Banner & Cozy Ski Lodge at Bottom of Mountain
+        const finishScreenY = this.skiFinishDistance - this.skiDistance;
+        if (finishScreenY > -150 && finishScreenY < ARENA_H + 200) {
+            // Checkered Finish Line
+            for (let x = 80; x < ARENA_W - 80; x += 32) {
+                ctx.fillStyle = ((x / 32) % 2 === 0) ? '#e11d48' : '#10b981';
+                ctx.fillRect(x, finishScreenY, 32, 14);
+                ctx.fillStyle = ((x / 32) % 2 === 0) ? '#ffffff' : '#0f172a';
+                ctx.fillRect(x, finishScreenY + 14, 32, 14);
+            }
+
+            // Finish Archway Poles
+            ctx.fillStyle = '#fbbf24';
+            ctx.fillRect(75, finishScreenY - 70, 12, 98);
+            ctx.fillRect(ARENA_W - 87, finishScreenY - 70, 12, 98);
+
+            ctx.font = '700 24px Fredoka, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#0f172a';
+            ctx.fillText('🏁 NORTH POLE FINISH LINE 🏁', 640, finishScreenY - 22);
+        }
+
+        // Draw Bonus Gift Coins
+        this.giftPickups.forEach(gift => {
+            if (gift.collected) return;
+            const sy = gift.y - this.skiDistance;
+            if (sy < -50 || sy > ARENA_H + 50) return;
+
+            ctx.save();
+            ctx.translate(gift.x, sy);
+            ctx.fillStyle = '#f59e0b';
+            ctx.beginPath();
+            ctx.roundRect(-14, -14, 28, 28, 6);
+            ctx.fill();
+            ctx.fillStyle = '#fef08a';
+            ctx.fillRect(-3, -14, 6, 28);
+            ctx.fillRect(-14, -3, 28, 6);
+            ctx.restore();
+        });
+
+        // Draw Slalom Gates (Red Left Pole, Green Right Pole + Number Banner)
+        this.gates.forEach(g => {
+            const sy = g.y - this.skiDistance;
+            if (sy < -80 || sy > ARENA_H + 80) return;
+
+            const leftX = g.x - g.width * 0.5;
+            const rightX = g.x + g.width * 0.5;
+
+            // Subtle guide ribbon between poles
+            ctx.strokeStyle = g.status === 'passed'
+                ? 'rgba(16, 185, 129, 0.55)'
+                : (g.status === 'missed' ? 'rgba(244, 63, 94, 0.45)' : 'rgba(56, 189, 248, 0.35)');
+            ctx.lineWidth = 3;
+            ctx.setLineDash([8, 8]);
+            ctx.beginPath();
+            ctx.moveTo(leftX, sy);
+            ctx.lineTo(rightX, sy);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Left Red Candy-Cane Pole & Flag
+            ctx.fillStyle = '#e11d48';
+            ctx.fillRect(leftX - 4, sy - 34, 8, 38);
+            ctx.beginPath();
+            ctx.moveTo(leftX + 4, sy - 34);
+            ctx.lineTo(leftX + 24, sy - 26);
+            ctx.lineTo(leftX + 4, sy - 18);
+            ctx.closePath();
+            ctx.fill();
+
+            // Right Emerald Pole & Flag
+            ctx.fillStyle = '#059669';
+            ctx.fillRect(rightX - 4, sy - 34, 8, 38);
+            ctx.beginPath();
+            ctx.moveTo(rightX - 4, sy - 34);
+            ctx.lineTo(rightX - 24, sy - 26);
+            ctx.lineTo(rightX - 4, sy - 18);
+            ctx.closePath();
+            ctx.fill();
+
+            // Gate Number Badge
+            ctx.font = '700 13px Fredoka, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = g.status === 'passed' ? '#059669' : '#1e293b';
+            ctx.fillText(`#${g.num}`, g.x, sy - 10);
+        });
+
+        // Draw Obstacles (Pine Trees, Snowmen, Ice Rocks)
+        this.obstacles.forEach(obs => {
+            const sy = obs.y - this.skiDistance;
+            if (sy < -80 || sy > ARENA_H + 80) return;
+
+            if (obs.kind === 'tree') {
+                this.drawPineTree(ctx, obs.x, sy + 18, 1.0);
+            } else if (obs.kind === 'snowman') {
+                this.drawSnowmanObstacle(ctx, obs.x, sy, obs.hit);
+            } else {
+                // Ice Boulder
+                ctx.fillStyle = '#7dd3fc';
+                ctx.beginPath();
+                ctx.ellipse(obs.x, sy, 22, 15, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#0284c7';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+        });
+
+        // Draw Skiing Santa!
+        this.drawSanta(ctx, this.santa.x, this.santa.y, this.santa.facing, this.hasSkis, timeSec, this.santa.invulnTimer > 0);
+    },
+
+    /**
+     * ========================================================================
+     * FESTIVE CHARACTER & PROP ART HELPERS
+     * ========================================================================
+     */
+    drawSanta(ctx, x, y, facing, hasSkis, timeSec, blinking) {
+        ctx.save();
+        ctx.translate(x, y);
+
+        if (blinking && Math.floor(timeSec * 16) % 2 === 0) {
+            ctx.globalAlpha = 0.5;
+        }
+
+        // Tilt slightly when carving left/right
+        ctx.rotate(facing * 0.22);
+
+        // Twin Skis under boots
+        if (hasSkis) {
+            ctx.fillStyle = '#f59e0b';
+            ctx.strokeStyle = '#b45309';
+            ctx.lineWidth = 1.5;
+            [-8, 8].forEach(sx => {
+                ctx.beginPath();
+                ctx.roundRect(sx - 3, -14, 6, 36, 3);
+                ctx.fill();
+                ctx.stroke();
+            });
+        }
+
+        // Shadow
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+        ctx.beginPath();
+        ctx.ellipse(0, 14, 15, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Santa Coat Body
+        ctx.fillStyle = '#e11d48';
+        ctx.beginPath();
+        ctx.arc(0, 2, 14, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Black Belt & Gold Buckle
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-13, 2, 26, 5);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(-4, 1, 8, 7);
+
+        // Santa Head & Beard
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.arc(0, -11, 9, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(0, -7, 8, 0, Math.PI);
+        ctx.fill();
+
+        // Red Santa Hat & White Pom-Pom
+        ctx.fillStyle = '#e11d48';
+        ctx.beginPath();
+        ctx.moveTo(-9, -14);
+        ctx.lineTo(9, -14);
+        ctx.lineTo(3, -27);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(3, -27, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+    },
+
+    drawPineTree(ctx, x, baseY, scale = 1.0) {
+        ctx.save();
+        ctx.translate(x, baseY);
+        ctx.scale(scale, scale);
+
+        // Trunk
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(-6, -12, 12, 12);
+
+        // 3 Snow-Dusted Pine Tiers
+        for (let i = 0; i < 3; i++) {
+            const bottom = -10 - i * 16;
+            const top = bottom - 26;
+            const w = 26 - i * 5;
+            ctx.fillStyle = i % 2 === 0 ? '#15803d' : '#166534';
+            ctx.beginPath();
+            ctx.moveTo(-w, bottom);
+            ctx.lineTo(0, top);
+            ctx.lineTo(w, bottom);
+            ctx.closePath();
+            ctx.fill();
+
+            // Snow cap tip
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(-w + 4, bottom - 2);
+            ctx.lineTo(w - 4, bottom - 2);
+            ctx.stroke();
+        }
+
+        ctx.restore();
+    },
+
+    drawSnowmanObstacle(ctx, x, y, hit) {
+        ctx.save();
+        ctx.translate(x, y);
+        if (hit) ctx.globalAlpha = 0.4;
+
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(0, 6, 15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(0, -11, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Red Scarf & Carrot Nose
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(-9, -3, 18, 4);
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.moveTo(0, -11);
+        ctx.lineTo(9, -9);
+        ctx.lineTo(0, -7);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.restore();
+    }
+};
+
+/**
+ * ============================================================================
+ * UI HELPERS
+ * ============================================================================
+ */
+const UI = {
+    startGame() {
+        AudioFX.init();
+        document.getElementById('startModal').classList.add('hidden');
+    },
+
+    openHelp() {
+        document.getElementById('startModal').classList.remove('hidden');
+    }
+};
+
+window.onload = () => {
+    Game.init();
+};
+</script>
+</body>
+</html>
