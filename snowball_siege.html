@@ -1,0 +1,2618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Snowball Siege: North Pole Physics</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #091326;
+            font-family: 'Inter', sans-serif;
+        }
+        h1, h2, h3, .font-festive {
+            font-family: 'Fredoka', sans-serif;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+        /* Custom scrollbar for shop/levels */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.6);
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(248, 113, 113, 0.7);
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(248, 113, 113, 1);
+        }
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 12px rgba(250, 204, 21, 0.5); }
+            50% { box-shadow: 0 0 24px rgba(250, 204, 21, 0.9); }
+        }
+        .glow-gold {
+            animation: pulseGlow 2s infinite;
+        }
+    </style>
+</head>
+<body class="relative text-white">
+
+    <!-- Main Game Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Top HUD Bar -->
+    <div id="topHud" class="absolute top-0 left-0 right-0 p-3 md:p-4 flex flex-wrap items-center justify-between gap-2 pointer-events-none z-10">
+        <!-- Left: Level & Objectives -->
+        <div class="flex items-center gap-2 md:gap-3 pointer-events-auto">
+            <button onclick="UI.openLevels()" class="bg-slate-900/80 hover:bg-slate-800 border border-slate-700/80 backdrop-blur-md px-3 py-2 rounded-2xl flex items-center gap-2 shadow-lg transition transform active:scale-95">
+                <span class="text-xl">🎄</span>
+                <div class="text-left">
+                    <div class="text-[10px] uppercase tracking-wider text-sky-300 font-bold">Level <span id="hudLevelNum">1</span>/8</div>
+                    <div id="hudLevelName" class="font-festive text-sm md:text-base font-bold leading-tight text-white">Gingerbread Outpost</div>
+                </div>
+                <svg class="w-4 h-4 text-slate-400 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+
+            <!-- Targets Remaining Pill -->
+            <div class="bg-slate-900/80 border border-slate-700/80 backdrop-blur-md px-3.5 py-2 rounded-2xl flex items-center gap-3 shadow-lg">
+                <div class="flex items-center gap-1.5" title="Baubles & Presents Remaining">
+                    <span class="text-lg">🔮</span>
+                    <span id="hudTargetsLeft" class="font-festive text-lg font-bold text-rose-400">0</span>
+                    <span class="text-xs text-slate-400 hidden sm:inline">targets</span>
+                </div>
+                <div class="h-5 w-px bg-slate-700"></div>
+                <div class="flex items-center gap-1.5" title="Current Score">
+                    <span class="text-xs uppercase text-slate-400 font-bold">Score</span>
+                    <span id="hudScore" class="font-festive text-lg font-bold text-amber-300">0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Center: Control Mode Toggle -->
+        <div class="pointer-events-auto hidden lg:flex items-center bg-slate-900/85 border border-slate-700/80 backdrop-blur-md p-1 rounded-2xl shadow-lg">
+            <button id="btnModeDrag" onclick="Game.setControlMode('drag')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-rose-600 text-white shadow">
+                <span>🎯</span> Slingshot Drag
+            </button>
+            <button id="btnModeMeter" onclick="Game.setControlMode('meter')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 text-slate-300 hover:text-white">
+                <span>⚡</span> Spacebar Power-Meter
+            </button>
+        </div>
+
+        <!-- Right: Currency, Shop, Restart, Audio -->
+        <div class="flex items-center gap-2 pointer-events-auto">
+            <!-- Candy Canes Currency -->
+            <button onclick="UI.openShop()" class="bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 border border-rose-400/50 px-3.5 py-2 rounded-2xl flex items-center gap-2 shadow-lg transition transform hover:scale-105 active:scale-95">
+                <span class="text-lg">🍬</span>
+                <span id="hudCandyCanes" class="font-festive text-base md:text-lg font-bold text-white">0</span>
+                <span class="bg-white/20 text-[11px] font-bold px-2 py-0.5 rounded-lg uppercase tracking-wide">Upgrades</span>
+            </button>
+
+            <!-- Mobile/Tablet Control Mode Toggle -->
+            <button onclick="Game.toggleControlMode()" title="Switch Aiming Mode (Drag vs Power Bar)" class="lg:hidden bg-slate-900/80 hover:bg-slate-800 border border-slate-700 p-2.5 rounded-2xl shadow-lg transition active:scale-95">
+                <span id="mobileModeIcon" class="text-lg">🎯</span>
+            </button>
+
+            <!-- Restart Level -->
+            <button onclick="Game.restartLevel()" title="Restart Level (R)" class="bg-slate-900/80 hover:bg-slate-800 border border-slate-700 p-2.5 rounded-2xl shadow-lg transition transform active:scale-95">
+                <svg class="w-5 h-5 text-sky-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            </button>
+
+            <!-- Mute / Unmute -->
+            <button id="btnMute" onclick="AudioFX.toggleMute()" title="Toggle Sound Effects" class="bg-slate-900/80 hover:bg-slate-800 border border-slate-700 p-2.5 rounded-2xl shadow-lg transition transform active:scale-95">
+                <svg id="iconSoundOn" class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
+                <svg id="iconSoundOff" class="w-5 h-5 text-rose-400 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/></svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- Bottom Snowball Selector & Action Prompt -->
+    <div id="bottomHud" class="absolute bottom-3 left-0 right-0 px-4 flex flex-col items-center pointer-events-none z-10 gap-2">
+        <!-- Dynamic Helper Banner -->
+        <div id="helperPill" class="bg-slate-900/80 border border-slate-700/80 backdrop-blur-md px-4 py-1.5 rounded-full text-xs md:text-sm font-medium text-sky-100 shadow-lg transition-opacity duration-300">
+            Drag the sleigh catapult back & release to fire!
+        </div>
+
+        <!-- Ammo & Snowball Type Dock -->
+        <div class="pointer-events-auto bg-slate-900/85 border border-slate-700/90 backdrop-blur-md p-2 rounded-2xl shadow-2xl flex items-center gap-2 md:gap-3">
+            <!-- Remaining Shots Counter -->
+            <div class="px-2.5 py-1 bg-slate-800/90 rounded-xl border border-slate-700 text-center min-w-[64px]">
+                <div class="text-[10px] uppercase font-bold text-slate-400">Ammo</div>
+                <div id="hudAmmoCount" class="font-festive text-lg font-bold text-sky-300">4</div>
+            </div>
+
+            <div class="h-8 w-px bg-slate-700"></div>
+
+            <!-- Snowball Type Buttons -->
+            <div id="ammoSelectorBar" class="flex items-center gap-1.5 md:gap-2">
+                <!-- Populated dynamically by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Spacebar Power Meter Overlay (Shown in 'meter' mode) -->
+    <div id="powerMeterBox" class="hidden absolute bottom-28 left-1/2 -translate-x-1/2 pointer-events-auto bg-slate-900/90 border-2 border-amber-400/70 backdrop-blur-md p-3 rounded-2xl shadow-2xl w-72 sm:w-96 z-10">
+        <div class="flex justify-between items-center mb-1.5">
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-300">⚡ Power Meter</span>
+            <span id="meterStatusText" class="text-xs font-semibold text-slate-300">Press SPACE or Click to Lock Power!</span>
+        </div>
+        <div class="relative h-6 bg-slate-800 rounded-xl overflow-hidden border border-slate-600">
+            <!-- Sweet spot zone -->
+            <div class="absolute top-0 bottom-0 left-[74%] w-[14%] bg-gradient-to-r from-amber-400 to-yellow-300 opacity-90 flex items-center justify-center">
+                <span class="text-[9px] font-black text-slate-950 tracking-tighter">PERFECT</span>
+            </div>
+            <!-- Moving cursor -->
+            <div id="powerMeterCursor" class="absolute top-0 bottom-0 w-1.5 bg-white shadow-[0_0_8px_#fff]" style="left: 0%;"></div>
+        </div>
+        <div class="flex justify-between text-[10px] text-slate-400 mt-1 font-semibold">
+            <span>Aim: Move Mouse / ↑↓ Keys</span>
+            <button onclick="Game.triggerMeterAction()" class="text-amber-300 hover:underline font-bold">FIRE [SPACE]</button>
+        </div>
+    </div>
+
+    <!-- Welcome / Title Modal -->
+    <div id="welcomeModal" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="bg-gradient-to-b from-slate-900 to-slate-950 border-2 border-sky-400/40 rounded-3xl max-w-lg w-full p-6 md:p-8 text-center shadow-2xl relative overflow-hidden">
+            <div class="text-5xl mb-3">🎄❄️🛷</div>
+            <div class="inline-block bg-rose-600/30 border border-rose-500/50 text-rose-300 text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full mb-2">
+                Year 9 End-of-Term Special
+            </div>
+            <h1 class="font-festive text-3xl md:text-4xl font-bold text-white mb-2 tracking-wide">
+                Snowball Siege:<br><span class="text-sky-400">North Pole Physics</span>
+            </h1>
+            <p class="text-slate-300 text-sm md:text-base mb-6 leading-relaxed">
+                Launch snowballs at festive fortresses, shatter ice walls, knock shiny baubles off giant Christmas trees, and collect Candy Canes to unlock wild snowball upgrades!
+            </p>
+            <div class="grid grid-cols-2 gap-3 text-left bg-slate-800/60 p-4 rounded-2xl border border-slate-700/70 mb-6 text-xs text-slate-200">
+                <div class="flex items-start gap-2">
+                    <span class="text-base">🎯</span>
+                    <div><strong class="text-white">Dual Controls:</strong> Drag with mouse OR use Spacebar Power-Meter mode!</div>
+                </div>
+                <div class="flex items-start gap-2">
+                    <span class="text-base">🍬</span>
+                    <div><strong class="text-white">Upgrade Shop:</strong> Unlock Cluster Bombs, Present Droppers & Rocket-Balls.</div>
+                </div>
+            </div>
+            <button onclick="UI.startGame()" class="w-full py-3.5 px-6 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-festive text-xl font-bold rounded-2xl shadow-lg shadow-emerald-950/50 transition transform hover:scale-[1.02] active:scale-95">
+                Start Launching! 🚀
+            </button>
+        </div>
+    </div>
+
+    <!-- Level Complete / Failed Modal -->
+    <div id="endLevelModal" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 z-40">
+        <div class="bg-gradient-to-b from-slate-900 to-slate-950 border-2 border-amber-400/50 rounded-3xl max-w-md w-full p-6 md:p-7 text-center shadow-2xl">
+            <div id="endModalEmoji" class="text-5xl mb-2">🌟</div>
+            <h2 id="endModalTitle" class="font-festive text-3xl font-bold text-white mb-1">Level Cleared!</h2>
+            <p id="endModalSubtitle" class="text-slate-300 text-sm mb-5">Every bauble & present collected!</p>
+
+            <!-- Stars Display -->
+            <div id="endModalStars" class="flex justify-center gap-3 text-4xl mb-5">
+                <span>⭐</span><span>⭐</span><span>⭐</span>
+            </div>
+
+            <!-- Breakdown -->
+            <div class="bg-slate-800/70 border border-slate-700 rounded-2xl p-4 mb-6 space-y-2 text-sm">
+                <div class="flex justify-between text-slate-300">
+                    <span>Destruction & Bauble Score:</span>
+                    <span id="endLevelScore" class="font-bold text-white">0</span>
+                </div>
+                <div class="flex justify-between text-slate-300">
+                    <span>Unused Snowball Bonus:</span>
+                    <span id="endAmmoBonus" class="font-bold text-sky-300">+0</span>
+                </div>
+                <div class="h-px bg-slate-700 my-1"></div>
+                <div class="flex justify-between text-base font-bold text-amber-300">
+                    <span>Candy Canes Earned:</span>
+                    <span id="endCanesEarned">+0 🍬</span>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2.5">
+                <button onclick="UI.openShop()" class="flex-1 py-3 px-4 bg-rose-600 hover:bg-rose-500 text-white font-festive font-bold rounded-2xl shadow-lg transition flex items-center justify-center gap-1.5">
+                    <span>🍬</span> Upgrade Shop
+                </button>
+                <button id="btnNextLevel" onclick="Game.nextLevel()" class="flex-1 py-3 px-4 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-festive font-bold rounded-2xl shadow-lg transition">
+                    Next Level ➔
+                </button>
+                <button id="btnRetryLevel" onclick="Game.restartLevel()" class="hidden flex-1 py-3 px-4 bg-amber-500 hover:bg-amber-400 text-slate-950 font-festive font-bold rounded-2xl shadow-lg transition">
+                    Try Again ↻
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Upgrade Shop Modal -->
+    <div id="shopModal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3 md:p-6 z-50">
+        <div class="bg-slate-900 border-2 border-rose-500/40 rounded-3xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <!-- Header -->
+            <div class="p-4 md:p-6 bg-gradient-to-r from-rose-950/80 via-slate-900 to-slate-900 border-b border-slate-800 flex items-center justify-between">
+                <div>
+                    <h2 class="font-festive text-2xl md:text-3xl font-bold text-white flex items-center gap-2">
+                        <span>🛠️</span> Santa's Siege Workshop
+                    </h2>
+                    <p class="text-xs md:text-sm text-slate-300">Spend Candy Canes on powerful snowballs and catapult upgrades!</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="bg-slate-950/90 border border-rose-500/40 px-4 py-2 rounded-2xl flex items-center gap-2">
+                        <span class="text-xl">🍬</span>
+                        <span id="shopCandyCanes" class="font-festive text-xl font-bold text-amber-300">0</span>
+                    </div>
+                    <button onclick="UI.closeShop()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white p-2.5 rounded-xl transition">
+                        ✕
+                    </button>
+                </div>
+            </div>
+
+            <!-- Shop Content Scrollable -->
+            <div class="p-4 md:p-6 overflow-y-auto space-y-6 flex-1">
+                <!-- Section 1: Special Snowballs -->
+                <div>
+                    <h3 class="font-festive text-lg font-bold text-sky-300 mb-3 flex items-center gap-2">
+                        <span>❄️</span> Special Snowball Arsenal
+                    </h3>
+                    <div id="shopSnowballsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+
+                <!-- Section 2: Catapult & Sleigh Upgrades -->
+                <div>
+                    <h3 class="font-festive text-lg font-bold text-amber-300 mb-3 flex items-center gap-2">
+                        <span>🛷</span> Catapult & Reward Upgrades
+                    </h3>
+                    <div id="shopUpgradesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="p-4 bg-slate-950/80 border-t border-slate-800 flex justify-between items-center">
+                <span class="text-xs text-slate-400">Tip: Switch snowballs anytime during a level using the bottom bar or keys 1-5!</span>
+                <button onclick="UI.closeShop()" class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-festive font-bold rounded-xl transition">
+                    Back to Action
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Level Select Modal -->
+    <div id="levelSelectModal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 z-50">
+        <div class="bg-slate-900 border-2 border-sky-500/40 rounded-3xl max-w-2xl w-full p-5 md:p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h2 class="font-festive text-2xl font-bold text-white">🗺️ North Pole Expedition Map</h2>
+                    <p class="text-xs text-slate-400">All 8 festive levels unlocked for classroom play!</p>
+                </div>
+                <button onclick="UI.closeLevels()" class="bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-xl text-slate-300">✕</button>
+            </div>
+            <div id="levelGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[65vh] overflow-y-auto pr-1">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+    </div>
+
+<script>
+/**
+ * ============================================================================
+ * SOUND EFFECTS ENGINE (Procedural Web Audio API - Zero External Assets)
+ * ============================================================================
+ */
+const AudioFX = {
+    ctx: null,
+    muted: false,
+
+    init() {
+        if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
+    },
+
+    toggleMute() {
+        this.muted = !this.muted;
+        document.getElementById('iconSoundOn').classList.toggle('hidden', this.muted);
+        document.getElementById('iconSoundOff').classList.toggle('hidden', !this.muted);
+    },
+
+    playLaunch(isPerfect = false) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        // Elastic twang + whoosh
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = isPerfect ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.exponentialRampToValueAtTime(isPerfect ? 520 : 340, now + 0.18);
+
+        gain.gain.setValueAtTime(0.28, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.26);
+
+        if (isPerfect) {
+            // Sparkle chime
+            [880, 1174, 1318].forEach((freq, i) => {
+                const o = this.ctx.createOscillator();
+                const g = this.ctx.createGain();
+                o.type = 'sine';
+                o.frequency.setValueAtTime(freq, now + i * 0.04);
+                g.gain.setValueAtTime(0.12, now + i * 0.04);
+                g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.04 + 0.3);
+                o.connect(g);
+                g.connect(this.ctx.destination);
+                o.start(now + i * 0.04);
+                o.stop(now + i * 0.04 + 0.31);
+            });
+        }
+    },
+
+    playAbility() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(300, now);
+        osc.frequency.exponentialRampToValueAtTime(750, now + 0.15);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.19);
+    },
+
+    playImpact(intensity = 0.5, material = 'snow') {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const vol = Math.min(0.35, Math.max(0.04, intensity * 0.25));
+
+        if (material === 'ice') {
+            // High crystalline ping
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(1200 + Math.random() * 600, now);
+            osc.frequency.exponentialRampToValueAtTime(400, now + 0.12);
+            gain.gain.setValueAtTime(vol, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.14);
+        } else {
+            // Soft thud
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(110 + Math.random() * 40, now);
+            osc.frequency.exponentialRampToValueAtTime(42, now + 0.12);
+            gain.gain.setValueAtTime(vol, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.14);
+        }
+    },
+
+    playBaubleChime() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const notes = [1046.5, 1318.5, 1567.98, 2093.0];
+        const base = notes[Math.floor(Math.random() * notes.length)];
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(base, now);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.46);
+    },
+
+    playWinFanfare() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        // Festive Jingle Bells motif
+        const melody = [
+            { f: 659.25, t: 0.0, d: 0.14 },
+            { f: 659.25, t: 0.16, d: 0.14 },
+            { f: 659.25, t: 0.32, d: 0.28 },
+            { f: 659.25, t: 0.64, d: 0.14 },
+            { f: 659.25, t: 0.80, d: 0.14 },
+            { f: 659.25, t: 0.96, d: 0.28 },
+            { f: 659.25, t: 1.28, d: 0.14 },
+            { f: 783.99, t: 1.44, d: 0.14 },
+            { f: 523.25, t: 1.60, d: 0.18 },
+            { f: 587.33, t: 1.80, d: 0.14 },
+            { f: 659.25, t: 1.96, d: 0.45 }
+        ];
+        melody.forEach(n => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(n.f, now + n.t);
+            gain.gain.setValueAtTime(0.18, now + n.t);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + n.t);
+            osc.stop(now + n.t + n.d + 0.02);
+        });
+    }
+};
+
+/**
+ * ============================================================================
+ * GAME PROGRESSION, UPGRADES & SNOWBALL DEFINITIONS
+ * ============================================================================
+ */
+const SNOWBALL_TYPES = {
+    classic: {
+        id: 'classic',
+        name: 'Classic Snowball',
+        icon: '⚪',
+        color: '#ffffff',
+        accent: '#bae6fd',
+        radius: 16,
+        mass: 1.2,
+        damageMult: 1.0,
+        cost: 0,
+        desc: 'Well-balanced packed snow. Reliable and accurate.',
+        abilityText: null
+    },
+    boulder: {
+        id: 'boulder',
+        name: 'Glacier Boulder',
+        icon: '🧊',
+        color: '#38bdf8',
+        accent: '#0284c7',
+        radius: 22,
+        mass: 2.7,
+        damageMult: 1.85,
+        cost: 120,
+        desc: 'Heavy enchanted ice sphere. Crushes gingerbread walls & ice pillars!',
+        abilityText: null
+    },
+    cluster: {
+        id: 'cluster',
+        name: 'Triple Blizzard',
+        icon: '❄️',
+        color: '#a5f3fc',
+        accent: '#06b6d4',
+        radius: 17,
+        mass: 1.1,
+        damageMult: 0.9,
+        cost: 220,
+        desc: 'Click or press SPACE mid-flight to split into 3 high-speed snowballs!',
+        abilityText: 'SPLIT!'
+    },
+    present: {
+        id: 'present',
+        name: 'Present Bomber',
+        icon: '🎁',
+        color: '#f43f5e',
+        accent: '#fbbf24',
+        radius: 18,
+        mass: 1.3,
+        damageMult: 1.1,
+        cost: 340,
+        desc: 'Click or press SPACE mid-flight to drop a heavy explosive gift box straight down!',
+        abilityText: 'DROP GIFT!'
+    },
+    rocket: {
+        id: 'rocket',
+        name: 'Firework Rocket',
+        icon: '🧨',
+        color: '#fb7185',
+        accent: '#fde047',
+        radius: 16,
+        mass: 1.4,
+        damageMult: 1.65,
+        cost: 480,
+        desc: 'Click or press SPACE mid-flight for a supersonic horizontal firework boost!',
+        abilityText: 'IGNITE!'
+    }
+};
+
+const UPGRADE_DEFS = {
+    power: {
+        id: 'power',
+        name: 'Elastic Sleigh Bands',
+        icon: '🏹',
+        desc: 'Increases maximum catapult launch velocity by +8% per tier.',
+        maxTier: 5,
+        costs: [80, 150, 250, 380, 550]
+    },
+    sight: {
+        id: 'sight',
+        name: 'North Star Sight',
+        icon: '🔭',
+        desc: 'Extends the dotted aiming trajectory arc for pinpoint accuracy.',
+        maxTier: 4,
+        costs: [70, 140, 230, 350]
+    },
+    ammo: {
+        id: 'ammo',
+        name: 'Extra Snowball Pile',
+        icon: '⛄',
+        desc: 'Adds +1 extra snowball to your supply at the start of every level.',
+        maxTier: 3,
+        costs: [140, 290, 480]
+    },
+    magnet: {
+        id: 'magnet',
+        name: 'Golden Candy Magnet',
+        icon: '🧲',
+        desc: 'Increases Candy Canes earned from points & baubles by +20% per tier.',
+        maxTier: 4,
+        costs: [100, 200, 320, 480]
+    }
+};
+
+const PlayerState = {
+    candyCanes: 100, // Starter gift so students can try buying early!
+    unlockedSnowballs: ['classic'],
+    selectedSnowball: 'classic',
+    upgrades: {
+        power: 0,
+        sight: 0,
+        ammo: 0,
+        magnet: 0
+    },
+    levelStars: {}, // levelIndex -> 1..3
+
+    save() {
+        try {
+            localStorage.setItem('snowballSiegeSave_v1', JSON.stringify({
+                candyCanes: this.candyCanes,
+                unlockedSnowballs: this.unlockedSnowballs,
+                selectedSnowball: this.selectedSnowball,
+                upgrades: this.upgrades,
+                levelStars: this.levelStars
+            }));
+        } catch (e) {}
+    },
+
+    load() {
+        try {
+            const raw = localStorage.getItem('snowballSiegeSave_v1');
+            if (raw) {
+                const data = JSON.parse(raw);
+                if (typeof data.candyCanes === 'number') this.candyCanes = data.candyCanes;
+                if (Array.isArray(data.unlockedSnowballs)) this.unlockedSnowballs = data.unlockedSnowballs;
+                if (data.selectedSnowball) this.selectedSnowball = data.selectedSnowball;
+                if (data.upgrades) this.upgrades = { ...this.upgrades, ...data.upgrades };
+                if (data.levelStars) this.levelStars = data.levelStars;
+            }
+        } catch (e) {}
+    }
+};
+
+/**
+ * ============================================================================
+ * LEVEL DEFINITIONS (8 Handcrafted Festive Levels in Virtual Coordinates)
+ * Virtual coordinate space: 1280 x 720 (auto-scaled to any screen size)
+ * Ground Y = 630, Catapult Anchor = (195, 535)
+ * ============================================================================
+ */
+const GROUND_Y = 630;
+const CATAPULT_POS = { x: 195, y: 535 };
+
+const LEVELS = [
+    {
+        name: "Gingerbread Outpost",
+        subtitle: "Knock the shiny baubles off the Christmas tree & smash the gift boxes!",
+        baseAmmo: 4,
+        starThresholds: [1800, 2800, 3800],
+        build(world) {
+            // Simple gingerbread frame protecting a Christmas tree and presents
+            world.addBlock(760, 580, 28, 100, 'gingerbread');
+            world.addBlock(920, 580, 28, 100, 'gingerbread');
+            world.addBlock(840, 518, 200, 24, 'gingerbread');
+
+            // Presents inside & on top
+            world.addPresent(815, 608, 'red');
+            world.addPresent(865, 608, 'gold');
+            world.addPresent(840, 484, 'green');
+
+            // Giant decorated pine tree next to outpost
+            world.addTree(1050, GROUND_Y, 175, [
+                { dx: -32, dy: -55, color: '#f43f5e' },
+                { dx: 30, dy: -65, color: '#fbbf24' },
+                { dx: -18, dy: -110, color: '#38bdf8' },
+                { dx: 20, dy: -115, color: '#a855f7' }
+            ]);
+        }
+    },
+    {
+        name: "The Great Pine",
+        subtitle: "Shatter the ice barrier to reach the towering North Pole spruce!",
+        baseAmmo: 4,
+        starThresholds: [2400, 3600, 4800],
+        build(world) {
+            // Tall ice shield wall in front
+            world.addBlock(680, 575, 26, 110, 'ice');
+            world.addBlock(680, 465, 26, 110, 'ice');
+            world.addBlock(730, 595, 36, 70, 'snow');
+
+            // Two-tier tree sanctuary
+            world.addTree(860, GROUND_Y, 210, [
+                { dx: -40, dy: -60, color: '#f43f5e' },
+                { dx: 38, dy: -65, color: '#fbbf24' },
+                { dx: -26, dy: -115, color: '#34d399' },
+                { dx: 25, dy: -125, color: '#f43f5e' },
+                { dx: 0, dy: -165, color: '#fbbf24' }
+            ]);
+
+            // Elevated gift pedestal
+            world.addBlock(1030, 580, 26, 100, 'candycane');
+            world.addBlock(1130, 580, 26, 100, 'candycane');
+            world.addBlock(1080, 518, 140, 24, 'gingerbread');
+            world.addPresent(1080, 484, 'red');
+            world.addSnowman(1080, 595);
+        }
+    },
+    {
+        name: "Igloo Fortress",
+        subtitle: "Topple the snow-block igloo and chill the Frosty guards!",
+        baseAmmo: 5,
+        starThresholds: [3000, 4400, 5800],
+        build(world) {
+            // Layered igloo bunker
+            world.addBlock(720, 590, 40, 80, 'snow');
+            world.addBlock(920, 590, 40, 80, 'snow');
+            world.addBlock(745, 515, 36, 70, 'ice');
+            world.addBlock(895, 515, 36, 70, 'ice');
+            world.addBlock(820, 468, 210, 24, 'snow');
+            world.addBlock(820, 426, 120, 60, 'ice');
+
+            // Inside igloo
+            world.addSnowman(790, 595);
+            world.addPresent(850, 608, 'gold');
+
+            // Side Christmas tree
+            world.addTree(1070, GROUND_Y, 185, [
+                { dx: -35, dy: -55, color: '#38bdf8' },
+                { dx: 32, dy: -65, color: '#f43f5e' },
+                { dx: -16, dy: -118, color: '#fbbf24' },
+                { dx: 18, dy: -120, color: '#34d399' }
+            ]);
+        }
+    },
+    {
+        name: "Candy Cane Bridge",
+        subtitle: "Knock out the striped pillars to collapse the entire bridge!",
+        baseAmmo: 5,
+        starThresholds: [3400, 5000, 6500],
+        build(world) {
+            // 3 candy cane pillars supporting a long gingerbread deck
+            world.addBlock(690, 565, 26, 130, 'candycane');
+            world.addBlock(850, 565, 26, 130, 'candycane');
+            world.addBlock(1010, 565, 26, 130, 'candycane');
+
+            world.addBlock(770, 488, 195, 24, 'gingerbread');
+            world.addBlock(930, 488, 195, 24, 'gingerbread');
+
+            // Upper structures on bridge
+            world.addPresent(750, 454, 'red');
+            world.addSnowman(850, 442);
+            world.addPresent(950, 454, 'green');
+
+            // Under bridge presents
+            world.addPresent(770, 608, 'gold');
+            world.addPresent(930, 608, 'red');
+
+            // Tree on far right
+            world.addTree(1140, GROUND_Y, 180, [
+                { dx: -30, dy: -60, color: '#fbbf24' },
+                { dx: 30, dy: -65, color: '#f43f5e' },
+                { dx: 0, dy: -125, color: '#38bdf8' }
+            ]);
+        }
+    },
+    {
+        name: "Santa's Workshop Tower",
+        subtitle: "A 3-story gingerbread & ice tower packed with presents and baubles!",
+        baseAmmo: 5,
+        starThresholds: [4000, 5800, 7600],
+        build(world) {
+            const cx = 840;
+            // Floor 1
+            world.addBlock(cx - 75, 575, 26, 110, 'gingerbread');
+            world.addBlock(cx + 75, 575, 26, 110, 'gingerbread');
+            world.addBlock(cx, 508, 190, 24, 'gingerbread');
+            world.addPresent(cx - 25, 608, 'red');
+            world.addPresent(cx + 25, 608, 'green');
+
+            // Floor 2
+            world.addBlock(cx - 60, 446, 24, 100, 'ice');
+            world.addBlock(cx + 60, 446, 24, 100, 'ice');
+            world.addBlock(cx, 384, 160, 24, 'snow');
+            world.addSnowman(cx, 462);
+
+            // Roof present
+            world.addPresent(cx, 350, 'gold');
+
+            // Flanking trees
+            world.addTree(660, GROUND_Y, 155, [
+                { dx: -25, dy: -50, color: '#f43f5e' },
+                { dx: 25, dy: -55, color: '#fbbf24' },
+                { dx: 0, dy: -105, color: '#38bdf8' }
+            ]);
+            world.addTree(1060, GROUND_Y, 195, [
+                { dx: -35, dy: -60, color: '#fbbf24' },
+                { dx: 35, dy: -65, color: '#f43f5e' },
+                { dx: -20, dy: -120, color: '#34d399' },
+                { dx: 20, dy: -125, color: '#a855f7' }
+            ]);
+        }
+    },
+    {
+        name: "The Winter Citadel",
+        subtitle: "Twin ice bastions guard the royal bauble grove!",
+        baseAmmo: 6,
+        starThresholds: [4600, 6600, 8600],
+        build(world) {
+            // Bastion 1
+            world.addBlock(670, 575, 28, 110, 'ice');
+            world.addBlock(770, 575, 28, 110, 'ice');
+            world.addBlock(720, 508, 140, 24, 'snow');
+            world.addSnowman(720, 595);
+            world.addPresent(720, 474, 'red');
+
+            // Central Royal Tree
+            world.addTree(890, GROUND_Y, 225, [
+                { dx: -44, dy: -65, color: '#f43f5e' },
+                { dx: 44, dy: -70, color: '#fbbf24' },
+                { dx: -30, dy: -125, color: '#38bdf8' },
+                { dx: 30, dy: -130, color: '#34d399' },
+                { dx: 0, dy: -180, color: '#fbbf24' }
+            ]);
+
+            // Bastion 2
+            world.addBlock(1020, 575, 28, 110, 'candycane');
+            world.addBlock(1130, 575, 28, 110, 'candycane');
+            world.addBlock(1075, 508, 150, 24, 'gingerbread');
+            world.addPresent(1050, 608, 'gold');
+            world.addPresent(1100, 608, 'green');
+            world.addSnowman(1075, 462);
+        }
+    },
+    {
+        name: "Bauble Avalanche",
+        subtitle: "A forest of decorated evergreens protected by staggered snow walls!",
+        baseAmmo: 6,
+        starThresholds: [5200, 7400, 9600],
+        build(world) {
+            // Staggered defensive walls
+            world.addBlock(640, 585, 30, 90, 'snow');
+            world.addBlock(640, 500, 30, 80, 'ice');
+
+            world.addTree(760, GROUND_Y, 185, [
+                { dx: -34, dy: -55, color: '#f43f5e' },
+                { dx: 32, dy: -60, color: '#fbbf24' },
+                { dx: 0, dy: -125, color: '#38bdf8' }
+            ]);
+
+            world.addBlock(880, 575, 28, 110, 'gingerbread');
+            world.addBlock(880, 465, 28, 110, 'ice');
+            world.addPresent(840, 608, 'gold');
+
+            world.addTree(1010, GROUND_Y, 210, [
+                { dx: -40, dy: -60, color: '#34d399' },
+                { dx: 38, dy: -68, color: '#f43f5e' },
+                { dx: -22, dy: -125, color: '#fbbf24' },
+                { dx: 22, dy: -130, color: '#a855f7' }
+            ]);
+
+            world.addPresent(1130, 608, 'red');
+            world.addSnowman(1130, 555);
+        }
+    },
+    {
+        name: "Grand Festive Finale",
+        subtitle: "The ultimate North Pole stronghold! Use your best snowballs & upgrades!",
+        baseAmmo: 6,
+        starThresholds: [6200, 8800, 11500],
+        build(world) {
+            // Outer ice gate
+            world.addBlock(630, 575, 26, 110, 'ice');
+            world.addBlock(630, 465, 26, 110, 'ice');
+
+            // Left Tree
+            world.addTree(740, GROUND_Y, 190, [
+                { dx: -34, dy: -58, color: '#f43f5e' },
+                { dx: 34, dy: -62, color: '#fbbf24' },
+                { dx: 0, dy: -130, color: '#38bdf8' }
+            ]);
+
+            // Grand Central Palace
+            const cx = 920;
+            world.addBlock(cx - 85, 570, 28, 120, 'candycane');
+            world.addBlock(cx + 85, 570, 28, 120, 'candycane');
+            world.addBlock(cx, 498, 210, 24, 'gingerbread');
+
+            world.addBlock(cx - 65, 436, 26, 100, 'ice');
+            world.addBlock(cx + 65, 436, 26, 100, 'ice');
+            world.addBlock(cx, 374, 170, 24, 'snow');
+
+            world.addPresent(cx - 35, 608, 'red');
+            world.addPresent(cx + 35, 608, 'gold');
+            world.addSnowman(cx, 452);
+            world.addPresent(cx, 340, 'green');
+
+            // Right Mega Tree
+            world.addTree(1120, GROUND_Y, 225, [
+                { dx: -42, dy: -65, color: '#fbbf24' },
+                { dx: 42, dy: -70, color: '#f43f5e' },
+                { dx: -26, dy: -130, color: '#34d399' },
+                { dx: 26, dy: -135, color: '#38bdf8' },
+                { dx: 0, dy: -180, color: '#f43f5e' }
+            ]);
+        }
+    }
+];
+
+/**
+ * ============================================================================
+ * PHYSICS & WORLD SIMULATION
+ * ============================================================================
+ */
+class PhysicsWorld {
+    constructor() {
+        this.blocks = [];
+        this.projectiles = [];
+        this.baubles = [];
+        this.presents = [];
+        this.snowmen = [];
+        this.trees = [];
+        this.particles = [];
+        this.popups = [];
+        this.gravity = 720; // px/s^2
+    }
+
+    clear() {
+        this.blocks = [];
+        this.projectiles = [];
+        this.baubles = [];
+        this.presents = [];
+        this.snowmen = [];
+        this.trees = [];
+        this.particles = [];
+        this.popups = [];
+    }
+
+    addBlock(x, y, w, h, material = 'gingerbread') {
+        const stats = {
+            snow:        { hp: 55,  mass: 1.0, color: '#f1f5f9', border: '#cbd5e1' },
+            ice:         { hp: 45,  mass: 1.1, color: 'rgba(125, 211, 252, 0.78)', border: '#e0f2fe' },
+            gingerbread: { hp: 95,  mass: 1.6, color: '#b45309', border: '#fde68a' },
+            candycane:   { hp: 115, mass: 1.8, color: '#ffffff', border: '#ef4444' }
+        }[material];
+
+        this.blocks.push({
+            x, y, w, h,
+            vx: 0, vy: 0,
+            angle: 0, vAngle: 0,
+            material,
+            hp: stats.hp,
+            maxHp: stats.hp,
+            mass: stats.mass * ((w * h) / 2500),
+            color: stats.color,
+            border: stats.border,
+            damagedTimer: 0
+        });
+    }
+
+    addPresent(x, y, style = 'red') {
+        this.presents.push({
+            x, y,
+            w: 42, h: 42,
+            vx: 0, vy: 0,
+            angle: 0,
+            style,
+            collected: false,
+            bobPhase: Math.random() * Math.PI * 2
+        });
+    }
+
+    addSnowman(x, y) {
+        this.snowmen.push({
+            x, y,
+            radius: 26,
+            vx: 0, vy: 0,
+            hp: 40,
+            popped: false
+        });
+    }
+
+    addTree(x, baseY, height, baubleOffsets) {
+        const tree = {
+            x, baseY, height,
+            swayAngle: 0,
+            swayVel: 0
+        };
+        this.trees.push(tree);
+
+        baubleOffsets.forEach(b => {
+            this.baubles.push({
+                tree,
+                offsetX: b.dx,
+                offsetY: b.dy,
+                x: x + b.dx,
+                y: baseY + b.dy,
+                vx: 0,
+                vy: 0,
+                radius: 13,
+                color: b.color,
+                detached: false,
+                smashed: false,
+                swingPhase: Math.random() * Math.PI * 2
+            });
+        });
+    }
+
+    spawnParticles(x, y, count, color, speed = 180, life = 0.65, size = 4) {
+        for (let i = 0; i < count; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const s = (0.3 + Math.random() * 0.7) * speed;
+            this.particles.push({
+                x, y,
+                vx: Math.cos(a) * s,
+                vy: Math.sin(a) * s - 40,
+                color,
+                size: size * (0.6 + Math.random() * 0.8),
+                life,
+                maxLife: life
+            });
+        }
+    }
+
+    addPopup(x, y, text, color = '#fde047') {
+        this.popups.push({
+            x, y,
+            text,
+            color,
+            life: 1.15,
+            maxLife: 1.15
+        });
+    }
+
+    getRemainingTargetsCount() {
+        const activeBaubles = this.baubles.filter(b => !b.smashed).length;
+        const activePresents = this.presents.filter(p => !p.collected).length;
+        const activeSnowmen = this.snowmen.filter(s => !s.popped).length;
+        return activeBaubles + activePresents + activeSnowmen;
+    }
+
+    step(dt) {
+        // Clamp dt for stability
+        dt = Math.min(dt, 0.033);
+
+        // 1. Update Trees sway
+        this.trees.forEach(t => {
+            const spring = -18 * t.swayAngle - 3.5 * t.swayVel;
+            t.swayVel += spring * dt;
+            t.swayAngle += t.swayVel * dt;
+        });
+
+        // 2. Update Projectiles
+        for (let i = this.projectiles.length - 1; i >= 0; i--) {
+            const p = this.projectiles[i];
+            p.vy += this.gravity * dt;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.age += dt;
+
+            // Trail particles
+            if (Math.random() < 0.65) {
+                this.particles.push({
+                    x: p.x,
+                    y: p.y,
+                    vx: (Math.random() - 0.5) * 25,
+                    vy: (Math.random() - 0.5) * 25,
+                    color: p.isRocketActive ? '#fbbf24' : p.accent,
+                    size: p.isRocketActive ? 5 : 3,
+                    life: 0.35,
+                    maxLife: 0.35
+                });
+            }
+
+            // Ground bounce
+            if (p.y + p.radius > GROUND_Y) {
+                p.y = GROUND_Y - p.radius;
+                if (Math.abs(p.vy) > 90) {
+                    AudioFX.playImpact(Math.abs(p.vy) / 500, 'snow');
+                    this.spawnParticles(p.x, GROUND_Y, 6, '#ffffff', 90, 0.4, 3);
+                }
+                p.vy = -p.vy * 0.42;
+                p.vx *= 0.78;
+                p.bounces++;
+            }
+
+            // Off-screen or stopped cleanup
+            const speed = Math.hypot(p.vx, p.vy);
+            if (p.x > 1380 || p.x < -100 || p.bounces > 4 || (speed < 35 && p.age > 1.2) || p.age > 7.5) {
+                this.spawnParticles(p.x, p.y, 10, '#ffffff', 110, 0.5, 4);
+                this.projectiles.splice(i, 1);
+            }
+        }
+
+        // 3. Update Blocks (Gravity + Ground + Block-on-Block stacking)
+        for (let i = this.blocks.length - 1; i >= 0; i--) {
+            const b = this.blocks[i];
+            if (b.damagedTimer > 0) b.damagedTimer -= dt;
+
+            b.vy += this.gravity * dt;
+            b.x += b.vx * dt;
+            b.y += b.vy * dt;
+            b.angle += b.vAngle * dt;
+
+            // Damping
+            b.vx *= 0.96;
+            b.vAngle *= 0.92;
+
+            // Ground collision
+            const halfH = b.h / 2;
+            if (b.y + halfH > GROUND_Y) {
+                if (b.vy > 260) {
+                    const fallDmg = (b.vy - 240) * 0.14;
+                    this.damageBlock(b, fallDmg);
+                }
+                b.y = GROUND_Y - halfH;
+                b.vy = 0;
+                b.vx *= 0.82;
+                b.angle *= 0.85;
+            }
+
+            // Keep inside right wall softly
+            if (b.x + b.w / 2 > 1265) {
+                b.x = 1265 - b.w / 2;
+                b.vx = -Math.abs(b.vx) * 0.4;
+            }
+        }
+
+        // Resolve Block-to-Block vertical & horizontal resting/pushing (2 iterations for stack stability)
+        for (let iter = 0; iter < 2; iter++) {
+            for (let i = 0; i < this.blocks.length; i++) {
+                for (let j = i + 1; j < this.blocks.length; j++) {
+                    const a = this.blocks[i];
+                    const b = this.blocks[j];
+                    const dx = b.x - a.x;
+                    const dy = b.y - a.y;
+                    const overlapX = (a.w + b.w) / 2 - Math.abs(dx);
+                    const overlapY = (a.h + b.h) / 2 - Math.abs(dy);
+
+                    if (overlapX > 0 && overlapY > 0) {
+                        if (overlapX < overlapY) {
+                            const push = overlapX * 0.5;
+                            const sign = dx >= 0 ? 1 : -1;
+                            a.x -= sign * push;
+                            b.x += sign * push;
+                            const avgVx = (a.vx + b.vx) * 0.5;
+                            a.vx = avgVx;
+                            b.vx = avgVx;
+                        } else {
+                            const push = overlapY * 0.5;
+                            const sign = dy >= 0 ? 1 : -1;
+                            a.y -= sign * push;
+                            b.y += sign * push;
+                            if (sign > 0 && a.vy > 0) {
+                                // a is on top of b
+                                if (a.vy > 280) this.damageBlock(a, (a.vy - 260) * 0.12);
+                                a.vy = Math.min(a.vy, b.vy);
+                                a.vx *= 0.9;
+                            } else if (sign < 0 && b.vy > 0) {
+                                if (b.vy > 280) this.damageBlock(b, (b.vy - 260) * 0.12);
+                                b.vy = Math.min(b.vy, a.vy);
+                                b.vx *= 0.9;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 4. Projectile vs Blocks Collisions
+        for (let pIdx = this.projectiles.length - 1; pIdx >= 0; pIdx--) {
+            const p = this.projectiles[pIdx];
+            for (let bIdx = this.blocks.length - 1; bIdx >= 0; bIdx--) {
+                const b = this.blocks[bIdx];
+                const closestX = Math.max(b.x - b.w / 2, Math.min(p.x, b.x + b.w / 2));
+                const closestY = Math.max(b.y - b.h / 2, Math.min(p.y, b.y + b.h / 2));
+                const dx = p.x - closestX;
+                const dy = p.y - closestY;
+                const distSq = dx * dx + dy * dy;
+
+                if (distSq < p.radius * p.radius) {
+                    const dist = Math.sqrt(distSq) || 1;
+                    const nx = dx / dist;
+                    const ny = dy / dist;
+
+                    // Separate
+                    const pen = p.radius - dist;
+                    p.x += nx * pen * 0.7;
+                    p.y += ny * pen * 0.7;
+
+                    const relVx = p.vx - b.vx;
+                    const relVy = p.vy - b.vy;
+                    const impactSpeed = Math.hypot(relVx, relVy);
+
+                    if (impactSpeed > 40) {
+                        const dmg = (impactSpeed * 0.16) * p.damageMult * (b.material === 'ice' ? 1.45 : 1.0);
+                        this.damageBlock(b, dmg);
+
+                        // Transfer momentum
+                        const impulse = (impactSpeed * p.mass) / (p.mass + b.mass);
+                        b.vx -= nx * impulse * 0.85;
+                        b.vy -= ny * impulse * 0.55;
+                        b.vAngle += (Math.random() - 0.5) * 3;
+
+                        // Heavy boulder plows through weakened blocks
+                        if (p.type === 'boulder' && b.hp <= 0) {
+                            p.vx *= 0.88;
+                            p.vy *= 0.88;
+                        } else {
+                            p.vx = (p.vx - 1.45 * (relVx * nx + relVy * ny) * nx) * 0.72;
+                            p.vy = (p.vy - 1.45 * (relVx * nx + relVy * ny) * ny) * 0.72;
+                        }
+
+                        Game.shakeCamera(Math.min(10, impactSpeed * 0.015));
+                    }
+                }
+            }
+        }
+
+        // Remove destroyed blocks
+        for (let i = this.blocks.length - 1; i >= 0; i--) {
+            if (this.blocks[i].hp <= 0) {
+                const b = this.blocks[i];
+                const pts = b.material === 'candycane' ? 150 : (b.material === 'gingerbread' ? 120 : 90);
+                Game.addScore(pts, b.x, b.y, b.material === 'ice' ? 'ICE SHATTER!' : 'SMASH!');
+                AudioFX.playImpact(1.0, b.material);
+                this.spawnParticles(
+                    b.x, b.y, 16,
+                    b.material === 'ice' ? '#7dd3fc' : (b.material === 'gingerbread' ? '#d97706' : '#ffffff'),
+                    220, 0.7, 5
+                );
+                this.blocks.splice(i, 1);
+            }
+        }
+
+        // 5. Update Baubles (Hanging on trees vs Detached falling)
+        this.baubles.forEach(bauble => {
+            if (bauble.smashed) return;
+
+            if (!bauble.detached) {
+                bauble.swingPhase += dt * 2.4;
+                const swayX = Math.sin(bauble.tree.swayAngle) * Math.abs(bauble.offsetY) * 0.85;
+                const gentleBreeze = Math.sin(bauble.swingPhase) * 2.5;
+                bauble.x = bauble.tree.x + bauble.offsetX + swayX + gentleBreeze;
+                bauble.y = bauble.tree.baseY + bauble.offsetY;
+
+                // Check if a projectile or falling block brushes near the bauble or tree
+                this.projectiles.forEach(p => {
+                    const d = Math.hypot(p.x - bauble.x, p.y - bauble.y);
+                    if (d < p.radius + bauble.radius + 14) {
+                        bauble.detached = true;
+                        bauble.vx = p.vx * 0.45 + (Math.random() - 0.5) * 120;
+                        bauble.vy = p.vy * 0.35 - 80;
+                        bauble.tree.swayVel += (p.vx > 0 ? 1.8 : -1.8);
+                        AudioFX.playBaubleChime();
+                        Game.addScore(250, bauble.x, bauble.y - 10, 'BAUBLE KNOCKED! +250', '#f472b6');
+                    }
+                });
+
+                this.blocks.forEach(b => {
+                    if (Math.hypot(b.vx, b.vy) > 90) {
+                        const d = Math.hypot(b.x - bauble.x, b.y - bauble.y);
+                        if (d < Math.max(b.w, b.h) * 0.55 + bauble.radius) {
+                            bauble.detached = true;
+                            bauble.vx = b.vx * 0.5;
+                            bauble.vy = -60;
+                            AudioFX.playBaubleChime();
+                            Game.addScore(250, bauble.x, bauble.y - 10, 'BAUBLE KNOCKED! +250', '#f472b6');
+                        }
+                    }
+                });
+            } else {
+                // Falling glass bauble!
+                bauble.vy += this.gravity * dt;
+                bauble.x += bauble.vx * dt;
+                bauble.y += bauble.vy * dt;
+
+                if (bauble.y + bauble.radius >= GROUND_Y) {
+                    bauble.smashed = true;
+                    AudioFX.playBaubleChime();
+                    this.spawnParticles(bauble.x, GROUND_Y - 6, 18, bauble.color, 230, 0.75, 4.5);
+                    this.spawnParticles(bauble.x, GROUND_Y - 6, 8, '#ffffff', 160, 0.6, 3);
+                    Game.addScore(150, bauble.x, GROUND_Y - 24, 'SHATTER BONUS! +150', '#fde047');
+                    Game.shakeCamera(5);
+                }
+            }
+        });
+
+        // 6. Update Presents (Collectible targets)
+        this.presents.forEach(pres => {
+            if (pres.collected) return;
+            pres.bobPhase += dt * 3;
+            pres.vy += this.gravity * dt;
+            pres.x += pres.vx * dt;
+            pres.y += pres.vy * dt;
+
+            if (pres.y + pres.h / 2 > GROUND_Y) {
+                pres.y = GROUND_Y - pres.h / 2;
+                pres.vy = 0;
+                pres.vx *= 0.85;
+            }
+
+            // Rest on blocks
+            this.blocks.forEach(b => {
+                const dx = pres.x - b.x;
+                const dy = pres.y - b.y;
+                const ox = (pres.w + b.w) / 2 - Math.abs(dx);
+                const oy = (pres.h + b.h) / 2 - Math.abs(dy);
+                if (ox > 0 && oy > 0 && oy < ox && dy < 0) {
+                    pres.y = b.y - b.h / 2 - pres.h / 2;
+                    pres.vy = 0;
+                }
+            });
+
+            // Check projectile hit or heavy block crush
+            let hit = false;
+            this.projectiles.forEach(p => {
+                if (Math.hypot(p.x - pres.x, p.y - pres.y) < p.radius + 26) hit = true;
+            });
+            this.blocks.forEach(b => {
+                if (Math.hypot(b.vx, b.vy) > 130 && Math.hypot(b.x - pres.x, b.y - pres.y) < 42) hit = true;
+            });
+
+            if (hit) {
+                pres.collected = true;
+                AudioFX.playBaubleChime();
+                this.spawnParticles(pres.x, pres.y, 20, '#fbbf24', 220, 0.75, 5);
+                this.spawnParticles(pres.x, pres.y, 12, '#f43f5e', 180, 0.65, 4);
+                Game.addScore(350, pres.x, pres.y - 12, 'GIFT UNWRAPPED! +350', '#34d399');
+                Game.shakeCamera(6);
+            }
+        });
+
+        // 7. Update Snowmen Targets
+        this.snowmen.forEach(sm => {
+            if (sm.popped) return;
+            sm.vy += this.gravity * dt;
+            sm.x += sm.vx * dt;
+            sm.y += sm.vy * dt;
+
+            if (sm.y + sm.radius > GROUND_Y) {
+                if (sm.vy > 240) sm.hp -= 50;
+                sm.y = GROUND_Y - sm.radius;
+                sm.vy = 0;
+                sm.vx *= 0.85;
+            }
+
+            // Rest on blocks
+            this.blocks.forEach(b => {
+                const dx = sm.x - b.x;
+                const dy = sm.y - b.y;
+                const ox = (sm.radius * 2 + b.w) / 2 - Math.abs(dx);
+                const oy = (sm.radius * 2 + b.h) / 2 - Math.abs(dy);
+                if (ox > 0 && oy > 0 && oy < ox && dy < 0) {
+                    sm.y = b.y - b.h / 2 - sm.radius;
+                    sm.vy = 0;
+                }
+            });
+
+            this.projectiles.forEach(p => {
+                if (Math.hypot(p.x - sm.x, p.y - sm.y) < p.radius + sm.radius) {
+                    sm.hp -= 100;
+                }
+            });
+            this.blocks.forEach(b => {
+                if (Math.hypot(b.vx, b.vy) > 120 && Math.hypot(b.x - sm.x, b.y - sm.y) < sm.radius + Math.max(b.w, b.h) * 0.45) {
+                    sm.hp -= 100;
+                }
+            });
+
+            if (sm.hp <= 0) {
+                sm.popped = true;
+                AudioFX.playImpact(0.9, 'snow');
+                this.spawnParticles(sm.x, sm.y, 24, '#ffffff', 240, 0.8, 5);
+                this.spawnParticles(sm.x, sm.y - 10, 6, '#f97316', 160, 0.7, 4); // Carrot bits!
+                Game.addScore(300, sm.x, sm.y - 15, 'FROSTY POPPED! +300', '#38bdf8');
+                Game.shakeCamera(6);
+            }
+        });
+
+        // 8. Update Particles & Popups
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+            const pt = this.particles[i];
+            pt.vy += 260 * dt;
+            pt.x += pt.vx * dt;
+            pt.y += pt.vy * dt;
+            pt.life -= dt;
+            if (pt.life <= 0) this.particles.splice(i, 1);
+        }
+
+        for (let i = this.popups.length - 1; i >= 0; i--) {
+            const pop = this.popups[i];
+            pop.y -= 48 * dt;
+            pop.life -= dt;
+            if (pop.life <= 0) this.popups.splice(i, 1);
+        }
+    }
+
+    damageBlock(b, amount) {
+        if (amount <= 2) return;
+        b.hp -= amount;
+        b.damagedTimer = 0.12;
+        AudioFX.playImpact(Math.min(1, amount / 50), b.material);
+    }
+}
+
+/**
+ * ============================================================================
+ * MAIN GAME CONTROLLER & RENDERER
+ * ============================================================================
+ */
+const Game = {
+    canvas: null,
+    ctx: null,
+    world: new PhysicsWorld(),
+    levelIndex: 0,
+    score: 0,
+    ammoLeft: 4,
+    controlMode: 'drag', // 'drag' | 'meter'
+
+    // Aiming State
+    isDragging: false,
+    dragCurrent: { x: CATAPULT_POS.x, y: CATAPULT_POS.y },
+    launchVec: { vx: 0, vy: 0 },
+
+    // Power Meter Mode State
+    meterAimAngle: -0.62, // radians
+    meterPower: 0,
+    meterDir: 1,
+    meterActive: true,
+
+    // Camera & Background Snow
+    shakeTime: 0,
+    shakeMagnitude: 0,
+    bgStars: [],
+    snowflakes: [],
+    levelSettlingTimer: 0,
+    levelEnded: false,
+    lastTime: 0,
+
+    // Viewport transform
+    scale: 1,
+    offsetX: 0,
+    offsetY: 0,
+
+    init() {
+        this.canvas = document.getElementById('gameCanvas');
+        this.ctx = this.canvas.getContext('2d');
+        PlayerState.load();
+
+        // Create background stars & ambient snow
+        for (let i = 0; i < 85; i++) {
+            this.bgStars.push({
+                x: Math.random() * 1280,
+                y: Math.random() * 420,
+                r: 0.8 + Math.random() * 1.8,
+                phase: Math.random() * Math.PI * 2
+            });
+        }
+        for (let i = 0; i < 65; i++) {
+            this.snowflakes.push({
+                x: Math.random() * 1280,
+                y: Math.random() * 720,
+                r: 1.5 + Math.random() * 3,
+                speedY: 25 + Math.random() * 45,
+                drift: Math.random() * Math.PI * 2
+            });
+        }
+
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+        this.bindInputs();
+
+        UI.renderAmmoSelector();
+        this.loadLevel(0);
+
+        this.lastTime = performance.now();
+        requestAnimationFrame(t => this.loop(t));
+    },
+
+    resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this.canvas.width = window.innerWidth * dpr;
+        this.canvas.height = window.innerHeight * dpr;
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const vw = 1280;
+        const vh = 720;
+        const scaleX = window.innerWidth / vw;
+        const scaleY = window.innerHeight / vh;
+        this.scale = Math.min(scaleX, scaleY);
+        this.offsetX = (window.innerWidth - vw * this.scale) * 0.5;
+        this.offsetY = (window.innerHeight - vh * this.scale) * 0.5;
+    },
+
+    screenToVirtual(clientX, clientY) {
+        return {
+            x: (clientX - this.offsetX) / this.scale,
+            y: (clientY - this.offsetY) / this.scale
+        };
+    },
+
+    getMaxLaunchSpeed() {
+        return 920 * (1 + PlayerState.upgrades.power * 0.08);
+    },
+
+    loadLevel(idx) {
+        this.levelIndex = (idx + LEVELS.length) % LEVELS.length;
+        const lvl = LEVELS[this.levelIndex];
+
+        this.world.clear();
+        lvl.build(this.world);
+
+        this.score = 0;
+        this.ammoLeft = lvl.baseAmmo + PlayerState.upgrades.ammo;
+        this.isDragging = false;
+        this.levelEnded = false;
+        this.levelSettlingTimer = 0;
+        this.meterPower = 0.1;
+        this.meterDir = 1;
+
+        document.getElementById('endLevelModal').classList.add('hidden');
+        this.updateHUD();
+    },
+
+    restartLevel() {
+        this.loadLevel(this.levelIndex);
+    },
+
+    nextLevel() {
+        this.loadLevel(this.levelIndex + 1);
+    },
+
+    setControlMode(mode) {
+        this.controlMode = mode;
+        const btnDrag = document.getElementById('btnModeDrag');
+        const btnMeter = document.getElementById('btnModeMeter');
+        const meterBox = document.getElementById('powerMeterBox');
+        const helper = document.getElementById('helperPill');
+        const mobileIcon = document.getElementById('mobileModeIcon');
+
+        if (mode === 'drag') {
+            btnDrag.className = 'px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-rose-600 text-white shadow';
+            btnMeter.className = 'px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 text-slate-300 hover:text-white';
+            meterBox.classList.add('hidden');
+            helper.textContent = 'Drag the sleigh catapult back & release to fire! (Click mid-air for special ability)';
+            mobileIcon.textContent = '🎯';
+        } else {
+            btnMeter.className = 'px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 bg-amber-500 text-slate-950 shadow';
+            btnDrag.className = 'px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 text-slate-300 hover:text-white';
+            meterBox.classList.remove('hidden');
+            helper.textContent = 'Move mouse to aim angle, then hit SPACEBAR in the gold PERFECT zone!';
+            mobileIcon.textContent = '⚡';
+        }
+    },
+
+    toggleControlMode() {
+        this.setControlMode(this.controlMode === 'drag' ? 'meter' : 'drag');
+    },
+
+    addScore(points, x, y, label = null, color = '#fde047') {
+        this.score += points;
+        if (label && x !== undefined) {
+            this.world.addPopup(x, y, label, color);
+        }
+        this.updateHUD();
+    },
+
+    shakeCamera(mag) {
+        this.shakeMagnitude = Math.max(this.shakeMagnitude, mag);
+        this.shakeTime = 0.22;
+    },
+
+    canFire() {
+        return !this.levelEnded && this.ammoLeft > 0 && this.world.projectiles.length === 0;
+    },
+
+    fireSnowball(vx, vy, isPerfect = false) {
+        if (!this.canFire()) return;
+
+        const def = SNOWBALL_TYPES[PlayerState.selectedSnowball] || SNOWBALL_TYPES.classic;
+        this.ammoLeft--;
+
+        const mult = isPerfect ? 1.15 : 1.0;
+        this.world.projectiles.push({
+            type: def.id,
+            x: CATAPULT_POS.x,
+            y: CATAPULT_POS.y,
+            vx: vx * mult,
+            vy: vy * mult,
+            radius: def.radius,
+            mass: def.mass,
+            damageMult: def.damageMult * (isPerfect ? 1.15 : 1.0),
+            color: def.color,
+            accent: def.accent,
+            age: 0,
+            bounces: 0,
+            abilityUsed: false,
+            isRocketActive: false
+        });
+
+        AudioFX.playLaunch(isPerfect);
+        if (isPerfect) {
+            this.world.addPopup(CATAPULT_POS.x + 20, CATAPULT_POS.y - 45, '⚡ PERFECT LAUNCH! +15% POWER', '#fde047');
+            this.world.spawnParticles(CATAPULT_POS.x, CATAPULT_POS.y, 18, '#fde047', 200, 0.6, 4);
+        }
+
+        if (def.abilityText) {
+            document.getElementById('helperPill').textContent = `Mid-Air Ability Ready: Click or press SPACEBAR to ${def.abilityText}`;
+        }
+
+        this.updateHUD();
+    },
+
+    triggerMidAirAbility() {
+        const activeProj = this.world.projectiles.find(p => !p.abilityUsed);
+        if (!activeProj) return false;
+
+        if (activeProj.type === 'cluster') {
+            activeProj.abilityUsed = true;
+            AudioFX.playAbility();
+            this.world.spawnParticles(activeProj.x, activeProj.y, 16, '#67e8f9', 180, 0.5, 4);
+            this.world.addPopup(activeProj.x, activeProj.y - 20, 'TRIPLE BLIZZARD!', '#67e8f9');
+
+            [-0.22, 0.22].forEach(angleOffset => {
+                const speed = Math.hypot(activeProj.vx, activeProj.vy) * 1.05;
+                const baseAngle = Math.atan2(activeProj.vy, activeProj.vx) + angleOffset;
+                this.world.projectiles.push({
+                    ...activeProj,
+                    vx: Math.cos(baseAngle) * speed,
+                    vy: Math.sin(baseAngle) * speed,
+                    radius: 13,
+                    mass: 0.95,
+                    abilityUsed: true
+                });
+            });
+            return true;
+        }
+
+        if (activeProj.type === 'present') {
+            activeProj.abilityUsed = true;
+            AudioFX.playAbility();
+            this.world.addPopup(activeProj.x, activeProj.y - 20, 'GIFT BOMB AWAY!', '#fb7185');
+            // Boost snowball forward & drop heavy gift box straight down
+            activeProj.vx *= 1.25;
+            activeProj.vy -= 140;
+
+            this.world.projectiles.push({
+                type: 'boulder',
+                x: activeProj.x,
+                y: activeProj.y + 18,
+                vx: activeProj.vx * 0.15,
+                vy: 560,
+                radius: 20,
+                mass: 2.8,
+                damageMult: 2.1,
+                color: '#f43f5e',
+                accent: '#fbbf24',
+                age: 0,
+                bounces: 0,
+                abilityUsed: true,
+                isGiftPayload: true
+            });
+            return true;
+        }
+
+        if (activeProj.type === 'rocket') {
+            activeProj.abilityUsed = true;
+            activeProj.isRocketActive = true;
+            AudioFX.playAbility();
+            this.world.addPopup(activeProj.x, activeProj.y - 20, 'ROCKET THRUST!', '#fde047');
+            this.world.spawnParticles(activeProj.x, activeProj.y, 22, '#f97316', 240, 0.6, 5);
+            const speed = Math.max(980, Math.hypot(activeProj.vx, activeProj.vy) * 1.45);
+            const angle = Math.atan2(activeProj.vy, activeProj.vx) * 0.45; // Flatten trajectory into a laser beam!
+            activeProj.vx = Math.cos(angle) * speed;
+            activeProj.vy = Math.sin(angle) * speed;
+            activeProj.damageMult *= 1.4;
+            return true;
+        }
+
+        return false;
+    },
+
+    triggerMeterAction() {
+        if (this.world.projectiles.length > 0) {
+            this.triggerMidAirAbility();
+            return;
+        }
+        if (!this.canFire() || this.controlMode !== 'meter') return;
+
+        // Check sweet spot [0.74 .. 0.88]
+        const isPerfect = this.meterPower >= 0.74 && this.meterPower <= 0.88;
+        const speed = (0.32 + this.meterPower * 0.68) * this.getMaxLaunchSpeed();
+        const vx = Math.cos(this.meterAimAngle) * speed;
+        const vy = Math.sin(this.meterAimAngle) * speed;
+
+        this.fireSnowball(vx, vy, isPerfect);
+    },
+
+    bindInputs() {
+        const getCoords = (e) => {
+            if (e.touches && e.touches.length > 0) {
+                return this.screenToVirtual(e.touches[0].clientX, e.touches[0].clientY);
+            }
+            return this.screenToVirtual(e.clientX, e.clientY);
+        };
+
+        const onDown = (e) => {
+            if (e.target !== this.canvas) return;
+            AudioFX.init();
+            const pt = getCoords(e);
+
+            // If snowball is mid-air, trigger special ability!
+            if (this.world.projectiles.length > 0) {
+                this.triggerMidAirAbility();
+                return;
+            }
+
+            if (!this.canFire()) return;
+
+            if (this.controlMode === 'meter') {
+                this.triggerMeterAction();
+                return;
+            }
+
+            // Drag mode: allow grabbing near catapult (generous hit area for smartboards/touch)
+            const dist = Math.hypot(pt.x - CATAPULT_POS.x, pt.y - CATAPULT_POS.y);
+            if (dist < 130) {
+                this.isDragging = true;
+                this.dragCurrent = { ...pt };
+            }
+        };
+
+        const onMove = (e) => {
+            const pt = getCoords(e);
+            if (this.controlMode === 'meter' && this.canFire()) {
+                const dx = Math.max(40, pt.x - CATAPULT_POS.x);
+                const dy = pt.y - CATAPULT_POS.y;
+                let ang = Math.atan2(dy, dx);
+                this.meterAimAngle = Math.max(-1.35, Math.min(-0.12, ang));
+                return;
+            }
+
+            if (!this.isDragging) return;
+            const dx = pt.x - CATAPULT_POS.x;
+            const dy = pt.y - CATAPULT_POS.y;
+            const maxDrag = 135;
+            const dist = Math.hypot(dx, dy);
+            if (dist > maxDrag) {
+                this.dragCurrent.x = CATAPULT_POS.x + (dx / dist) * maxDrag;
+                this.dragCurrent.y = CATAPULT_POS.y + (dy / dist) * maxDrag;
+            } else {
+                this.dragCurrent = { x: pt.x, y: pt.y };
+            }
+
+            // Compute launch velocity
+            const pullX = CATAPULT_POS.x - this.dragCurrent.x;
+            const pullY = CATAPULT_POS.y - this.dragCurrent.y;
+            const pullRatio = Math.min(1, Math.hypot(pullX, pullY) / maxDrag);
+            const speed = pullRatio * this.getMaxLaunchSpeed();
+            const angle = Math.atan2(pullY, pullX);
+            this.launchVec = {
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed
+            };
+        };
+
+        const onUp = () => {
+            if (!this.isDragging) return;
+            this.isDragging = false;
+            const pullDist = Math.hypot(CATAPULT_POS.x - this.dragCurrent.x, CATAPULT_POS.y - this.dragCurrent.y);
+            if (pullDist > 22) {
+                this.fireSnowball(this.launchVec.vx, this.launchVec.vy, false);
+            }
+            this.dragCurrent = { ...CATAPULT_POS };
+        };
+
+        this.canvas.addEventListener('mousedown', onDown);
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('mouseup', onUp);
+
+        this.canvas.addEventListener('touchstart', onDown, { passive: true });
+        window.addEventListener('touchmove', onMove, { passive: true });
+        window.addEventListener('touchend', onUp);
+
+        // Keyboard shortcuts
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (this.world.projectiles.length > 0) {
+                    this.triggerMidAirAbility();
+                } else if (this.controlMode === 'meter') {
+                    this.triggerMeterAction();
+                }
+            } else if (e.code === 'ArrowUp' && this.controlMode === 'meter') {
+                this.meterAimAngle = Math.max(-1.35, this.meterAimAngle - 0.05);
+            } else if (e.code === 'ArrowDown' && this.controlMode === 'meter') {
+                this.meterAimAngle = Math.min(-0.12, this.meterAimAngle + 0.05);
+            } else if (e.key === 'r' || e.key === 'R') {
+                this.restartLevel();
+            } else if (['1', '2', '3', '4', '5'].includes(e.key)) {
+                const keys = Object.keys(SNOWBALL_TYPES);
+                const chosen = keys[parseInt(e.key) - 1];
+                if (chosen && PlayerState.unlockedSnowballs.includes(chosen)) {
+                    PlayerState.selectedSnowball = chosen;
+                    UI.renderAmmoSelector();
+                }
+            }
+        });
+    },
+
+    updateHUD() {
+        const lvl = LEVELS[this.levelIndex];
+        document.getElementById('hudLevelNum').textContent = this.levelIndex + 1;
+        document.getElementById('hudLevelName').textContent = lvl.name;
+        document.getElementById('hudTargetsLeft').textContent = this.world.getRemainingTargetsCount();
+        document.getElementById('hudScore').textContent = this.score.toLocaleString();
+        document.getElementById('hudCandyCanes').textContent = PlayerState.candyCanes.toLocaleString();
+        document.getElementById('hudAmmoCount').textContent = this.ammoLeft;
+    },
+
+    checkLevelEndState(dt) {
+        if (this.levelEnded) return;
+
+        const targetsLeft = this.world.getRemainingTargetsCount();
+        const projectilesActive = this.world.projectiles.length > 0;
+
+        if (targetsLeft === 0) {
+            this.levelSettlingTimer += dt;
+            if (this.levelSettlingTimer > 0.95) {
+                this.completeLevel(true);
+            }
+        } else if (this.ammoLeft === 0 && !projectilesActive) {
+            this.levelSettlingTimer += dt;
+            if (this.levelSettlingTimer > 1.35) {
+                this.completeLevel(false);
+            }
+        } else {
+            this.levelSettlingTimer = 0;
+        }
+    },
+
+    completeLevel(won) {
+        this.levelEnded = true;
+        const lvl = LEVELS[this.levelIndex];
+        const modal = document.getElementById('endLevelModal');
+        modal.classList.remove('hidden');
+
+        const ammoBonus = won ? this.ammoLeft * 400 : 0;
+        const totalScore = this.score + ammoBonus;
+        const magnetMult = 1 + PlayerState.upgrades.magnet * 0.2;
+        const canesEarned = Math.max(won ? 45 : 15, Math.round((totalScore / 35) * magnetMult));
+
+        PlayerState.candyCanes += canesEarned;
+
+        let stars = 0;
+        if (won) {
+            stars = 1;
+            if (totalScore >= lvl.starThresholds[1]) stars = 2;
+            if (totalScore >= lvl.starThresholds[2]) stars = 3;
+            PlayerState.levelStars[this.levelIndex] = Math.max(PlayerState.levelStars[this.levelIndex] || 0, stars);
+            AudioFX.playWinFanfare();
+        }
+        PlayerState.save();
+        this.updateHUD();
+
+        document.getElementById('endModalEmoji').textContent = won ? '🎄🌟🎉' : '⛄❄️';
+        document.getElementById('endModalTitle').textContent = won ? 'Festive Victory!' : 'Out of Snowballs!';
+        document.getElementById('endModalSubtitle').textContent = won
+            ? `${lvl.name} cleared in style!`
+            : `${this.world.getRemainingTargetsCount()} target(s) still standing. Upgrade or try again!`;
+
+        const starEl = document.getElementById('endModalStars');
+        starEl.innerHTML = [1, 2, 3].map(s =>
+            `<span class="${s <= stars ? 'opacity-100 scale-110' : 'opacity-25 grayscale'} transition">⭐</span>`
+        ).join('');
+
+        document.getElementById('endLevelScore').textContent = this.score.toLocaleString();
+        document.getElementById('endAmmoBonus').textContent = `+${ammoBonus.toLocaleString()}`;
+        document.getElementById('endCanesEarned').textContent = `+${canesEarned} 🍬`;
+
+        document.getElementById('btnNextLevel').classList.toggle('hidden', !won);
+        document.getElementById('btnRetryLevel').classList.toggle('hidden', won);
+    },
+
+    loop(now) {
+        const dt = Math.min(0.05, (now - this.lastTime) / 1000);
+        this.lastTime = now;
+
+        // Update meter oscillation
+        if (this.controlMode === 'meter' && this.canFire()) {
+            this.meterPower += this.meterDir * dt * 1.15;
+            if (this.meterPower >= 1) {
+                this.meterPower = 1;
+                this.meterDir = -1;
+            } else if (this.meterPower <= 0) {
+                this.meterPower = 0;
+                this.meterDir = 1;
+            }
+            const cursor = document.getElementById('powerMeterCursor');
+            if (cursor) cursor.style.left = `${this.meterPower * 98}%`;
+        }
+
+        // Update ambient snow
+        this.snowflakes.forEach(s => {
+            s.y += s.speedY * dt;
+            s.drift += dt * 1.5;
+            s.x += Math.sin(s.drift) * 18 * dt;
+            if (s.y > 720) {
+                s.y = -10;
+                s.x = Math.random() * 1280;
+            }
+        });
+
+        // Camera shake decay
+        if (this.shakeTime > 0) {
+            this.shakeTime -= dt;
+        } else {
+            this.shakeMagnitude = 0;
+        }
+
+        this.world.step(dt);
+        this.checkLevelEndState(dt);
+        this.updateHUD();
+
+        this.render(now / 1000);
+        requestAnimationFrame(t => this.loop(t));
+    },
+
+    render(timeSec) {
+        const ctx = this.ctx;
+        ctx.save();
+
+        // Fill letterbox background
+        ctx.fillStyle = '#070f1f';
+        ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+
+        // Apply virtual viewport transform + camera shake
+        let shakeX = 0, shakeY = 0;
+        if (this.shakeMagnitude > 0) {
+            shakeX = (Math.random() - 0.5) * this.shakeMagnitude * 2;
+            shakeY = (Math.random() - 0.5) * this.shakeMagnitude * 2;
+        }
+        ctx.translate(this.offsetX + shakeX, this.offsetY + shakeY);
+        ctx.scale(this.scale, this.scale);
+
+        // 1. Twilight Winter Sky Gradient
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+        skyGrad.addColorStop(0, '#09142b');
+        skyGrad.addColorStop(0.55, '#132a4a');
+        skyGrad.addColorStop(1, '#1e3a5f');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(-100, -100, 1480, 820);
+
+        // 2. Aurora Borealis ribbons
+        ctx.save();
+        ctx.globalAlpha = 0.22;
+        const auroraGrad = ctx.createLinearGradient(0, 60, 1280, 260);
+        auroraGrad.addColorStop(0, '#34d399');
+        auroraGrad.addColorStop(0.5, '#38bdf8');
+        auroraGrad.addColorStop(1, '#a855f7');
+        ctx.fillStyle = auroraGrad;
+        ctx.beginPath();
+        ctx.moveTo(0, 180);
+        for (let x = 0; x <= 1280; x += 40) {
+            const y = 135 + Math.sin(x * 0.006 + timeSec * 0.8) * 35 + Math.cos(x * 0.012 - timeSec * 0.5) * 20;
+            ctx.lineTo(x, y);
+        }
+        ctx.lineTo(1280, 260);
+        ctx.lineTo(0, 260);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // 3. Twinkling Stars & Crescent Moon
+        this.bgStars.forEach(st => {
+            const alpha = 0.4 + 0.6 * Math.abs(Math.sin(timeSec * 2 + st.phase));
+            ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+            ctx.beginPath();
+            ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+            ctx.fill();
+        });
+
+        // Glowing Full Moon
+        ctx.save();
+        ctx.fillStyle = '#fef9c3';
+        ctx.shadowColor = '#fef08a';
+        ctx.shadowBlur = 30;
+        ctx.beginPath();
+        ctx.arc(1090, 115, 36, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // 4. Distant Snowy Mountains & Hills
+        ctx.fillStyle = '#173052';
+        ctx.beginPath();
+        ctx.moveTo(-50, GROUND_Y);
+        ctx.lineTo(140, 380);
+        ctx.lineTo(360, 510);
+        ctx.lineTo(590, 340);
+        ctx.lineTo(840, 490);
+        ctx.lineTo(1060, 360);
+        ctx.lineTo(1330, 500);
+        ctx.lineTo(1330, GROUND_Y);
+        ctx.closePath();
+        ctx.fill();
+
+        // Foreground Rolling Snow Drift
+        ctx.fillStyle = '#cbd5e1';
+        ctx.beginPath();
+        ctx.moveTo(-50, GROUND_Y);
+        ctx.quadraticCurveTo(320, 565, 680, 605);
+        ctx.quadraticCurveTo(1020, 635, 1330, 585);
+        ctx.lineTo(1330, GROUND_Y);
+        ctx.closePath();
+        ctx.fill();
+
+        // 5. Render Trees (Behind blocks & baubles)
+        this.world.trees.forEach(t => this.drawTree(ctx, t));
+
+        // 6. Render Blocks
+        this.world.blocks.forEach(b => this.drawBlock(ctx, b));
+
+        // 7. Render Presents & Snowmen
+        this.world.presents.forEach(p => { if (!p.collected) this.drawPresent(ctx, p); });
+        this.world.snowmen.forEach(s => { if (!s.popped) this.drawSnowman(ctx, s); });
+
+        // 8. Render Baubles
+        this.world.baubles.forEach(b => { if (!b.smashed) this.drawBauble(ctx, b); });
+
+        // 9. Trajectory Preview Arc (when aiming)
+        if (this.canFire()) {
+            if (this.controlMode === 'drag' && this.isDragging) {
+                this.drawTrajectory(ctx, this.launchVec.vx, this.launchVec.vy);
+            } else if (this.controlMode === 'meter') {
+                const previewSpeed = (0.32 + this.meterPower * 0.68) * this.getMaxLaunchSpeed();
+                this.drawTrajectory(
+                    ctx,
+                    Math.cos(this.meterAimAngle) * previewSpeed,
+                    Math.sin(this.meterAimAngle) * previewSpeed
+                );
+            }
+        }
+
+        // 10. Render Wooden Sleigh-Catapult & Loaded Snowball
+        this.drawCatapult(ctx);
+
+        // 11. Render Flying Projectiles
+        this.world.projectiles.forEach(p => this.drawProjectile(ctx, p));
+
+        // 12. Render Snow Ground Floor
+        const groundGrad = ctx.createLinearGradient(0, GROUND_Y, 0, 740);
+        groundGrad.addColorStop(0, '#f8fafc');
+        groundGrad.addColorStop(0.25, '#e2e8f0');
+        groundGrad.addColorStop(1, '#94a3b8');
+        ctx.fillStyle = groundGrad;
+        ctx.fillRect(-100, GROUND_Y, 1480, 140);
+
+        // Crisp snow rim highlight
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(-100, GROUND_Y);
+        ctx.lineTo(1380, GROUND_Y);
+        ctx.stroke();
+
+        // 13. Particles & Floating Score Popups
+        this.world.particles.forEach(pt => {
+            ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+            ctx.fillStyle = pt.color;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+            ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+
+        this.world.popups.forEach(pop => {
+            const alpha = Math.min(1, (pop.life / pop.maxLife) * 1.5);
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.font = '700 20px Fredoka, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#0f172a';
+            ctx.fillText(pop.text, pop.x + 2, pop.y + 2);
+            ctx.fillStyle = pop.color;
+            ctx.fillText(pop.text, pop.x, pop.y);
+            ctx.restore();
+        });
+
+        // 14. Ambient Falling Snowflakes
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+        this.snowflakes.forEach(s => {
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            ctx.fill();
+        });
+
+        ctx.restore();
+    },
+
+    drawTree(ctx, t) {
+        ctx.save();
+        ctx.translate(t.x, t.baseY);
+        ctx.rotate(t.swayAngle * 0.25);
+
+        // Trunk
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(-14, -30, 28, 30);
+
+        // 3 Tiered Pine Foliage
+        const tiers = 3;
+        for (let i = 0; i < tiers; i++) {
+            const tierBottom = -24 - i * (t.height * 0.25);
+            const tierTop = tierBottom - t.height * 0.36;
+            const halfW = (t.height * 0.34) * (1 - i * 0.22);
+
+            ctx.fillStyle = i % 2 === 0 ? '#15803d' : '#166534';
+            ctx.beginPath();
+            ctx.moveTo(-halfW, tierBottom);
+            ctx.lineTo(0, tierTop);
+            ctx.lineTo(halfW, tierBottom);
+            ctx.closePath();
+            ctx.fill();
+
+            // Snow frosting on branch tips
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(-halfW + 6, tierBottom - 3);
+            ctx.quadraticCurveTo(0, tierBottom + 6, halfW - 6, tierBottom - 3);
+            ctx.stroke();
+        }
+
+        // Golden Star on top
+        const topY = -t.height - 8;
+        ctx.fillStyle = '#facc15';
+        ctx.shadowColor = '#fde047';
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+            const r = i % 2 === 0 ? 14 : 6;
+            const a = (i * Math.PI) / 5 - Math.PI / 2;
+            const sx = Math.cos(a) * r;
+            const sy = topY + Math.sin(a) * r;
+            if (i === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+    },
+
+    drawBauble(ctx, b) {
+        ctx.save();
+        // String if attached
+        if (!b.detached) {
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(b.x, b.y - b.radius - 10);
+            ctx.lineTo(b.x, b.y - b.radius);
+            ctx.stroke();
+        }
+
+        // Bauble sphere
+        ctx.fillStyle = b.color;
+        ctx.shadowColor = b.color;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        // Specular shine
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+        ctx.beginPath();
+        ctx.arc(b.x - b.radius * 0.32, b.y - b.radius * 0.32, b.radius * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Gold cap
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(b.x - 4, b.y - b.radius - 3, 8, 4);
+        ctx.restore();
+    },
+
+    drawBlock(ctx, b) {
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.rotate(b.angle);
+
+        const hw = b.w / 2;
+        const hh = b.h / 2;
+
+        ctx.fillStyle = b.damagedTimer > 0 ? '#ffffff' : b.color;
+        ctx.beginPath();
+        ctx.roundRect(-hw, -hh, b.w, b.h, 6);
+        ctx.fill();
+
+        // Material details
+        if (b.material === 'candycane') {
+            ctx.save();
+            ctx.clip();
+            ctx.fillStyle = '#ef4444';
+            for (let y = -hh - 30; y < hh + 30; y += 24) {
+                ctx.beginPath();
+                ctx.moveTo(-hw, y);
+                ctx.lineTo(hw, y + 12);
+                ctx.lineTo(hw, y + 22);
+                ctx.lineTo(-hw, y + 10);
+                ctx.closePath();
+                ctx.fill();
+            }
+            ctx.restore();
+        } else if (b.material === 'gingerbread') {
+            // Frosting trim
+            ctx.strokeStyle = '#fef3c7';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(-hw + 3, -hh + 3, b.w - 6, b.h - 6);
+        } else if (b.material === 'ice') {
+            // Diagonal ice reflection streaks
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-hw + 6, -hh + 10);
+            ctx.lineTo(hw - 6, hh - 10);
+            ctx.stroke();
+        }
+
+        // Cracks if below 55% HP
+        if (b.hp < b.maxHp * 0.55) {
+            ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-hw * 0.4, -hh * 0.3);
+            ctx.lineTo(0, 0);
+            ctx.lineTo(hw * 0.3, hh * 0.4);
+            ctx.stroke();
+        }
+
+        ctx.strokeStyle = b.border;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-hw, -hh, b.w, b.h, 6);
+        ctx.stroke();
+
+        ctx.restore();
+    },
+
+    drawPresent(ctx, p) {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        const hw = p.w / 2;
+        const hh = p.h / 2;
+
+        const boxColor = p.style === 'red' ? '#e11d48' : (p.style === 'gold' ? '#d97706' : '#059669');
+        const ribbonColor = p.style === 'gold' ? '#fef08a' : '#fbbf24';
+
+        ctx.fillStyle = boxColor;
+        ctx.beginPath();
+        ctx.roundRect(-hw, -hh, p.w, p.h, 6);
+        ctx.fill();
+
+        // Cross ribbons
+        ctx.fillStyle = ribbonColor;
+        ctx.fillRect(-4, -hh, 8, p.h);
+        ctx.fillRect(-hw, -4, p.w, 8);
+
+        // Bow on top
+        ctx.strokeStyle = ribbonColor;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(-6, -hh - 3, 6, 4, -0.3, 0, Math.PI * 2);
+        ctx.ellipse(6, -hh - 3, 6, 4, 0.3, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.restore();
+    },
+
+    drawSnowman(ctx, s) {
+        ctx.save();
+        ctx.translate(s.x, s.y);
+
+        // Body & Head
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(0, 6, 19, 0, Math.PI * 2);
+        ctx.arc(0, -16, 13, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Red scarf
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(-11, -6, 22, 5);
+
+        // Top hat
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-13, -29, 26, 4);
+        ctx.fillRect(-8, -42, 16, 13);
+
+        // Eyes & Carrot Nose
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(-4, -18, 2, 0, Math.PI * 2);
+        ctx.arc(4, -18, 2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.moveTo(0, -15);
+        ctx.lineTo(-10, -13);
+        ctx.lineTo(0, -11);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.restore();
+    },
+
+    drawCatapult(ctx) {
+        const cx = CATAPULT_POS.x;
+        const cy = CATAPULT_POS.y;
+
+        // Back elastic band (if dragging)
+        const ballPos = this.isDragging ? this.dragCurrent : { x: cx, y: cy };
+
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(cx + 12, cy - 6);
+        ctx.lineTo(ballPos.x, ballPos.y);
+        ctx.stroke();
+
+        // Festive Sleigh Base on Snow
+        ctx.fillStyle = '#991b1b';
+        ctx.beginPath();
+        ctx.roundRect(cx - 58, GROUND_Y - 34, 116, 26, 10);
+        ctx.fill();
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Golden Sleigh Runners
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(cx - 65, GROUND_Y - 3);
+        ctx.lineTo(cx + 62, GROUND_Y - 3);
+        ctx.quadraticCurveTo(cx + 76, GROUND_Y - 3, cx + 74, GROUND_Y - 16);
+        ctx.stroke();
+
+        // Wooden Catapult Y-Fork Post
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(cx - 9, cy - 12, 18, GROUND_Y - cy - 20);
+
+        // Loaded Snowball in pouch (if ready to fire)
+        if (this.canFire()) {
+            const def = SNOWBALL_TYPES[PlayerState.selectedSnowball] || SNOWBALL_TYPES.classic;
+            this.drawProjectile(ctx, {
+                x: ballPos.x,
+                y: ballPos.y,
+                radius: def.radius,
+                color: def.color,
+                accent: def.accent,
+                type: def.id
+            });
+        }
+
+        // Front elastic band
+        ctx.strokeStyle = '#f87171';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(cx - 12, cy - 4);
+        ctx.lineTo(ballPos.x, ballPos.y);
+        ctx.stroke();
+    },
+
+    drawProjectile(ctx, p) {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.accent;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        // Inner detail per snowball type
+        if (p.type === 'boulder') {
+            ctx.strokeStyle = '#e0f2fe';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(-8, -6);
+            ctx.lineTo(2, 4);
+            ctx.lineTo(9, -3);
+            ctx.stroke();
+        } else if (p.type === 'cluster') {
+            ctx.fillStyle = '#0891b2';
+            [-5, 5].forEach(ox => {
+                ctx.beginPath();
+                ctx.arc(ox, 2, 4, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        } else if (p.type === 'present') {
+            ctx.fillStyle = '#fbbf24';
+            ctx.fillRect(-3, -p.radius + 3, 6, (p.radius - 3) * 2);
+            ctx.fillRect(-p.radius + 3, -3, (p.radius - 3) * 2, 6);
+        } else if (p.type === 'rocket') {
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath();
+            ctx.arc(0, 0, 6, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        ctx.restore();
+    },
+
+    drawTrajectory(ctx, vx, vy) {
+        const dots = 16 + PlayerState.upgrades.sight * 7;
+        const stepDt = 0.055;
+        ctx.save();
+        for (let i = 1; i <= dots; i++) {
+            const t = i * stepDt;
+            const px = CATAPULT_POS.x + vx * t;
+            const py = CATAPULT_POS.y + vy * t + 0.5 * this.world.gravity * t * t;
+            if (py > GROUND_Y) break;
+
+            const alpha = Math.max(0.15, 1 - i / (dots + 2));
+            ctx.fillStyle = `rgba(254, 240, 138, ${alpha})`;
+            ctx.beginPath();
+            ctx.arc(px, py, 4.2 * (1 - i / (dots * 1.6)), 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+};
+
+/**
+ * ============================================================================
+ * UI MODALS & SHOP RENDERER
+ * ============================================================================
+ */
+const UI = {
+    startGame() {
+        AudioFX.init();
+        document.getElementById('welcomeModal').classList.add('hidden');
+    },
+
+    openShop() {
+        document.getElementById('endLevelModal').classList.add('hidden');
+        document.getElementById('shopModal').classList.remove('hidden');
+        this.renderShop();
+    },
+
+    closeShop() {
+        document.getElementById('shopModal').classList.add('hidden');
+        this.renderAmmoSelector();
+        Game.updateHUD();
+        if (Game.levelEnded) {
+            document.getElementById('endLevelModal').classList.remove('hidden');
+        }
+    },
+
+    openLevels() {
+        document.getElementById('levelSelectModal').classList.remove('hidden');
+        const grid = document.getElementById('levelGrid');
+        grid.innerHTML = LEVELS.map((lvl, idx) => {
+            const stars = PlayerState.levelStars[idx] || 0;
+            const isCurrent = idx === Game.levelIndex;
+            return `
+                <button onclick="UI.selectLevel(${idx})" class="text-left p-4 rounded-2xl border ${isCurrent ? 'bg-sky-950/80 border-sky-400' : 'bg-slate-800/80 border-slate-700 hover:border-slate-500'} transition flex items-center justify-between">
+                    <div>
+                        <div class="text-xs font-bold uppercase text-sky-300">Level ${idx + 1}</div>
+                        <div class="font-festive text-lg font-bold text-white">${lvl.name}</div>
+                    </div>
+                    <div class="text-lg">
+                        ${[1, 2, 3].map(s => `<span class="${s <= stars ? 'opacity-100' : 'opacity-25 grayscale'}">⭐</span>`).join('')}
+                    </div>
+                </button>
+            `;
+        }).join('');
+    },
+
+    closeLevels() {
+        document.getElementById('levelSelectModal').classList.add('hidden');
+    },
+
+    selectLevel(idx) {
+        this.closeLevels();
+        Game.loadLevel(idx);
+    },
+
+    renderAmmoSelector() {
+        const bar = document.getElementById('ammoSelectorBar');
+        bar.innerHTML = Object.values(SNOWBALL_TYPES).map((sb, idx) => {
+            const unlocked = PlayerState.unlockedSnowballs.includes(sb.id);
+            const selected = PlayerState.selectedSnowball === sb.id;
+
+            if (!unlocked) {
+                return `
+                    <button onclick="UI.openShop()" title="Unlock ${sb.name} in Shop (${sb.cost} 🍬)" class="px-2.5 py-1.5 rounded-xl bg-slate-800/60 border border-slate-700/70 opacity-55 hover:opacity-90 flex items-center gap-1.5 text-xs transition">
+                        <span>🔒</span>
+                        <span class="hidden md:inline font-semibold text-slate-300">${sb.name.split(' ')[0]}</span>
+                    </button>
+                `;
+            }
+
+            return `
+                <button onclick="UI.selectSnowball('${sb.id}')" title="${sb.name}: ${sb.desc}" class="px-3 py-1.5 rounded-xl border transition flex items-center gap-1.5 ${selected ? 'bg-sky-600 border-sky-300 text-white shadow-lg scale-105' : 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-750'}">
+                    <span class="text-base">${sb.icon}</span>
+                    <div class="text-left hidden sm:block">
+                        <div class="text-xs font-bold leading-none">${sb.name.split(' ')[0]}</div>
+                        <div class="text-[9px] text-sky-200 leading-tight">[${idx + 1}]</div>
+                    </div>
+                </button>
+            `;
+        }).join('');
+    },
+
+    selectSnowball(id) {
+        if (!PlayerState.unlockedSnowballs.includes(id)) return;
+        PlayerState.selectedSnowball = id;
+        PlayerState.save();
+        this.renderAmmoSelector();
+    },
+
+    buySnowball(id) {
+        const sb = SNOWBALL_TYPES[id];
+        if (!sb || PlayerState.unlockedSnowballs.includes(id)) return;
+        if (PlayerState.candyCanes >= sb.cost) {
+            PlayerState.candyCanes -= sb.cost;
+            PlayerState.unlockedSnowballs.push(id);
+            PlayerState.selectedSnowball = id;
+            PlayerState.save();
+            AudioFX.playBaubleChime();
+            this.renderShop();
+            this.renderAmmoSelector();
+            Game.updateHUD();
+        }
+    },
+
+    buyUpgrade(id) {
+        const up = UPGRADE_DEFS[id];
+        const tier = PlayerState.upgrades[id] || 0;
+        if (!up || tier >= up.maxTier) return;
+        const cost = up.costs[tier];
+        if (PlayerState.candyCanes >= cost) {
+            PlayerState.candyCanes -= cost;
+            PlayerState.upgrades[id] = tier + 1;
+            if (id === 'ammo' && !Game.levelEnded) {
+                Game.ammoLeft++;
+            }
+            PlayerState.save();
+            AudioFX.playBaubleChime();
+            this.renderShop();
+            Game.updateHUD();
+        }
+    },
+
+    renderShop() {
+        document.getElementById('shopCandyCanes').textContent = PlayerState.candyCanes.toLocaleString();
+
+        // Render Snowballs
+        const sbGrid = document.getElementById('shopSnowballsGrid');
+        sbGrid.innerHTML = Object.values(SNOWBALL_TYPES).map(sb => {
+            const unlocked = PlayerState.unlockedSnowballs.includes(sb.id);
+            const canAfford = PlayerState.candyCanes >= sb.cost;
+            return `
+                <div class="bg-slate-800/80 border ${unlocked ? 'border-emerald-500/50' : 'border-slate-700'} rounded-2xl p-4 flex flex-col justify-between gap-3">
+                    <div class="flex items-start gap-3">
+                        <div class="text-3xl bg-slate-900 p-2.5 rounded-xl border border-slate-700">${sb.icon}</div>
+                        <div>
+                            <div class="font-festive font-bold text-white text-base">${sb.name}</div>
+                            <p class="text-xs text-slate-300 mt-0.5 leading-relaxed">${sb.desc}</p>
+                        </div>
+                    </div>
+                    <div class="flex justify-end">
+                        ${unlocked
+                            ? `<span class="px-3 py-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 text-xs font-bold border border-emerald-500/40">✓ Unlocked</span>`
+                            : `<button onclick="UI.buySnowball('${sb.id}')" ${canAfford ? '' : 'disabled'} class="px-4 py-1.5 rounded-xl text-xs font-bold transition ${canAfford ? 'bg-rose-600 hover:bg-rose-500 text-white shadow' : 'bg-slate-700 text-slate-400 cursor-not-allowed'}">Unlock • ${sb.cost} 🍬</button>`
+                        }
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        // Render Catapult Upgrades
+        const upGrid = document.getElementById('shopUpgradesGrid');
+        upGrid.innerHTML = Object.values(UPGRADE_DEFS).map(up => {
+            const tier = PlayerState.upgrades[up.id] || 0;
+            const maxed = tier >= up.maxTier;
+            const cost = maxed ? 0 : up.costs[tier];
+            const canAfford = !maxed && PlayerState.candyCanes >= cost;
+
+            const pips = Array.from({ length: up.maxTier }, (_, i) =>
+                `<span class="h-2 flex-1 rounded-full ${i < tier ? 'bg-amber-400' : 'bg-slate-700'}"></span>`
+            ).join('');
+
+            return `
+                <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-4 flex flex-col justify-between gap-3">
+                    <div class="flex items-start gap-3">
+                        <div class="text-3xl bg-slate-900 p-2.5 rounded-xl border border-slate-700">${up.icon}</div>
+                        <div class="flex-1">
+                            <div class="flex justify-between items-center">
+                                <span class="font-festive font-bold text-white text-base">${up.name}</span>
+                                <span class="text-[11px] font-bold text-amber-300">Tier ${tier}/${up.maxTier}</span>
+                            </div>
+                            <p class="text-xs text-slate-300 mt-0.5">${up.desc}</p>
+                            <div class="flex gap-1 mt-2">${pips}</div>
+                        </div>
+                    </div>
+                    <div class="flex justify-end">
+                        ${maxed
+                            ? `<span class="px-3 py-1.5 rounded-xl bg-amber-400/20 text-amber-300 text-xs font-bold border border-amber-400/40">★ MAXED</span>`
+                            : `<button onclick="UI.buyUpgrade('${up.id}')" ${canAfford ? '' : 'disabled'} class="px-4 py-1.5 rounded-xl text-xs font-bold transition ${canAfford ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow' : 'bg-slate-700 text-slate-400 cursor-not-allowed'}">Upgrade • ${cost} 🍬</button>`
+                        }
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+};
+
+// Boot game once DOM & fonts are ready
+window.onload = () => {
+    Game.init();
+};
+</script>
+</body>
+</html>
