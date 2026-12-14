@@ -1,0 +1,1983 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sleigh Dogfight: North Pole Airspace</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #050b18;
+            font-family: 'Inter', sans-serif;
+        }
+        h1, h2, h3, .font-festive {
+            font-family: 'Fredoka', sans-serif;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .kbd {
+            display: inline-block;
+            padding: 2px 6px;
+            font-size: 11px;
+            font-weight: 800;
+            line-height: 1.2;
+            color: #f8fafc;
+            background: rgba(30, 41, 59, 0.9);
+            border: 1px solid rgba(148, 163, 184, 0.45);
+            border-bottom-width: 2.5px;
+            border-radius: 6px;
+            font-family: monospace;
+        }
+        @keyframes pulseFast {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.45; }
+        }
+        .overheat-blink {
+            animation: pulseFast 0.35s infinite;
+        }
+    </style>
+</head>
+<body class="relative text-white">
+
+    <!-- Main Game Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Top Battle HUD -->
+    <div id="topHud" class="absolute top-0 left-0 right-0 p-3 md:p-4 flex items-start justify-between gap-2 pointer-events-none z-10">
+
+        <!-- PLAYER 1 HUD (Left - Red Sleigh) -->
+        <div class="bg-slate-950/80 border-2 border-rose-500/60 backdrop-blur-md rounded-2xl p-2.5 md:p-3.5 w-60 sm:w-72 shadow-xl">
+            <div class="flex items-center justify-between mb-1.5">
+                <div class="flex items-center gap-2">
+                    <span class="text-lg">🎅</span>
+                    <span class="font-festive font-bold text-rose-400 text-sm md:text-base tracking-wide">P1 CRIMSON</span>
+                </div>
+                <!-- Round Wins Pips -->
+                <div id="p1ScorePips" class="flex items-center gap-1"></div>
+            </div>
+
+            <!-- Health Bar -->
+            <div class="mb-2">
+                <div class="flex justify-between text-[10px] font-bold uppercase text-slate-300 mb-0.5">
+                    <span>Sleigh Hull</span>
+                    <span id="p1HpText">100%</span>
+                </div>
+                <div class="h-3 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+                    <div id="p1HpBar" class="h-full bg-gradient-to-r from-rose-600 to-red-400 transition-all duration-150" style="width: 100%;"></div>
+                </div>
+            </div>
+
+            <!-- Machine Gun Heat & Active Power-up -->
+            <div class="flex items-center gap-2">
+                <div class="flex-1">
+                    <div class="flex justify-between text-[9px] font-bold uppercase text-slate-400 mb-0.5">
+                        <span id="p1HeatLabel">Barrel Heat</span>
+                        <span id="p1HeatPct">0%</span>
+                    </div>
+                    <div class="h-2 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+                        <div id="p1HeatBar" class="h-full bg-gradient-to-r from-sky-400 via-amber-400 to-rose-500 transition-all duration-75" style="width: 0%;"></div>
+                    </div>
+                </div>
+                <div id="p1PowerBadge" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[10px] font-bold text-amber-300 whitespace-nowrap">
+                    ❄️ STD
+                </div>
+            </div>
+        </div>
+
+        <!-- CENTER MATCH INFO & CONTROLS -->
+        <div class="flex flex-col items-center gap-1.5 pointer-events-auto">
+            <div class="bg-slate-950/85 border border-slate-700/80 backdrop-blur-md px-4 py-1.5 rounded-2xl shadow-lg flex items-center gap-3">
+                <div class="text-center">
+                    <div class="text-[10px] uppercase tracking-widest text-sky-300 font-bold">Round <span id="hudRoundNum">1</span></div>
+                    <div class="font-festive text-sm md:text-base font-bold text-white">First to <span id="hudTargetWins">2</span></div>
+                </div>
+                <div class="h-6 w-px bg-slate-700"></div>
+                <button id="btnFlightMode" onclick="Game.toggleFlightMode()" title="Switch Flight Controls" class="px-2.5 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-amber-300 transition">
+                    ✈️ Classic Dogfight
+                </button>
+                <button id="btnMusic" onclick="AudioFX.toggleMusic()" title="Toggle Chiptune Holiday Music" class="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs transition">
+                    🎵
+                </button>
+                <button id="btnMute" onclick="AudioFX.toggleMute()" title="Mute All Audio" class="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs transition">
+                    🔊
+                </button>
+                <button onclick="UI.openHelp()" title="Controls & Rules" class="px-2.5 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-sky-300 transition">
+                    ?
+                </button>
+            </div>
+        </div>
+
+        <!-- PLAYER 2 HUD (Right - Emerald/Frost Sleigh) -->
+        <div class="bg-slate-950/80 border-2 border-emerald-400/60 backdrop-blur-md rounded-2xl p-2.5 md:p-3.5 w-60 sm:w-72 shadow-xl">
+            <div class="flex items-center justify-between mb-1.5">
+                <!-- Round Wins Pips -->
+                <div id="p2ScorePips" class="flex items-center gap-1"></div>
+                <div class="flex items-center gap-2">
+                    <span id="p2HudName" class="font-festive font-bold text-emerald-400 text-sm md:text-base tracking-wide">P2 EMERALD</span>
+                    <span id="p2HudIcon" class="text-lg">🤶</span>
+                </div>
+            </div>
+
+            <!-- Health Bar -->
+            <div class="mb-2">
+                <div class="flex justify-between text-[10px] font-bold uppercase text-slate-300 mb-0.5">
+                    <span>Sleigh Hull</span>
+                    <span id="p2HpText">100%</span>
+                </div>
+                <div class="h-3 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+                    <div id="p2HpBar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-300 transition-all duration-150" style="width: 100%;"></div>
+                </div>
+            </div>
+
+            <!-- Machine Gun Heat & Active Power-up -->
+            <div class="flex items-center gap-2">
+                <div id="p2PowerBadge" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-[10px] font-bold text-amber-300 whitespace-nowrap">
+                    ❄️ STD
+                </div>
+                <div class="flex-1">
+                    <div class="flex justify-between text-[9px] font-bold uppercase text-slate-400 mb-0.5">
+                        <span id="p2HeatLabel">Barrel Heat</span>
+                        <span id="p2HeatPct">0%</span>
+                    </div>
+                    <div class="h-2 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+                        <div id="p2HeatBar" class="h-full bg-gradient-to-r from-sky-400 via-amber-400 to-rose-500 transition-all duration-75" style="width: 0%;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Subtle Bottom Controls Strip -->
+    <div id="controlsStrip" class="absolute bottom-2 left-3 right-3 flex justify-between items-center pointer-events-none text-[11px] text-slate-200/85 z-10">
+        <div class="bg-slate-950/70 backdrop-blur-sm border border-rose-500/30 px-3 py-1 rounded-xl flex items-center gap-2">
+            <span class="font-bold text-rose-400">P1:</span>
+            <span id="p1ControlHint"><span class="kbd">W</span> Thrust <span class="kbd">A</span><span class="kbd">D</span> Steer <span class="kbd">S</span> Flip <span class="kbd">SPACE</span> Fire <span class="kbd">E</span> Special</span>
+        </div>
+        <div id="p2ControlStrip" class="bg-slate-950/70 backdrop-blur-sm border border-emerald-500/30 px-3 py-1 rounded-xl flex items-center gap-2">
+            <span id="p2ControlLabel" class="font-bold text-emerald-400">P2:</span>
+            <span id="p2ControlHint"><span class="kbd">↑</span> Thrust <span class="kbd">←</span><span class="kbd">→</span> Steer <span class="kbd">↓</span> Flip <span class="kbd">ENTER</span>/<span class="kbd">/</span> Fire <span class="kbd">SHIFT</span>/<span class="kbd">.</span> Special</span>
+        </div>
+    </div>
+
+    <!-- Title / Setup Overlay Modal -->
+    <div id="startModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 z-50">
+        <div class="bg-gradient-to-b from-slate-900 to-slate-950 border-2 border-sky-400/40 rounded-3xl max-w-2xl w-full p-5 md:p-7 shadow-2xl text-center max-h-[95vh] overflow-y-auto">
+            <div class="text-4xl md:text-5xl mb-1.5">🛷❄️🦌🎄</div>
+            <div id="setupSubtitleBadge" class="inline-block bg-rose-600/30 border border-rose-400/50 text-rose-300 text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full mb-1.5">
+                1P vs Bot &amp; 2P Shared Keyboard Showdown
+            </div>
+            <h1 class="font-festive text-3xl md:text-4xl font-bold text-white mb-2">
+                Sleigh Dogfight: <span class="text-sky-400">North Pole Airspace</span>
+            </h1>
+            <p class="text-slate-300 text-xs md:text-sm mb-4 max-w-xl mx-auto">
+                Take to the starry aurora skies in turbo-powered Santa sleighs! Unleash rapid-fire snowball machine guns and grab parachuting gift crates to rule the North Pole skies.
+            </p>
+
+            <!-- Mode & Bot Difficulty Selector -->
+            <div class="flex flex-wrap items-center justify-center gap-2.5 mb-4">
+                <div class="bg-slate-800/90 border border-slate-700 p-1.5 rounded-2xl flex items-center gap-1.5 text-xs">
+                    <button id="setupMode1P" onclick="Game.setGameMode('1p')" class="px-3.5 py-1.5 rounded-xl bg-rose-600 text-white font-bold shadow transition">
+                        🤖 1P VS BOT
+                    </button>
+                    <button id="setupMode2P" onclick="Game.setGameMode('2p')" class="px-3.5 py-1.5 rounded-xl bg-slate-700/70 text-slate-300 hover:text-white font-bold transition">
+                        👥 2P LOCAL
+                    </button>
+                </div>
+
+                <!-- Bot Difficulty Pill (Shown when 1P VS BOT is active) -->
+                <div id="botDifficultyBox" class="bg-slate-800/90 border border-emerald-500/40 p-1.5 rounded-2xl flex items-center gap-1 text-xs">
+                    <span class="text-emerald-300 font-bold px-2">Bot:</span>
+                    <button id="setupDiffEasy" onclick="Game.setBotDifficulty('easy')" class="px-2.5 py-1.5 rounded-xl bg-slate-700/70 text-slate-300 hover:text-white font-bold transition">
+                        Elf Rookie
+                    </button>
+                    <button id="setupDiffMedium" onclick="Game.setBotDifficulty('medium')" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white font-bold shadow transition">
+                        Toymaker Ace
+                    </button>
+                    <button id="setupDiffHard" onclick="Game.setBotDifficulty('hard')" class="px-2.5 py-1.5 rounded-xl bg-slate-700/70 text-slate-300 hover:text-white font-bold transition">
+                        Krampus King
+                    </button>
+                </div>
+            </div>
+
+            <!-- Two-Player / Bot Controls Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left mb-4">
+                <div class="bg-rose-950/40 border border-rose-500/40 rounded-2xl p-3.5">
+                    <div class="font-festive font-bold text-rose-400 text-base mb-1.5 flex items-center gap-2">
+                        <span>🎅</span> Player 1 (Crimson Sleigh)
+                    </div>
+                    <ul id="setupP1CardList" class="text-xs text-slate-200 space-y-1">
+                        <li><span class="kbd">W</span> or <span class="kbd">↑</span> — Reindeer Thrust / Climb</li>
+                        <li><span class="kbd">A</span>/<span class="kbd">D</span> or <span class="kbd">←</span>/<span class="kbd">→</span> — Pitch &amp; Steer</li>
+                        <li><span class="kbd">S</span> or <span class="kbd">↓</span> — Immelmann Half-Loop Flip</li>
+                        <li><span class="kbd">SPACE</span> or <span class="kbd">ENTER</span> — Snowball Machine Gun</li>
+                        <li><span class="kbd">E</span> or <span class="kbd">SHIFT</span> — Launch Gift Power-Up</li>
+                    </ul>
+                </div>
+
+                <div id="setupP2Card" class="bg-emerald-950/40 border border-emerald-500/40 rounded-2xl p-3.5">
+                    <div id="setupP2CardTitle" class="font-festive font-bold text-emerald-400 text-base mb-1.5 flex items-center gap-2">
+                        <span>🤖</span> AI Opponent: Toymaker Ace
+                    </div>
+                    <div id="setupP2BotDesc" class="text-xs text-slate-200 space-y-1.5 leading-relaxed">
+                        <p>• <strong class="text-emerald-300">Tactical Piloting:</strong> Uses banking turns, Immelmann flips, and ground-avoidance maneuvers.</p>
+                        <p>• <strong class="text-amber-300">Smart Gunners:</strong> Leads shots based on your velocity, manages gun heat, and hunts parachuting gift crates!</p>
+                    </div>
+                    <ul id="setupP2CardList" class="hidden text-xs text-slate-200 space-y-1">
+                        <li><span class="kbd">↑</span> — Reindeer Thrust / Climb</li>
+                        <li><span class="kbd">←</span> / <span class="kbd">→</span> — Pitch &amp; Bank Steer</li>
+                        <li><span class="kbd">↓</span> — Airbrake &amp; Immelmann Flip</li>
+                        <li><span class="kbd">ENTER</span> (or <span class="kbd">/</span>) — Snowball Machine Gun</li>
+                        <li><span class="kbd">SHIFT</span> (or <span class="kbd">.</span>) — Launch Gift Power-Up</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Match Settings Row -->
+            <div class="flex flex-wrap items-center justify-center gap-3 mb-5">
+                <div class="bg-slate-800/80 border border-slate-700 px-3 py-2 rounded-2xl flex items-center gap-2 text-xs">
+                    <span class="text-slate-400 font-bold">Flight Style:</span>
+                    <button id="setupFlightClassic" onclick="Game.setFlightMode('classic')" class="px-2.5 py-1 rounded-lg bg-sky-600 text-white font-bold">Classic Dogfight</button>
+                    <button id="setupFlightArcade" onclick="Game.setFlightMode('arcade')" class="px-2.5 py-1 rounded-lg bg-slate-700 text-slate-300 font-bold">Easy 8-Way</button>
+                </div>
+
+                <div class="bg-slate-800/80 border border-slate-700 px-3 py-2 rounded-2xl flex items-center gap-2 text-xs">
+                    <span class="text-slate-400 font-bold">Match Length:</span>
+                    <button id="setupWins2" onclick="Game.setTargetWins(2)" class="px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold">Best of 3</button>
+                    <button id="setupWins3" onclick="Game.setTargetWins(3)" class="px-2.5 py-1 rounded-lg bg-slate-700 text-slate-300 font-bold">Best of 5</button>
+                </div>
+            </div>
+
+            <button onclick="UI.startMatch()" class="w-full py-3.5 px-6 bg-gradient-to-r from-rose-600 via-amber-500 to-emerald-600 hover:brightness-110 text-white font-festive text-xl font-bold rounded-2xl shadow-xl transition transform hover:scale-[1.01] active:scale-95">
+                Launch Sleighs! 🎄✈️
+            </button>
+        </div>
+    </div>
+
+    <!-- Round / Match Over Modal -->
+    <div id="roundEndModal" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 z-40">
+        <div class="bg-gradient-to-b from-slate-900 to-slate-950 border-2 border-amber-400/50 rounded-3xl max-w-md w-full p-6 md:p-7 text-center shadow-2xl">
+            <div id="roundEndEmoji" class="text-5xl mb-2">🏆🎅</div>
+            <h2 id="roundEndTitle" class="font-festive text-3xl font-bold text-white mb-1">Player 1 Wins the Round!</h2>
+            <p id="roundEndSubtitle" class="text-slate-300 text-sm mb-5">Opponent deployed festive parachute safely into the snow!</p>
+
+            <!-- Match Scoreboard -->
+            <div class="flex items-center justify-center gap-6 bg-slate-800/80 border border-slate-700 rounded-2xl p-4 mb-5">
+                <div class="text-center">
+                    <div class="text-xs font-bold text-rose-400 uppercase">P1 Crimson</div>
+                    <div id="roundScoreP1" class="font-festive text-3xl font-bold text-white">1</div>
+                </div>
+                <div class="font-festive text-xl text-slate-500">VS</div>
+                <div class="text-center">
+                    <div id="roundEndP2Label" class="text-xs font-bold text-emerald-400 uppercase">P2 Emerald</div>
+                    <div id="roundScoreP2" class="font-festive text-3xl font-bold text-white">0</div>
+                </div>
+            </div>
+
+            <!-- Round Accuracy Stats -->
+            <div class="grid grid-cols-2 gap-3 text-xs bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 mb-6">
+                <div class="text-left border-r border-slate-800 pr-2">
+                    <div class="font-bold text-rose-400 mb-1">P1 Stats</div>
+                    <div class="text-slate-300">Snowballs Fired: <span id="p1StatShots" class="font-bold text-white">0</span></div>
+                    <div class="text-slate-300">Direct Hits: <span id="p1StatHits" class="font-bold text-white">0</span></div>
+                </div>
+                <div class="text-left pl-2">
+                    <div id="roundEndP2StatHeader" class="font-bold text-emerald-400 mb-1">P2 Stats</div>
+                    <div class="text-slate-300">Snowballs Fired: <span id="p2StatShots" class="font-bold text-white">0</span></div>
+                    <div class="text-slate-300">Direct Hits: <span id="p2StatHits" class="font-bold text-white">0</span></div>
+                </div>
+            </div>
+
+            <button id="btnNextRound" onclick="Game.nextRound()" class="w-full py-3.5 px-6 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-festive text-lg font-bold rounded-2xl shadow-lg transition">
+                Next Round ➔
+            </button>
+            <button id="btnNewMatch" onclick="Game.resetMatch()" class="hidden w-full py-3.5 px-6 bg-gradient-to-r from-amber-500 to-rose-600 hover:brightness-110 text-white font-festive text-lg font-bold rounded-2xl shadow-lg transition">
+                Play Rematch! 🔄
+            </button>
+        </div>
+    </div>
+
+<script>
+/**
+ * ============================================================================
+ * PROCEDURAL WEB AUDIO ENGINE (Sound Effects + Optional Holiday Battle Loop)
+ * ============================================================================
+ */
+const AudioFX = {
+    ctx: null,
+    muted: false,
+    musicEnabled: false,
+    musicTimer: null,
+    noteIndex: 0,
+
+    init() {
+        if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
+    },
+
+    toggleMute() {
+        this.muted = !this.muted;
+        document.getElementById('btnMute').textContent = this.muted ? '🔇' : '🔊';
+        if (this.muted && this.musicTimer) {
+            clearInterval(this.musicTimer);
+            this.musicTimer = null;
+        } else if (!this.muted && this.musicEnabled) {
+            this.startMusicLoop();
+        }
+    },
+
+    toggleMusic() {
+        this.init();
+        this.musicEnabled = !this.musicEnabled;
+        const btn = document.getElementById('btnMusic');
+        btn.classList.toggle('bg-emerald-600', this.musicEnabled);
+        btn.classList.toggle('bg-slate-800', !this.musicEnabled);
+
+        if (this.musicEnabled && !this.muted) {
+            this.startMusicLoop();
+        } else if (this.musicTimer) {
+            clearInterval(this.musicTimer);
+            this.musicTimer = null;
+        }
+    },
+
+    startMusicLoop() {
+        if (this.musicTimer) clearInterval(this.musicTimer);
+        // Upbeat chiptune Carol of the Bells / Deck the Halls battle ostinato
+        const melody = [
+            659.25, 587.33, 659.25, 523.25,
+            659.25, 587.33, 659.25, 523.25,
+            783.99, 698.46, 659.25, 587.33,
+            523.25, 587.33, 659.25, 523.25
+        ];
+        this.noteIndex = 0;
+        this.musicTimer = setInterval(() => {
+            if (this.muted || !this.musicEnabled || !this.ctx) return;
+            const now = this.ctx.currentTime;
+            const freq = melody[this.noteIndex % melody.length];
+            this.noteIndex++;
+
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(0.045, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.17);
+        }, 190);
+    },
+
+    playMachineGun(pitchShift = 1.0) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520 * pitchShift, now);
+        osc.frequency.exponentialRampToValueAtTime(140 * pitchShift, now + 0.065);
+
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.075);
+    },
+
+    playSpecialFire() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(280, now);
+        osc.frequency.exponentialRampToValueAtTime(760, now + 0.22);
+
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.25);
+    },
+
+    playHit() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(170, now);
+        osc.frequency.exponentialRampToValueAtTime(55, now + 0.08);
+
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.09);
+    },
+
+    playPowerup() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [880, 1174.66, 1567.98].forEach((f, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f, now + idx * 0.05);
+            gain.gain.setValueAtTime(0.12, now + idx * 0.05);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.05 + 0.22);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + idx * 0.05);
+            osc.stop(now + idx * 0.05 + 0.24);
+        });
+    },
+
+    playFlip() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(640, now + 0.14);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.16);
+    },
+
+    playRoundWin() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((f, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(f, now + idx * 0.1);
+            gain.gain.setValueAtTime(0.18, now + idx * 0.1);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.1 + 0.35);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + idx * 0.1);
+            osc.stop(now + idx * 0.1 + 0.36);
+        });
+    }
+};
+
+/**
+ * ============================================================================
+ * POWER-UP CRATE DEFINITIONS
+ * ============================================================================
+ */
+const POWERUP_TYPES = {
+    spread: {
+        id: 'spread',
+        label: '🔥 TRIPLE CANNON',
+        color: '#f97316',
+        duration: 8.5,
+        instant: false
+    },
+    missile: {
+        id: 'missile',
+        label: '🍬 CANDY HOMING (3x)',
+        color: '#f43f5e',
+        charges: 3,
+        instant: false
+    },
+    mega: {
+        id: 'mega',
+        label: '🧊 MEGA BOULDER (2x)',
+        color: '#38bdf8',
+        charges: 2,
+        instant: false
+    },
+    shield: {
+        id: 'shield',
+        label: '🛡️ FROST SHIELD',
+        color: '#22d3ee',
+        duration: 7.5,
+        instant: false
+    },
+    repair: {
+        id: 'repair',
+        label: '❤️ +35% HULL REPAIR',
+        color: '#4ade80',
+        instant: true
+    }
+};
+
+/**
+ * ============================================================================
+ * VIRTUAL ARENA & GAME CONTROLLER (1280 x 720 Logical Resolution)
+ * ============================================================================
+ */
+const ARENA_W = 1280;
+const ARENA_H = 720;
+const GROUND_Y = 645;
+
+const BOT_CONFIGS = {
+    easy: {
+        label: 'Elf Rookie',
+        turnRateScale: 0.68,
+        aimCone: 0.34,
+        leadFactor: 0.25,
+        inaccuracy: 0.14,
+        burstMaxHeat: 55,
+        reactionDelay: 0.32,
+        crateInterest: 0.45,
+        flipChance: 0.35
+    },
+    medium: {
+        label: 'Toymaker Ace',
+        turnRateScale: 0.88,
+        aimCone: 0.23,
+        leadFactor: 0.72,
+        inaccuracy: 0.055,
+        burstMaxHeat: 78,
+        reactionDelay: 0.16,
+        crateInterest: 0.8,
+        flipChance: 0.75
+    },
+    hard: {
+        label: 'Krampus King',
+        turnRateScale: 1.0,
+        aimCone: 0.17,
+        leadFactor: 1.0,
+        inaccuracy: 0.015,
+        burstMaxHeat: 90,
+        reactionDelay: 0.07,
+        crateInterest: 1.0,
+        flipChance: 0.98
+    }
+};
+
+const Game = {
+    canvas: null,
+    ctx: null,
+    scale: 1,
+    offsetX: 0,
+    offsetY: 0,
+
+    gameMode: '1p', // '1p' | '2p'
+    botDifficulty: 'medium', // 'easy' | 'medium' | 'hard'
+    flightMode: 'classic', // 'classic' | 'arcade'
+    targetWins: 2,
+    roundNum: 1,
+    scores: [0, 0],
+    roundActive: false,
+    matchStarted: false,
+
+    players: [],
+    bullets: [],
+    crates: [],
+    particles: [],
+    popups: [],
+    parachutes: [],
+    villageHouses: [],
+    stars: [],
+    snowflakes: [],
+
+    keys: {},
+    crateSpawnTimer: 4.5,
+    shakeTime: 0,
+    shakeMag: 0,
+    lastTime: 0,
+
+    init() {
+        this.canvas = document.getElementById('gameCanvas');
+        this.ctx = this.canvas.getContext('2d');
+
+        this.generateScenery();
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+        this.bindKeyboard();
+
+        this.setGameMode('1p');
+        this.setBotDifficulty('medium');
+        this.resetPlayersForRound();
+        this.updateScorePips();
+
+        this.lastTime = performance.now();
+        requestAnimationFrame(t => this.loop(t));
+    },
+
+    resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this.canvas.width = window.innerWidth * dpr;
+        this.canvas.height = window.innerHeight * dpr;
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const scaleX = window.innerWidth / ARENA_W;
+        const scaleY = window.innerHeight / ARENA_H;
+        this.scale = Math.min(scaleX, scaleY);
+        this.offsetX = (window.innerWidth - ARENA_W * this.scale) * 0.5;
+        this.offsetY = (window.innerHeight - ARENA_H * this.scale) * 0.5;
+    },
+
+    setGameMode(mode) {
+        this.gameMode = mode;
+        const is1P = mode === '1p';
+
+        document.getElementById('setupMode1P').className = is1P
+            ? 'px-3.5 py-1.5 rounded-xl bg-rose-600 text-white font-bold shadow transition'
+            : 'px-3.5 py-1.5 rounded-xl bg-slate-700/70 text-slate-300 hover:text-white font-bold transition';
+        document.getElementById('setupMode2P').className = !is1P
+            ? 'px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white font-bold shadow transition'
+            : 'px-3.5 py-1.5 rounded-xl bg-slate-700/70 text-slate-300 hover:text-white font-bold transition';
+
+        document.getElementById('botDifficultyBox').classList.toggle('hidden', !is1P);
+        document.getElementById('setupP2BotDesc').classList.toggle('hidden', !is1P);
+        document.getElementById('setupP2CardList').classList.toggle('hidden', is1P);
+
+        const diffLabel = BOT_CONFIGS[this.botDifficulty].label;
+        document.getElementById('setupP2CardTitle').innerHTML = is1P
+            ? `<span>🤖</span> AI Bot: ${diffLabel}`
+            : `<span>🤶</span> Player 2 (Emerald Sleigh)`;
+
+        document.getElementById('p2HudName').textContent = is1P ? `BOT (${diffLabel.split(' ')[1].toUpperCase()})` : 'P2 EMERALD';
+        document.getElementById('p2HudIcon').textContent = is1P ? '🤖' : '🤶';
+
+        this.updateControlHints();
+    },
+
+    setBotDifficulty(diff) {
+        this.botDifficulty = diff;
+        ['easy', 'medium', 'hard'].forEach(d => {
+            const btnId = d === 'easy' ? 'setupDiffEasy' : (d === 'medium' ? 'setupDiffMedium' : 'setupDiffHard');
+            const btn = document.getElementById(btnId);
+            if (btn) {
+                btn.className = d === diff
+                    ? 'px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white font-bold shadow transition'
+                    : 'px-2.5 py-1.5 rounded-xl bg-slate-700/70 text-slate-300 hover:text-white font-bold transition';
+            }
+        });
+        if (this.gameMode === '1p') {
+            this.setGameMode('1p');
+        }
+    },
+
+    updateControlHints() {
+        const isClassic = this.flightMode === 'classic';
+        const is1P = this.gameMode === '1p';
+
+        if (is1P) {
+            document.getElementById('p1ControlHint').innerHTML = isClassic
+                ? '<span class="kbd">W</span>/<span class="kbd">↑</span> Thrust <span class="kbd">A</span><span class="kbd">D</span>/<span class="kbd">←</span><span class="kbd">→</span> Steer <span class="kbd">S</span>/<span class="kbd">↓</span> Flip <span class="kbd">SPACE</span> Fire <span class="kbd">E</span> Special'
+                : '<span class="kbd">WASD</span> or <span class="kbd">ARROWS</span> Fly <span class="kbd">SPACE</span>/<span class="kbd">ENTER</span> Fire <span class="kbd">E</span>/<span class="kbd">SHIFT</span> Special';
+            document.getElementById('p2ControlLabel').textContent = 'BOT:';
+            document.getElementById('p2ControlHint').textContent = `${BOT_CONFIGS[this.botDifficulty].label} AI Active`;
+        } else {
+            document.getElementById('p1ControlHint').innerHTML = isClassic
+                ? '<span class="kbd">W</span> Thrust <span class="kbd">A</span><span class="kbd">D</span> Steer <span class="kbd">S</span> Flip <span class="kbd">SPACE</span> Fire <span class="kbd">E</span> Special'
+                : '<span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> Fly Any Direction <span class="kbd">SPACE</span> Fire <span class="kbd">E</span> Special';
+            document.getElementById('p2ControlLabel').textContent = 'P2:';
+            document.getElementById('p2ControlHint').innerHTML = isClassic
+                ? '<span class="kbd">↑</span> Thrust <span class="kbd">←</span><span class="kbd">→</span> Steer <span class="kbd">↓</span> Flip <span class="kbd">ENTER</span>/<span class="kbd">/</span> Fire <span class="kbd">SHIFT</span>/<span class="kbd">.</span> Special'
+                : '<span class="kbd">↑</span><span class="kbd">←</span><span class="kbd">↓</span><span class="kbd">→</span> Fly Any Direction <span class="kbd">ENTER</span>/<span class="kbd">/</span> Fire <span class="kbd">SHIFT</span>/<span class="kbd">.</span> Special';
+        }
+    },
+
+    setFlightMode(mode) {
+        this.flightMode = mode;
+        const isClassic = mode === 'classic';
+
+        document.getElementById('btnFlightMode').textContent = isClassic ? '✈️ Classic Dogfight' : '🕹️ Easy 8-Way';
+
+        const cBtn = document.getElementById('setupFlightClassic');
+        const aBtn = document.getElementById('setupFlightArcade');
+        if (cBtn && aBtn) {
+            cBtn.className = isClassic ? 'px-2.5 py-1 rounded-lg bg-sky-600 text-white font-bold' : 'px-2.5 py-1 rounded-lg bg-slate-700 text-slate-300 font-bold';
+            aBtn.className = !isClassic ? 'px-2.5 py-1 rounded-lg bg-sky-600 text-white font-bold' : 'px-2.5 py-1 rounded-lg bg-slate-700 text-slate-300 font-bold';
+        }
+
+        this.updateControlHints();
+    },
+
+    generateScenery() {
+        // Twinkling stars
+        for (let i = 0; i < 95; i++) {
+            this.stars.push({
+                x: Math.random() * ARENA_W,
+                y: Math.random() * 460,
+                r: 0.8 + Math.random() * 1.8,
+                phase: Math.random() * Math.PI * 2
+            });
+        }
+        // Ambient snow
+        for (let i = 0; i < 75; i++) {
+            this.snowflakes.push({
+                x: Math.random() * ARENA_W,
+                y: Math.random() * ARENA_H,
+                r: 1.5 + Math.random() * 2.8,
+                vy: 28 + Math.random() * 45,
+                phase: Math.random() * Math.PI * 2
+            });
+        }
+        // Cozy winter village cottages along the bottom snowbank
+        let hx = 40;
+        while (hx < ARENA_W - 60) {
+            const w = 48 + Math.random() * 44;
+            const h = 34 + Math.random() * 34;
+            const hasTree = Math.random() < 0.55;
+            this.villageHouses.push({
+                x: hx,
+                w,
+                h,
+                litTimer: Math.random() < 0.4 ? 999 : 0,
+                hasTree,
+                treeH: 42 + Math.random() * 35
+            });
+            hx += w + 28 + Math.random() * 34;
+        }
+    },
+
+    toggleFlightMode() {
+        this.setFlightMode(this.flightMode === 'classic' ? 'arcade' : 'classic');
+    },
+
+    setTargetWins(wins) {
+        this.targetWins = wins;
+        document.getElementById('hudTargetWins').textContent = wins;
+        document.getElementById('setupWins2').className = wins === 2 ? 'px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold' : 'px-2.5 py-1 rounded-lg bg-slate-700 text-slate-300 font-bold';
+        document.getElementById('setupWins3').className = wins === 3 ? 'px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-bold' : 'px-2.5 py-1 rounded-lg bg-slate-700 text-slate-300 font-bold';
+    },
+
+    bindKeyboard() {
+        window.addEventListener('keydown', (e) => {
+            // Prevent page scrolling on arrows / space
+            if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Slash'].includes(e.code)) {
+                e.preventDefault();
+            }
+            const wasDown = this.keys[e.code];
+            this.keys[e.code] = true;
+
+            if (!wasDown && this.roundActive) {
+                const is1P = this.gameMode === '1p';
+
+                // Single-press triggers: Flip (Classic mode) & Special Weapon
+                if (this.flightMode === 'classic') {
+                    if (e.code === 'KeyS' || (is1P && e.code === 'ArrowDown')) {
+                        this.triggerFlip(this.players[0]);
+                    }
+                    if (!is1P && e.code === 'ArrowDown') {
+                        this.triggerFlip(this.players[1]);
+                    }
+                }
+
+                if (e.code === 'KeyE' || e.code === 'KeyG' || (is1P && (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'Period'))) {
+                    this.fireSpecial(this.players[0]);
+                }
+                if (!is1P && (e.code === 'ShiftRight' || e.code === 'Period')) {
+                    this.fireSpecial(this.players[1]);
+                }
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            this.keys[e.code] = false;
+        });
+    },
+
+    createSleighPlayer(index) {
+        const isP1 = index === 0;
+        const isBot = !isP1 && this.gameMode === '1p';
+        return {
+            index,
+            isBot,
+            name: isP1 ? 'P1 Crimson' : (isBot ? `Bot (${BOT_CONFIGS[this.botDifficulty].label})` : 'P2 Emerald'),
+            primaryColor: isP1 ? '#e11d48' : '#10b981',
+            trimColor: isP1 ? '#fbbf24' : '#67e8f9',
+            noseColor: isP1 ? '#ef4444' : '#38bdf8',
+            x: isP1 ? 210 : ARENA_W - 210,
+            y: 260,
+            vx: isP1 ? 240 : -240,
+            vy: 0,
+            angle: isP1 ? 0 : Math.PI,
+            hp: 100,
+            maxHp: 100,
+            heat: 0,
+            overheated: false,
+            fireCooldown: 0,
+            flipCooldown: 0,
+            invulnTimer: 1.2,
+            // AI state
+            aiDecisionTimer: 0,
+            aiCachedAimAngle: Math.PI,
+            aiWantsFire: false,
+            aiWantsThrust: true,
+            aiTurnDir: 0,
+            aiArcadeVec: { x: 0, y: 0 },
+            // Power-ups
+            spreadTimer: 0,
+            shieldTimer: 0,
+            specialType: null, // 'missile' | 'mega'
+            specialCharges: 0,
+            // Stats
+            shotsFired: 0,
+            hitsLanded: 0,
+            defeated: false
+        };
+    },
+
+    resetPlayersForRound() {
+        this.players = [this.createSleighPlayer(0), this.createSleighPlayer(1)];
+        this.bullets = [];
+        this.crates = [];
+        this.particles = [];
+        this.popups = [];
+        this.parachutes = [];
+        this.crateSpawnTimer = 3.5;
+        this.updateHUD();
+    },
+
+    nextRound() {
+        document.getElementById('roundEndModal').classList.add('hidden');
+        this.roundNum++;
+        document.getElementById('hudRoundNum').textContent = this.roundNum;
+        this.resetPlayersForRound();
+        this.roundActive = true;
+    },
+
+    resetMatch() {
+        document.getElementById('roundEndModal').classList.add('hidden');
+        this.scores = [0, 0];
+        this.roundNum = 1;
+        document.getElementById('hudRoundNum').textContent = 1;
+        this.updateScorePips();
+        this.resetPlayersForRound();
+        this.roundActive = true;
+    },
+
+    triggerFlip(p) {
+        if (p.defeated || p.flipCooldown > 0) return;
+        p.angle += Math.PI;
+        p.vx = Math.cos(p.angle) * Math.max(240, Math.hypot(p.vx, p.vy));
+        p.vy = Math.sin(p.angle) * Math.max(240, Math.hypot(p.vx, p.vy)) - 60;
+        p.flipCooldown = 0.65;
+        AudioFX.playFlip();
+        this.spawnParticles(p.x, p.y, 12, '#fef08a', 140, 0.45, 3.5);
+    },
+
+    fireMachineGun(p) {
+        if (p.defeated || p.overheated || p.fireCooldown > 0) return;
+
+        const isSpread = p.spreadTimer > 0;
+        p.fireCooldown = isSpread ? 0.135 : 0.095; // ~10.5 snowballs/sec!
+        p.heat = Math.min(100, p.heat + (isSpread ? 8.5 : 6.2));
+        if (p.heat >= 100) {
+            p.overheated = true;
+            this.addPopup(p.x, p.y - 35, 'BARREL OVERHEATED!', '#fb7185');
+        }
+
+        const noseX = p.x + Math.cos(p.angle) * 44;
+        const noseY = p.y + Math.sin(p.angle) * 44;
+        const baseSpeed = 760;
+
+        const angles = isSpread ? [p.angle - 0.13, p.angle, p.angle + 0.13] : [p.angle + (Math.random() - 0.5) * 0.04];
+
+        angles.forEach(ang => {
+            p.shotsFired++;
+            this.bullets.push({
+                owner: p.index,
+                kind: 'snowball',
+                x: noseX,
+                y: noseY,
+                vx: p.vx * 0.35 + Math.cos(ang) * baseSpeed,
+                vy: p.vy * 0.35 + Math.sin(ang) * baseSpeed,
+                radius: isSpread ? 6.5 : 5.5,
+                damage: isSpread ? 5.5 : 6.5,
+                life: 1.55
+            });
+        });
+
+        // Subtle recoil & muzzle snow puff
+        p.vx -= Math.cos(p.angle) * 14;
+        p.vy -= Math.sin(p.angle) * 14;
+        this.spawnParticles(noseX, noseY, 3, '#ffffff', 90, 0.25, 2.5);
+        AudioFX.playMachineGun(p.index === 0 ? 1.0 : 1.15);
+    },
+
+    fireSpecial(p) {
+        if (p.defeated || !p.specialType || p.specialCharges <= 0) return;
+
+        p.specialCharges--;
+        const noseX = p.x + Math.cos(p.angle) * 48;
+        const noseY = p.y + Math.sin(p.angle) * 48;
+
+        if (p.specialType === 'missile') {
+            AudioFX.playSpecialFire();
+            this.addPopup(p.x, p.y - 35, '🍬 CANDY MISSILE!', '#f43f5e');
+            this.bullets.push({
+                owner: p.index,
+                kind: 'missile',
+                x: noseX,
+                y: noseY,
+                vx: Math.cos(p.angle) * 520,
+                vy: Math.sin(p.angle) * 520,
+                angle: p.angle,
+                radius: 9,
+                damage: 24,
+                life: 3.4
+            });
+        } else if (p.specialType === 'mega') {
+            AudioFX.playSpecialFire();
+            this.addPopup(p.x, p.y - 35, '🧊 MEGA BOULDER!', '#38bdf8');
+            this.bullets.push({
+                owner: p.index,
+                kind: 'mega',
+                x: noseX,
+                y: noseY,
+                vx: p.vx * 0.3 + Math.cos(p.angle) * 620,
+                vy: p.vy * 0.3 + Math.sin(p.angle) * 620,
+                radius: 17,
+                damage: 32,
+                life: 2.2
+            });
+        }
+
+        if (p.specialCharges <= 0) {
+            p.specialType = null;
+        }
+    },
+
+    spawnCrate() {
+        if (this.crates.length >= 2) return;
+        const keys = Object.keys(POWERUP_TYPES);
+        const chosen = POWERUP_TYPES[keys[Math.floor(Math.random() * keys.length)]];
+
+        this.crates.push({
+            type: chosen,
+            x: 180 + Math.random() * (ARENA_W - 360),
+            y: -30,
+            vy: 68,
+            swayPhase: Math.random() * Math.PI * 2,
+            radius: 22
+        });
+    },
+
+    applyPowerup(p, type) {
+        AudioFX.playPowerup();
+        this.addPopup(p.x, p.y - 40, type.label, type.color);
+        this.spawnParticles(p.x, p.y, 18, type.color, 180, 0.6, 4);
+
+        if (type.id === 'spread') {
+            p.spreadTimer = type.duration;
+        } else if (type.id === 'shield') {
+            p.shieldTimer = type.duration;
+        } else if (type.id === 'repair') {
+            p.hp = Math.min(p.maxHp, p.hp + 35);
+            p.heat = 0;
+            p.overheated = false;
+        } else if (type.id === 'missile' || type.id === 'mega') {
+            p.specialType = type.id;
+            p.specialCharges = type.charges;
+        }
+    },
+
+    damagePlayer(victim, attacker, amount, hitX, hitY) {
+        if (victim.defeated || victim.invulnTimer > 0) return;
+
+        if (attacker) attacker.hitsLanded++;
+
+        if (victim.shieldTimer > 0) {
+            AudioFX.playFlip();
+            this.spawnParticles(hitX, hitY, 10, '#22d3ee', 160, 0.4, 3.5);
+            this.addPopup(victim.x, victim.y - 32, 'SHIELD BLOCK!', '#22d3ee');
+            return;
+        }
+
+        victim.hp = Math.max(0, victim.hp - amount);
+        AudioFX.playHit();
+        this.spawnParticles(hitX, hitY, 12, '#ffffff', 170, 0.45, 3.5);
+        this.shakeTime = 0.14;
+        this.shakeMag = Math.min(9, amount * 0.45);
+
+        if (victim.hp <= 0 && !victim.defeated) {
+            this.defeatPlayer(victim);
+        }
+    },
+
+    defeatPlayer(loser) {
+        loser.defeated = true;
+        this.roundActive = false;
+        AudioFX.playRoundWin();
+
+        // Confetti & snowflake burst (100% festive & kid-friendly)
+        const colors = ['#f43f5e', '#10b981', '#fbbf24', '#38bdf8', '#ffffff'];
+        colors.forEach(c => this.spawnParticles(loser.x, loser.y, 14, c, 260, 1.1, 5));
+
+        // Santa pops a festive parachute!
+        this.parachutes.push({
+            x: loser.x,
+            y: loser.y,
+            color: loser.primaryColor
+        });
+
+        const winnerIdx = loser.index === 0 ? 1 : 0;
+        this.scores[winnerIdx]++;
+        this.updateScorePips();
+        this.updateHUD();
+
+        setTimeout(() => {
+            this.showRoundEndModal(winnerIdx);
+        }, 1250);
+    },
+
+    showRoundEndModal(winnerIdx) {
+        const modal = document.getElementById('roundEndModal');
+        modal.classList.remove('hidden');
+
+        const is1P = this.gameMode === '1p';
+        const isMatchWon = this.scores[winnerIdx] >= this.targetWins;
+        const p2Title = is1P ? `Bot (${BOT_CONFIGS[this.botDifficulty].label})` : 'Player 2 (Emerald Sleigh)';
+        const winnerName = winnerIdx === 0 ? 'Player 1 (Crimson Sleigh)' : p2Title;
+
+        document.getElementById('roundEndEmoji').textContent = isMatchWon ? '👑🎄🏆' : (winnerIdx === 0 ? '🎅🌟' : (is1P ? '🤖🌟' : '🤶🌟'));
+        document.getElementById('roundEndTitle').textContent = isMatchWon
+            ? `${winnerName} Wins the Match!`
+            : `${winnerName} Takes Round ${this.roundNum}!`;
+        document.getElementById('roundEndSubtitle').textContent = isMatchWon
+            ? 'Champion of the North Pole Skies!'
+            : 'Opponent deployed their emergency candy-cane parachute safely!';
+
+        document.getElementById('roundEndP2Label').textContent = is1P ? 'BOT EMERALD' : 'P2 EMERALD';
+        document.getElementById('roundEndP2StatHeader').textContent = is1P ? 'Bot Stats' : 'P2 Stats';
+
+        document.getElementById('roundScoreP1').textContent = this.scores[0];
+        document.getElementById('roundScoreP2').textContent = this.scores[1];
+
+        document.getElementById('p1StatShots').textContent = this.players[0].shotsFired;
+        document.getElementById('p1StatHits').textContent = this.players[0].hitsLanded;
+        document.getElementById('p2StatShots').textContent = this.players[1].shotsFired;
+        document.getElementById('p2StatHits').textContent = this.players[1].hitsLanded;
+
+        document.getElementById('btnNextRound').classList.toggle('hidden', isMatchWon);
+        document.getElementById('btnNewMatch').classList.toggle('hidden', !isMatchWon);
+    },
+
+    getWrappedDeltaX(fromX, toX) {
+        let dx = toX - fromX;
+        if (dx > ARENA_W * 0.5) dx -= ARENA_W;
+        if (dx < -ARENA_W * 0.5) dx += ARENA_W;
+        return dx;
+    },
+
+    normalizeAngle(a) {
+        while (a > Math.PI) a -= Math.PI * 2;
+        while (a < -Math.PI) a += Math.PI * 2;
+        return a;
+    },
+
+    computeBotControls(bot, target, dt) {
+        const cfg = BOT_CONFIGS[this.botDifficulty] || BOT_CONFIGS.medium;
+        bot.aiDecisionTimer -= dt;
+
+        // Always update predictive aim vector smoothly
+        const rawDx = this.getWrappedDeltaX(bot.x, target.x);
+        const rawDy = target.y - bot.y;
+        const dist = Math.hypot(rawDx, rawDy);
+        const bulletSpeed = 760;
+        const timeToHit = Math.min(1.1, dist / bulletSpeed);
+
+        const leadX = rawDx + target.vx * timeToHit * cfg.leadFactor;
+        const leadY = rawDy + target.vy * timeToHit * cfg.leadFactor;
+        const aimAngle = Math.atan2(leadY, leadX);
+
+        if (bot.aiDecisionTimer <= 0) {
+            bot.aiDecisionTimer = cfg.reactionDelay * (0.8 + Math.random() * 0.4);
+
+            // 1. Choose tactical destination: high-priority crate OR intercepting Player 1
+            let goalX = target.x + target.vx * timeToHit * cfg.leadFactor;
+            let goalY = target.y + target.vy * timeToHit * cfg.leadFactor;
+            let chasingCrate = false;
+
+            if (this.crates.length > 0 && Math.random() < cfg.crateInterest) {
+                let bestCrate = null;
+                let bestScore = -999;
+                this.crates.forEach(c => {
+                    if (c.y > GROUND_Y - 70) return; // Too close to ground
+                    const cdx = this.getWrappedDeltaX(bot.x, c.x);
+                    const cdy = c.y - bot.y;
+                    const cDist = Math.hypot(cdx, cdy);
+                    let value = 450 - cDist;
+                    if (c.type.id === 'repair' && bot.hp < 65) value += 350;
+                    if (c.type.id === 'missile' || c.type.id === 'spread') value += 160;
+                    if (value > bestScore) {
+                        bestScore = value;
+                        bestCrate = c;
+                    }
+                });
+
+                if (bestCrate && bestScore > 40) {
+                    goalX = bestCrate.x;
+                    goalY = bestCrate.y;
+                    chasingCrate = true;
+                }
+            }
+
+            // 2. Ground & Ceiling Safety Overrides
+            const nearGround = bot.y > GROUND_Y - 125;
+            const nearCeiling = bot.y < 115;
+
+            let desiredAngle;
+            if (nearGround) {
+                // Pull up cleanly away from snowbank
+                const facingRight = Math.cos(bot.angle) >= 0;
+                desiredAngle = facingRight ? -0.68 : -Math.PI + 0.68;
+            } else if (nearCeiling) {
+                const facingRight = Math.cos(bot.angle) >= 0;
+                desiredAngle = facingRight ? 0.55 : Math.PI - 0.55;
+            } else {
+                const gdx = this.getWrappedDeltaX(bot.x, goalX);
+                const gdy = Math.min(GROUND_Y - 110, Math.max(105, goalY)) - bot.y;
+                desiredAngle = Math.atan2(gdy, gdx);
+            }
+
+            // Classic Dogfight Steering & Immelmann Flip
+            const angleDiff = this.normalizeAngle(desiredAngle - bot.angle);
+            if (!nearGround && !nearCeiling && Math.abs(angleDiff) > 2.45 && bot.flipCooldown <= 0 && Math.random() < cfg.flipChance) {
+                this.triggerFlip(bot);
+            }
+
+            bot.aiTurnDir = Math.abs(angleDiff) < 0.08 ? 0 : (angleDiff > 0 ? 1 : -1);
+            bot.aiWantsThrust = nearGround || chasingCrate || dist > 230 || Math.abs(angleDiff) < 1.1;
+
+            // Easy 8-Way Arcade movement vector
+            const adx = this.getWrappedDeltaX(bot.x, goalX);
+            const ady = Math.min(GROUND_Y - 95, Math.max(95, goalY)) - bot.y;
+            const aLen = Math.hypot(adx, ady) || 1;
+            bot.aiArcadeVec = {
+                x: adx / aLen,
+                y: nearGround ? -0.9 : (nearCeiling ? 0.8 : ady / aLen)
+            };
+
+            // 3. Machine Gun Firing & Heat Management
+            const aimError = Math.abs(this.normalizeAngle((aimAngle + (Math.random() - 0.5) * cfg.inaccuracy) - bot.angle));
+            const withinCone = aimError < cfg.aimCone && dist < 860 && !target.defeated;
+            const heatSafe = !bot.overheated && bot.heat < cfg.burstMaxHeat;
+            bot.aiWantsFire = withinCone && heatSafe;
+
+            // 4. Special Power-Up Activation
+            if (bot.specialType && bot.specialCharges > 0 && !target.defeated) {
+                if (bot.specialType === 'missile' && dist < 820) {
+                    this.fireSpecial(bot);
+                } else if (bot.specialType === 'mega' && aimError < 0.16 && dist < 620) {
+                    this.fireSpecial(bot);
+                }
+            }
+        }
+
+        return {
+            up: this.flightMode === 'classic' ? bot.aiWantsThrust : bot.aiArcadeVec.y < -0.25,
+            down: this.flightMode === 'classic' ? false : bot.aiArcadeVec.y > 0.25,
+            left: this.flightMode === 'classic' ? bot.aiTurnDir < 0 : bot.aiArcadeVec.x < -0.25,
+            right: this.flightMode === 'classic' ? bot.aiTurnDir > 0 : bot.aiArcadeVec.x > 0.25,
+            fire: bot.aiWantsFire,
+            turnRateScale: cfg.turnRateScale
+        };
+    },
+
+    spawnParticles(x, y, count, color, speed = 160, life = 0.5, size = 3.5) {
+        for (let i = 0; i < count; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const s = (0.25 + Math.random() * 0.75) * speed;
+            this.particles.push({
+                x, y,
+                vx: Math.cos(a) * s,
+                vy: Math.sin(a) * s,
+                color,
+                size: size * (0.6 + Math.random() * 0.8),
+                life,
+                maxLife: life
+            });
+        }
+    },
+
+    addPopup(x, y, text, color = '#fde047') {
+        this.popups.push({
+            x, y,
+            text,
+            color,
+            life: 1.0,
+            maxLife: 1.0
+        });
+    },
+
+    loop(now) {
+        const dt = Math.min(0.033, (now - this.lastTime) / 1000);
+        this.lastTime = now;
+
+        this.update(dt, now / 1000);
+        this.render(now / 1000);
+
+        requestAnimationFrame(t => this.loop(t));
+    },
+
+    update(dt, timeSec) {
+        // Ambient snow
+        this.snowflakes.forEach(s => {
+            s.y += s.vy * dt;
+            s.phase += dt * 1.4;
+            s.x += Math.sin(s.phase) * 20 * dt;
+            if (s.y > ARENA_H) {
+                s.y = -10;
+                s.x = Math.random() * ARENA_W;
+            }
+        });
+
+        // Village windows timers
+        this.villageHouses.forEach(h => {
+            if (h.litTimer > 0 && h.litTimer < 100) h.litTimer -= dt;
+        });
+
+        // Shake decay
+        if (this.shakeTime > 0) this.shakeTime -= dt;
+        else this.shakeMag = 0;
+
+        // Parachutes
+        this.parachutes.forEach(para => {
+            if (para.y < GROUND_Y - 18) {
+                para.y += 65 * dt;
+                para.x += Math.sin(timeSec * 3) * 22 * dt;
+            }
+        });
+
+        // Particles & popups
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+            const pt = this.particles[i];
+            pt.x += pt.vx * dt;
+            pt.y += pt.vy * dt;
+            pt.life -= dt;
+            if (pt.life <= 0) this.particles.splice(i, 1);
+        }
+        for (let i = this.popups.length - 1; i >= 0; i--) {
+            const pop = this.popups[i];
+            pop.y -= 42 * dt;
+            pop.life -= dt;
+            if (pop.life <= 0) this.popups.splice(i, 1);
+        }
+
+        if (!this.roundActive) return;
+
+        // Crate spawning
+        this.crateSpawnTimer -= dt;
+        if (this.crateSpawnTimer <= 0) {
+            this.spawnCrate();
+            this.crateSpawnTimer = 6.5 + Math.random() * 3.5;
+        }
+
+        // Update Players
+        this.players.forEach((p, idx) => {
+            if (p.defeated) return;
+
+            if (p.invulnTimer > 0) p.invulnTimer -= dt;
+            if (p.fireCooldown > 0) p.fireCooldown -= dt;
+            if (p.flipCooldown > 0) p.flipCooldown -= dt;
+            if (p.spreadTimer > 0) p.spreadTimer = Math.max(0, p.spreadTimer - dt);
+            if (p.shieldTimer > 0) p.shieldTimer = Math.max(0, p.shieldTimer - dt);
+
+            // Cool machine gun barrel heat
+            const coolRate = p.overheated ? 26 : 34;
+            p.heat = Math.max(0, p.heat - coolRate * dt);
+            if (p.overheated && p.heat <= 20) {
+                p.overheated = false;
+            }
+
+            // Read controls for P1 vs P2 (or Bot AI)
+            let up, down, left, right, fire, turnRateScale = 1.0;
+
+            if (p.isBot) {
+                const aiCtrl = this.computeBotControls(p, this.players[0], dt);
+                up = aiCtrl.up;
+                down = aiCtrl.down;
+                left = aiCtrl.left;
+                right = aiCtrl.right;
+                fire = aiCtrl.fire;
+                turnRateScale = aiCtrl.turnRateScale;
+            } else if (idx === 0) {
+                const is1P = this.gameMode === '1p';
+                up = this.keys['KeyW'] || (is1P && this.keys['ArrowUp']);
+                down = this.keys['KeyS'] || (is1P && this.keys['ArrowDown']);
+                left = this.keys['KeyA'] || (is1P && this.keys['ArrowLeft']);
+                right = this.keys['KeyD'] || (is1P && this.keys['ArrowRight']);
+                fire = this.keys['Space'] || this.keys['KeyF'] || (is1P && (this.keys['Enter'] || this.keys['NumpadEnter']));
+            } else {
+                up = this.keys['ArrowUp'];
+                down = this.keys['ArrowDown'];
+                left = this.keys['ArrowLeft'];
+                right = this.keys['ArrowRight'];
+                fire = this.keys['Enter'] || this.keys['Slash'] || this.keys['NumpadEnter'];
+            }
+
+            if (this.flightMode === 'classic') {
+                // Classic 2D Dogfight Physics
+                const turnSpeed = 3.5 * turnRateScale;
+                if (left) p.angle -= turnSpeed * dt;
+                if (right) p.angle += turnSpeed * dt;
+
+                const thrust = up ? 640 : 190; // Gentle auto-cruise even when not holding W
+                p.vx += Math.cos(p.angle) * thrust * dt;
+                p.vy += Math.sin(p.angle) * thrust * dt;
+
+                // Gravity & aerodynamic drag
+                p.vy += 165 * dt;
+                p.vx *= Math.pow(0.42, dt);
+                p.vy *= Math.pow(0.42, dt);
+
+                // Clamp max airspeed
+                const spd = Math.hypot(p.vx, p.vy);
+                if (spd > 430) {
+                    p.vx = (p.vx / spd) * 430;
+                    p.vy = (p.vy / spd) * 430;
+                }
+
+                // Stardust exhaust when thrusting
+                if (up && Math.random() < 0.7) {
+                    const tailX = p.x - Math.cos(p.angle) * 34;
+                    const tailY = p.y - Math.sin(p.angle) * 34;
+                    this.spawnParticles(tailX, tailY, 1, p.trimColor, 65, 0.35, 3);
+                }
+            } else {
+                // Easy 8-Way Arcade Flight Mode
+                let ax = 0, ay = 0;
+                if (left) ax -= 1;
+                if (right) ax += 1;
+                if (up) ay -= 1;
+                if (down) ay += 1;
+
+                if (ax !== 0 || ay !== 0) {
+                    const len = Math.hypot(ax, ay);
+                    ax /= len;
+                    ay /= len;
+                    p.vx += ax * 1250 * dt;
+                    p.vy += ay * 1250 * dt;
+
+                    // Smoothly rotate sleigh nose toward movement direction
+                    const targetAng = Math.atan2(ay, ax);
+                    let diff = targetAng - p.angle;
+                    while (diff > Math.PI) diff -= Math.PI * 2;
+                    while (diff < -Math.PI) diff += Math.PI * 2;
+                    p.angle += diff * Math.min(1, dt * 12);
+                }
+                p.vx *= Math.pow(0.06, dt);
+                p.vy *= Math.pow(0.06, dt);
+            }
+
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+
+            // Horizontal Screen Wrap (classic arcade dogfight!)
+            if (p.x < -30) p.x = ARENA_W + 30;
+            if (p.x > ARENA_W + 30) p.x = -30;
+
+            // Soft Top Ceiling
+            if (p.y < 68) {
+                p.y = 68;
+                p.vy = Math.abs(p.vy) * 0.4;
+            }
+
+            // Soft Snowy Ground Bounce (safe for Year 9 play—kicks up snow instead of instant crash!)
+            if (p.y > GROUND_Y - 22) {
+                p.y = GROUND_Y - 22;
+                p.vy = -Math.max(170, Math.abs(p.vy) * 0.65);
+                if (this.flightMode === 'classic') {
+                    p.angle = Math.atan2(p.vy, p.vx);
+                }
+                this.spawnParticles(p.x, GROUND_Y - 4, 10, '#ffffff', 140, 0.45, 3.5);
+            }
+
+            if (fire) {
+                this.fireMachineGun(p);
+            }
+        });
+
+        // Update Power-Up Crates
+        for (let i = this.crates.length - 1; i >= 0; i--) {
+            const c = this.crates[i];
+            c.swayPhase += dt * 2.5;
+            c.y += c.vy * dt;
+            c.x += Math.sin(c.swayPhase) * 32 * dt;
+
+            let collected = false;
+            this.players.forEach(p => {
+                if (!p.defeated && !collected && Math.hypot(p.x - c.x, p.y - c.y) < 48) {
+                    collected = true;
+                    this.applyPowerup(p, c.type);
+                }
+            });
+
+            if (collected || c.y > GROUND_Y - 16) {
+                if (!collected) this.spawnParticles(c.x, GROUND_Y - 10, 10, '#fbbf24', 120, 0.5, 3.5);
+                this.crates.splice(i, 1);
+            }
+        }
+
+        // Update Bullets & Missiles
+        for (let i = this.bullets.length - 1; i >= 0; i--) {
+            const b = this.bullets[i];
+            b.life -= dt;
+
+            // Homing Candy-Cane Missile tracking
+            if (b.kind === 'missile') {
+                const target = this.players[b.owner === 0 ? 1 : 0];
+                if (target && !target.defeated) {
+                    const desired = Math.atan2(target.y - b.y, target.x - b.x);
+                    let diff = desired - b.angle;
+                    while (diff > Math.PI) diff -= Math.PI * 2;
+                    while (diff < -Math.PI) diff += Math.PI * 2;
+                    b.angle += Math.max(-3.6 * dt, Math.min(3.6 * dt, diff));
+                    const spd = 560;
+                    b.vx = Math.cos(b.angle) * spd;
+                    b.vy = Math.sin(b.angle) * spd;
+                }
+                if (Math.random() < 0.7) {
+                    this.spawnParticles(b.x, b.y, 1, '#fb7185', 40, 0.3, 3);
+                }
+            }
+
+            b.x += b.vx * dt;
+            b.y += b.vy * dt;
+
+            // Wrap bullets horizontally too so cross-screen shots work!
+            if (b.x < -20) b.x = ARENA_W + 20;
+            if (b.x > ARENA_W + 20) b.x = -20;
+
+            // Hit snowy ground / village lights up windows!
+            if (b.y >= GROUND_Y - 6) {
+                this.spawnParticles(b.x, GROUND_Y - 4, 6, '#ffffff', 100, 0.35, 3);
+                this.villageHouses.forEach(h => {
+                    if (Math.abs((h.x + h.w / 2) - b.x) < 90) h.litTimer = 6.0;
+                });
+                this.bullets.splice(i, 1);
+                continue;
+            }
+
+            // Check collision with enemy sleigh
+            const target = this.players[b.owner === 0 ? 1 : 0];
+            const attacker = this.players[b.owner];
+            if (target && !target.defeated) {
+                const hitDist = b.radius + 28;
+                if (Math.hypot(b.x - target.x, b.y - target.y) < hitDist) {
+                    this.damagePlayer(target, attacker, b.damage, b.x, b.y);
+                    this.bullets.splice(i, 1);
+                    continue;
+                }
+            }
+
+            if (b.life <= 0) {
+                this.bullets.splice(i, 1);
+            }
+        }
+
+        this.updateHUD();
+    },
+
+    updateScorePips() {
+        [0, 1].forEach(idx => {
+            const container = document.getElementById(idx === 0 ? 'p1ScorePips' : 'p2ScorePips');
+            const colorClass = idx === 0 ? 'bg-rose-500 border-rose-300' : 'bg-emerald-400 border-emerald-200';
+            container.innerHTML = Array.from({ length: this.targetWins }, (_, i) =>
+                `<span class="w-3.5 h-3.5 rounded-full border ${i < this.scores[idx] ? colorClass + ' shadow' : 'bg-slate-800 border-slate-600'}"></span>`
+            ).join('');
+        });
+    },
+
+    updateHUD() {
+        this.players.forEach((p, idx) => {
+            const prefix = idx === 0 ? 'p1' : 'p2';
+            const hpPct = Math.ceil((p.hp / p.maxHp) * 100);
+            document.getElementById(`${prefix}HpText`).textContent = `${hpPct}%`;
+            document.getElementById(`${prefix}HpBar`).style.width = `${hpPct}%`;
+
+            const heatPct = Math.round(p.heat);
+            document.getElementById(`${prefix}HeatPct`).textContent = `${heatPct}%`;
+            document.getElementById(`${prefix}HeatBar`).style.width = `${heatPct}%`;
+
+            const heatLabel = document.getElementById(`${prefix}HeatLabel`);
+            if (p.overheated) {
+                heatLabel.textContent = 'OVERHEATED!';
+                heatLabel.classList.add('text-rose-400', 'overheat-blink');
+            } else {
+                heatLabel.textContent = 'Barrel Heat';
+                heatLabel.classList.remove('text-rose-400', 'overheat-blink');
+            }
+
+            const badge = document.getElementById(`${prefix}PowerBadge`);
+            if (p.specialType === 'missile') {
+                badge.textContent = `🍬 x${p.specialCharges}`;
+            } else if (p.specialType === 'mega') {
+                badge.textContent = `🧊 x${p.specialCharges}`;
+            } else if (p.spreadTimer > 0) {
+                badge.textContent = `🔥 ${p.spreadTimer.toFixed(1)}s`;
+            } else if (p.shieldTimer > 0) {
+                badge.textContent = `🛡️ ${p.shieldTimer.toFixed(1)}s`;
+            } else {
+                badge.textContent = '❄️ STD';
+            }
+        });
+    },
+
+    render(timeSec) {
+        const ctx = this.ctx;
+        ctx.save();
+
+        ctx.fillStyle = '#040812';
+        ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+
+        let sx = 0, sy = 0;
+        if (this.shakeTime > 0) {
+            sx = (Math.random() - 0.5) * this.shakeMag * 2;
+            sy = (Math.random() - 0.5) * this.shakeMag * 2;
+        }
+        ctx.translate(this.offsetX + sx, this.offsetY + sy);
+        ctx.scale(this.scale, this.scale);
+
+        // 1. Deep Arctic Night Sky
+        const sky = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+        sky.addColorStop(0, '#060d1f');
+        sky.addColorStop(0.55, '#0f2342');
+        sky.addColorStop(1, '#1b385c');
+        ctx.fillStyle = sky;
+        ctx.fillRect(-50, -50, ARENA_W + 100, ARENA_H + 100);
+
+        // 2. Shimmering Aurora Borealis
+        ctx.save();
+        ctx.globalAlpha = 0.24;
+        const aurora = ctx.createLinearGradient(0, 80, ARENA_W, 250);
+        aurora.addColorStop(0, '#10b981');
+        aurora.addColorStop(0.5, '#38bdf8');
+        aurora.addColorStop(1, '#c084fc');
+        ctx.fillStyle = aurora;
+        ctx.beginPath();
+        ctx.moveTo(0, 210);
+        for (let x = 0; x <= ARENA_W; x += 40) {
+            const y = 140 + Math.sin(x * 0.005 + timeSec * 0.9) * 38 + Math.cos(x * 0.011 - timeSec * 0.6) * 18;
+            ctx.lineTo(x, y);
+        }
+        ctx.lineTo(ARENA_W, 270);
+        ctx.lineTo(0, 270);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // 3. Stars & Moon
+        this.stars.forEach(st => {
+            const a = 0.35 + 0.65 * Math.abs(Math.sin(timeSec * 2.2 + st.phase));
+            ctx.fillStyle = `rgba(255, 255, 255, ${a})`;
+            ctx.beginPath();
+            ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+            ctx.fill();
+        });
+
+        ctx.save();
+        ctx.fillStyle = '#fef9c3';
+        ctx.shadowColor = '#fde047';
+        ctx.shadowBlur = 28;
+        ctx.beginPath();
+        ctx.arc(640, 118, 34, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // 4. Distant Mountain Silhouettes
+        ctx.fillStyle = '#122645';
+        ctx.beginPath();
+        ctx.moveTo(0, GROUND_Y);
+        ctx.lineTo(180, 410);
+        ctx.lineTo(390, 525);
+        ctx.lineTo(640, 385);
+        ctx.lineTo(900, 520);
+        ctx.lineTo(1110, 405);
+        ctx.lineTo(ARENA_W, 500);
+        ctx.lineTo(ARENA_W, GROUND_Y);
+        ctx.closePath();
+        ctx.fill();
+
+        // 5. Winter Village Cottages & Pine Trees
+        this.drawVillage(ctx);
+
+        // 6. Ground Snowbank
+        const groundGrad = ctx.createLinearGradient(0, GROUND_Y, 0, ARENA_H + 30);
+        groundGrad.addColorStop(0, '#f8fafc');
+        groundGrad.addColorStop(0.35, '#cbd5e1');
+        groundGrad.addColorStop(1, '#94a3b8');
+        ctx.fillStyle = groundGrad;
+        ctx.fillRect(-50, GROUND_Y, ARENA_W + 100, 100);
+
+        // 7. Parachuting Gift Crates
+        this.crates.forEach(c => this.drawCrate(ctx, c));
+
+        // 8. Emergency Santa Parachutes
+        this.parachutes.forEach(para => this.drawParachute(ctx, para));
+
+        // 9. Bullets & Candy Missiles
+        this.bullets.forEach(b => this.drawBullet(ctx, b));
+
+        // 10. Both Santa Sleighs
+        this.players.forEach(p => {
+            if (!p.defeated) this.drawSleigh(ctx, p, timeSec);
+        });
+
+        // 11. Particles & Floating Text Popups
+        this.particles.forEach(pt => {
+            ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+            ctx.fillStyle = pt.color;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+            ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+
+        this.popups.forEach(pop => {
+            ctx.save();
+            ctx.globalAlpha = Math.min(1, (pop.life / pop.maxLife) * 1.4);
+            ctx.font = '700 18px Fredoka, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#020617';
+            ctx.fillText(pop.text, pop.x + 2, pop.y + 2);
+            ctx.fillStyle = pop.color;
+            ctx.fillText(pop.text, pop.x, pop.y);
+            ctx.restore();
+        });
+
+        // 12. Falling Snowflakes
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+        this.snowflakes.forEach(s => {
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            ctx.fill();
+        });
+
+        ctx.restore();
+    },
+
+    drawVillage(ctx) {
+        this.villageHouses.forEach(h => {
+            const baseY = GROUND_Y;
+            // Pine tree beside cottage
+            if (h.hasTree) {
+                const tx = h.x - 16;
+                ctx.fillStyle = '#0f3d3e';
+                ctx.beginPath();
+                ctx.moveTo(tx - 16, baseY);
+                ctx.lineTo(tx, baseY - h.treeH);
+                ctx.lineTo(tx + 16, baseY);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // House silhouette
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(h.x, baseY - h.h, h.w, h.h);
+
+            // Snowy pitched roof
+            ctx.fillStyle = '#e2e8f0';
+            ctx.beginPath();
+            ctx.moveTo(h.x - 5, baseY - h.h);
+            ctx.lineTo(h.x + h.w / 2, baseY - h.h - 18);
+            ctx.lineTo(h.x + h.w + 5, baseY - h.h);
+            ctx.closePath();
+            ctx.fill();
+
+            // Glowing cozy windows
+            ctx.fillStyle = h.litTimer > 0 ? '#fde047' : '#334155';
+            const winW = 8, winH = 10;
+            ctx.fillRect(h.x + 10, baseY - h.h + 10, winW, winH);
+            if (h.w > 62) {
+                ctx.fillRect(h.x + h.w - 18, baseY - h.h + 10, winW, winH);
+            }
+        });
+    },
+
+    drawSleigh(ctx, p, timeSec) {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+
+        // Blink briefly when invulnerable at round start
+        if (p.invulnTimer > 0 && Math.floor(timeSec * 16) % 2 === 0) {
+            ctx.globalAlpha = 0.55;
+        }
+
+        // Rotate toward flight angle, and flip vertically if flying upside-down (pointing left) so Santa stays upright!
+        ctx.rotate(p.angle);
+        const facingLeft = Math.cos(p.angle) < 0;
+        if (facingLeft) {
+            ctx.scale(1, -1);
+        }
+
+        // Frost Shield Bubble
+        if (p.shieldTimer > 0) {
+            ctx.save();
+            ctx.strokeStyle = '#22d3ee';
+            ctx.fillStyle = 'rgba(34, 211, 238, 0.16)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(6, 0, 48, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // Golden Harness Reins
+        ctx.strokeStyle = p.trimColor;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(14, -4);
+        ctx.lineTo(38, -5);
+        ctx.stroke();
+
+        // Lead Reindeer pulling the sleigh
+        const gallop = Math.sin(timeSec * 18) * 3;
+        ctx.fillStyle = '#92400e';
+        ctx.beginPath();
+        ctx.ellipse(38, -3 + gallop * 0.4, 11, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Reindeer head & antlers
+        ctx.beginPath();
+        ctx.arc(48, -8 + gallop * 0.4, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#fef3c7';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(47, -12);
+        ctx.lineTo(45, -18);
+        ctx.moveTo(49, -12);
+        ctx.lineTo(52, -18);
+        ctx.stroke();
+
+        // Glowing Nose (Rudolph Red for P1, Frost Cyan for P2)
+        ctx.fillStyle = p.noseColor;
+        ctx.shadowColor = p.noseColor;
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.arc(53, -8 + gallop * 0.4, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        // Sleigh Runners
+        ctx.strokeStyle = p.trimColor;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-26, 14);
+        ctx.lineTo(18, 14);
+        ctx.quadraticCurveTo(26, 14, 25, 6);
+        ctx.stroke();
+
+        // Sleigh Body
+        ctx.fillStyle = p.primaryColor;
+        ctx.beginPath();
+        ctx.moveTo(-24, -8);
+        ctx.quadraticCurveTo(-18, 11, 16, 10);
+        ctx.lineTo(20, -2);
+        ctx.quadraticCurveTo(2, 2, -10, -8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = p.trimColor;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Santa Pilot & Hat
+        ctx.fillStyle = p.primaryColor;
+        ctx.beginPath();
+        ctx.arc(-4, -8, 8, 0, Math.PI * 2);
+        ctx.fill();
+        // Face & Beard
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.arc(-2, -15, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(0, -13, 4.5, 0, Math.PI);
+        ctx.fill();
+        // Hat
+        ctx.fillStyle = p.primaryColor;
+        ctx.beginPath();
+        ctx.moveTo(-7, -17);
+        ctx.lineTo(3, -17);
+        ctx.lineTo(-9, -24);
+        ctx.closePath();
+        ctx.fill();
+
+        // Mounted Snowball Machine Gun Turret on Front of Sleigh
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(12, -6, 14, 5);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(24, -5, 6, 3);
+
+        ctx.restore();
+    },
+
+    drawCrate(ctx, c) {
+        ctx.save();
+        ctx.translate(c.x, c.y);
+
+        // Parachute canopy
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.arc(0, -22, 20, Math.PI, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Parachute cords
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(-18, -22);
+        ctx.lineTo(-8, -6);
+        ctx.moveTo(18, -22);
+        ctx.lineTo(8, -6);
+        ctx.stroke();
+
+        // Gift Box
+        ctx.fillStyle = c.type.color;
+        ctx.shadowColor = c.type.color;
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.roundRect(-13, -8, 26, 24, 5);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        // Gold Ribbon
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(-3, -8, 6, 24);
+        ctx.fillRect(-13, 1, 26, 6);
+
+        ctx.restore();
+    },
+
+    drawBullet(ctx, b) {
+        ctx.save();
+        ctx.translate(b.x, b.y);
+
+        if (b.kind === 'missile') {
+            ctx.rotate(b.angle);
+            // Striped Candy-Cane Rocket
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.roundRect(-12, -5, 24, 10, 5);
+            ctx.fill();
+            ctx.fillStyle = '#f43f5e';
+            ctx.fillRect(-6, -5, 5, 10);
+            ctx.fillRect(4, -5, 5, 10);
+        } else if (b.kind === 'mega') {
+            ctx.fillStyle = '#38bdf8';
+            ctx.shadowColor = '#7dd3fc';
+            ctx.shadowBlur = 14;
+            ctx.beginPath();
+            ctx.arc(0, 0, b.radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+        } else {
+            // Crisp rapid-fire snowball
+            ctx.fillStyle = '#ffffff';
+            ctx.shadowColor = '#bae6fd';
+            ctx.shadowBlur = 6;
+            ctx.beginPath();
+            ctx.arc(0, 0, b.radius, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        ctx.restore();
+    },
+
+    drawParachute(ctx, para) {
+        ctx.save();
+        ctx.translate(para.x, para.y);
+        ctx.fillStyle = para.color;
+        ctx.beginPath();
+        ctx.arc(0, -20, 22, Math.PI, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-20, -20);
+        ctx.lineTo(0, 0);
+        ctx.moveTo(20, -20);
+        ctx.lineTo(0, 0);
+        ctx.stroke();
+
+        // Tiny waving Santa
+        ctx.fillStyle = para.color;
+        ctx.beginPath();
+        ctx.arc(0, 4, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+    }
+};
+
+/**
+ * ============================================================================
+ * UI HELPERS
+ * ============================================================================
+ */
+const UI = {
+    startMatch() {
+        AudioFX.init();
+        document.getElementById('startModal').classList.add('hidden');
+        Game.matchStarted = true;
+        Game.resetMatch();
+    },
+
+    openHelp() {
+        Game.roundActive = false;
+        document.getElementById('startModal').classList.remove('hidden');
+    }
+};
+
+window.onload = () => {
+    Game.init();
+};
+</script>
+</body>
+</html>
