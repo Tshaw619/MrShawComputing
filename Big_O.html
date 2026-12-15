@@ -1,0 +1,1627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OCR A-Level CS (H446) | Big O Notation Interactive Worksheet</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            ocr: {
+              navy: '#0f172a',
+              indigo: '#3730a3',
+              blue: '#1d4ed8',
+              sky: '#eff6ff',
+              emerald: '#059669',
+              amber: '#d97706',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .font-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Drag and drop styling */
+    .draggable-card {
+      cursor: grab;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+      user-select: none;
+    }
+    .draggable-card:active {
+      cursor: grabbing;
+    }
+    .draggable-card.selected-card {
+      ring: 2px;
+      border-color: #2563eb;
+      background-color: #eff6ff;
+      transform: translateY(-2px);
+      box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.2);
+    }
+    .drop-zone {
+      transition: all 0.2s ease;
+    }
+    .drop-zone.drag-over {
+      border-color: #2563eb !important;
+      background-color: #eff6ff !important;
+      transform: scale(1.01);
+    }
+
+    /* Print styling for exporting completed worksheet */
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      .print-show-all {
+        display: block !important;
+      }
+      body {
+        background: white !important;
+        color: black !important;
+      }
+      .shadow-sm, .shadow-md, .shadow-lg {
+        box-shadow: none !important;
+      }
+      .page-break {
+        page-break-before: always;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Sticky Header & Progress Tracker -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm no-print">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <!-- Brand & Spec Tag -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-indigo-700 text-white flex items-center justify-center font-bold font-mono text-lg shadow-sm">
+            O(n)
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">
+                OCR A-Level CS (H446)
+              </span>
+              <span class="text-xs text-slate-500 font-medium hidden sm:inline">Topic 2.3 • Algorithms & Complexity</span>
+            </div>
+            <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">
+              Big O Notation & Algorithm Complexity
+            </h1>
+          </div>
+        </div>
+
+        <!-- Score & Export Actions -->
+        <div class="flex items-center gap-2 sm:gap-3 self-start md:self-auto">
+          <button id="sound-toggle-btn" onclick="toggleSound()" title="Toggle sound effects" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-medium transition">
+            <span id="sound-icon">🔊</span>
+            <span id="sound-label" class="hidden sm:inline">Sound On</span>
+          </button>
+          <div class="bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200 flex items-center gap-2">
+            <span class="text-xs font-semibold text-slate-600">Total Score:</span>
+            <span id="global-score-badge" class="text-sm font-bold text-indigo-700 font-mono">0 / 23</span>
+          </div>
+          <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs sm:text-sm font-medium transition shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+            <span>Save PDF</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 3-Phase Navigation Stepper -->
+      <nav class="mt-3 pt-2 border-t border-slate-100 grid grid-cols-3 gap-2" aria-label="Worksheet Stages">
+        <button id="tab-btn-1" onclick="switchPhase(1)" class="phase-tab flex items-center justify-center sm:justify-start gap-2 px-3 py-2 rounded-xl text-left border-2 border-indigo-600 bg-indigo-50 text-indigo-900 transition">
+          <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0">1</span>
+          <div class="truncate">
+            <div class="text-xs sm:text-sm font-bold truncate">Phase 1: Core Concepts</div>
+            <div class="text-[11px] text-indigo-700 hidden sm:block truncate">Notes, Graphs & Time/Space</div>
+          </div>
+        </button>
+
+        <button id="tab-btn-2" onclick="switchPhase(2)" class="phase-tab flex items-center justify-center sm:justify-start gap-2 px-3 py-2 rounded-xl text-left border-2 border-transparent bg-slate-100 hover:bg-slate-200/70 text-slate-700 transition">
+          <span class="w-6 h-6 rounded-full bg-slate-300 text-slate-700 text-xs font-bold flex items-center justify-center shrink-0">2</span>
+          <div class="truncate">
+            <div class="text-xs sm:text-sm font-bold truncate">Phase 2: 3-Column Match</div>
+            <div class="text-[11px] text-slate-500 hidden sm:block truncate">Interactive Graph & Order Sort</div>
+          </div>
+        </button>
+
+        <button id="tab-btn-3" onclick="switchPhase(3)" class="phase-tab flex items-center justify-center sm:justify-start gap-2 px-3 py-2 rounded-xl text-left border-2 border-transparent bg-slate-100 hover:bg-slate-200/70 text-slate-700 transition">
+          <span class="w-6 h-6 rounded-full bg-slate-300 text-slate-700 text-xs font-bold flex items-center justify-center shrink-0">3</span>
+          <div class="truncate">
+            <div class="text-xs sm:text-sm font-bold truncate">Phase 3: OCR Exam Qs</div>
+            <div class="text-[11px] text-slate-500 hidden sm:block truncate">Past-Paper Style Practice</div>
+          </div>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
+
+    <!-- ===================================================================== -->
+    <!-- PHASE 1: CORE CONCEPTS & REVISION NOTES                               -->
+    <!-- ===================================================================== -->
+    <section id="phase-1" class="phase-section space-y-8 print-show-all">
+      
+      <!-- 1.1 Overview & Asymptotic Rules -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="bg-gradient-to-r from-slate-900 to-indigo-950 px-6 py-5 text-white">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-xs font-semibold uppercase tracking-wider text-indigo-300">Revision Notes • Section 1.1</span>
+              <h2 class="text-xl sm:text-2xl font-bold mt-0.5">What is Big O Notation?</h2>
+            </div>
+            <span class="hidden sm:inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-white/10 text-indigo-100 border border-white/15">
+              Asymptotic Analysis
+            </span>
+          </div>
+        </div>
+
+        <div class="p-6 space-y-5">
+          <p class="text-slate-700 leading-relaxed text-base">
+            <strong>Big O Notation</strong> is a mathematical notation used in Computer Science to describe the <strong>limiting behaviour (efficiency)</strong> of an algorithm as the size of its input data (<span class="font-mono font-semibold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded">n</span>) grows towards infinity. Rather than measuring exact execution time in seconds—which varies depending on CPU speed, compiler, or programming language—Big O measures how the <strong>number of operations</strong> or <strong>memory required</strong> scales relative to <span class="font-mono font-semibold">n</span>.
+          </p>
+
+          <!-- Key Exam Callout Box -->
+          <div class="bg-amber-50 border-l-4 border-amber-500 rounded-r-xl p-4 sm:p-5">
+            <div class="flex items-start gap-3">
+              <div class="p-1.5 bg-amber-100 text-amber-700 rounded-lg shrink-0 mt-0.5">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+              </div>
+              <div class="space-y-1.5">
+                <h3 class="font-bold text-amber-900 text-sm sm:text-base">OCR Exam Rule: Worst-Case & Simplification</h3>
+                <ul class="text-sm text-amber-900/90 space-y-1 list-disc list-inside">
+                  <li><strong>Worst-Case Scenario:</strong> Unless stated otherwise, OCR exam questions always assume the <em>worst-case scenario</em> (the maximum number of steps an algorithm could possibly take).</li>
+                  <li><strong>Drop Constants & Coefficients:</strong> Multipliers become irrelevant as <span class="font-mono">n → ∞</span>. For example, <span class="font-mono font-semibold">O(2n)</span> simplifies to <span class="font-mono font-semibold">O(n)</span>.</li>
+                  <li><strong>Keep Only the Dominant Term:</strong> Lower-order terms grow negligibly compared to the highest power. For example: <span class="font-mono font-semibold bg-white px-2 py-0.5 rounded border border-amber-200">3n² + 5n + 2 → O(n²)</span>.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <!-- Hierarchy Strip -->
+          <div class="bg-slate-50 rounded-xl p-4 border border-slate-200">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">The 5 OCR Orders of Complexity (Fastest / Best → Slowest / Worst)</div>
+            <div class="flex flex-wrap items-center gap-2 font-mono text-sm font-bold">
+              <span class="px-3 py-1.5 rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-200">O(1) Constant</span>
+              <span class="text-slate-400">→</span>
+              <span class="px-3 py-1.5 rounded-lg bg-teal-100 text-teal-800 border border-teal-200">O(log n) Logarithmic</span>
+              <span class="text-slate-400">→</span>
+              <span class="px-3 py-1.5 rounded-lg bg-blue-100 text-blue-800 border border-blue-200">O(n) Linear</span>
+              <span class="text-slate-400">→</span>
+              <span class="px-3 py-1.5 rounded-lg bg-amber-100 text-amber-800 border border-amber-200">O(n²) / O(nᵏ) Polynomial</span>
+              <span class="text-slate-400">→</span>
+              <span class="px-3 py-1.5 rounded-lg bg-rose-100 text-rose-800 border border-rose-200">O(2ⁿ) Exponential</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1.2 Interactive Complexity Explorer & Growth Graph -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-6">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-100 pb-4">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Interactive Visualiser • Section 1.2</span>
+            <h2 class="text-xl font-bold text-slate-900">Growth Rate Graph & Operation Calculator</h2>
+            <p class="text-sm text-slate-600 mt-0.5">Adjust the input size <span class="font-mono font-semibold text-indigo-700">n</span> below to compare how rapidly operations grow across orders.</p>
+          </div>
+          
+          <!-- Interactive Slider Control -->
+          <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3.5 min-w-[260px]">
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="n-slider" class="text-xs font-bold text-indigo-900 uppercase tracking-wide">Input Size (n):</label>
+              <span id="n-value-display" class="font-mono font-bold text-base text-indigo-700 bg-white px-2.5 py-0.5 rounded-md border border-indigo-200">16</span>
+            </div>
+            <input id="n-slider" type="range" min="2" max="64" value="16" class="w-full accent-indigo-600 cursor-pointer" oninput="updateGraphAndStats(this.value)" />
+            <div class="flex justify-between text-[11px] text-indigo-600 font-mono mt-1">
+              <span>n = 2</span>
+              <span>n = 32</span>
+              <span>n = 64</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <!-- SVG Graph Container -->
+          <div class="lg:col-span-7 bg-slate-900 rounded-xl p-4 border border-slate-800 shadow-inner">
+            <div class="flex items-center justify-between text-xs text-slate-400 mb-2 px-1">
+              <span>Operations / Time (T)</span>
+              <span class="font-mono text-indigo-300">Hover or slide n to inspect curves</span>
+            </div>
+            <svg id="big-o-chart" viewBox="0 0 560 340" class="w-full h-auto overflow-visible">
+              <!-- Grid lines -->
+              <g stroke="#1e293b" stroke-width="1">
+                <line x1="50" y1="30" x2="530" y2="30" />
+                <line x1="50" y1="95" x2="530" y2="95" />
+                <line x1="50" y1="160" x2="530" y2="160" />
+                <line x1="50" y1="225" x2="530" y2="225" />
+                <line x1="50" y1="290" x2="530" y2="290" />
+                <!-- Vertical grid -->
+                <line x1="170" y1="30" x2="170" y2="290" />
+                <line x1="290" y1="30" x2="290" y2="290" />
+                <line x1="410" y1="30" x2="410" y2="290" />
+                <line x1="530" y1="30" x2="530" y2="290" />
+              </g>
+
+              <!-- Axes -->
+              <line x1="50" y1="20" x2="50" y2="290" stroke="#64748b" stroke-width="2" />
+              <line x1="50" y1="290" x2="540" y2="290" stroke="#64748b" stroke-width="2" />
+
+              <!-- Axis Labels -->
+              <text x="15" y="160" fill="#94a3b8" font-size="11" font-family="Inter" transform="rotate(-90, 15, 160)" text-anchor="middle">Operations (Complexity)</text>
+              <text x="290" y="325" fill="#94a3b8" font-size="11" font-family="Inter" text-anchor="middle">Input Data Size (n)</text>
+
+              <!-- Complexity Curves (5 Core OCR Orders) -->
+              <path id="curve-exp" fill="none" stroke="#f43f5e" stroke-width="2.5" stroke-dasharray="5,4" />
+              <path id="curve-quad" fill="none" stroke="#f59e0b" stroke-width="3" />
+              <path id="curve-lin" fill="none" stroke="#38bdf8" stroke-width="3" />
+              <path id="curve-log" fill="none" stroke="#2dd4bf" stroke-width="3" />
+              <path id="curve-const" fill="none" stroke="#34d399" stroke-width="3" />
+
+              <!-- Interactive Vertical Marker Line for current n -->
+              <line id="marker-line" x1="170" y1="25" x2="170" y2="290" stroke="#ffffff" stroke-width="1.5" stroke-dasharray="3,3" opacity="0.7" />
+              
+              <!-- Dots on curves at current n -->
+              <circle id="dot-const" r="4.5" fill="#34d399" stroke="#0f172a" stroke-width="1.5" />
+              <circle id="dot-log" r="4.5" fill="#2dd4bf" stroke="#0f172a" stroke-width="1.5" />
+              <circle id="dot-lin" r="4.5" fill="#38bdf8" stroke="#0f172a" stroke-width="1.5" />
+              <circle id="dot-quad" r="4.5" fill="#f59e0b" stroke="#0f172a" stroke-width="1.5" />
+              <circle id="dot-exp" r="4.5" fill="#f43f5e" stroke="#0f172a" stroke-width="1.5" />
+
+              <!-- Curve End Labels -->
+              <text x="534" y="286" fill="#34d399" font-size="11" font-family="JetBrains Mono" font-weight="bold">O(1)</text>
+              <text x="534" y="268" fill="#2dd4bf" font-size="11" font-family="JetBrains Mono" font-weight="bold">O(log n)</text>
+              <text x="534" y="218" fill="#38bdf8" font-size="11" font-family="JetBrains Mono" font-weight="bold">O(n)</text>
+              <text x="455" y="26" fill="#f59e0b" font-size="11" font-family="JetBrains Mono" font-weight="bold">O(n²)</text>
+              <text x="155" y="26" fill="#f43f5e" font-size="11" font-family="JetBrains Mono" font-weight="bold">O(2ⁿ)</text>
+            </svg>
+          </div>
+
+          <!-- Live Operation Counts Table -->
+          <div class="lg:col-span-5 space-y-3">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500">Live Operations at <span id="table-n-label" class="text-indigo-700 font-mono">n = 16</span></h3>
+            <div class="divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden bg-slate-50/60">
+              <div class="flex items-center justify-between px-4 py-3 bg-white">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
+                  <span class="font-mono font-bold text-sm text-slate-800">O(1)</span>
+                  <span class="text-xs text-slate-500">Constant</span>
+                </div>
+                <span id="stat-const" class="font-mono font-bold text-sm text-emerald-700">1 op</span>
+              </div>
+              <div class="flex items-center justify-between px-4 py-3">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-3 h-3 rounded-full bg-teal-400"></span>
+                  <span class="font-mono font-bold text-sm text-slate-800">O(log₂ n)</span>
+                  <span class="text-xs text-slate-500">Logarithmic</span>
+                </div>
+                <span id="stat-log" class="font-mono font-bold text-sm text-teal-700">4 ops</span>
+              </div>
+              <div class="flex items-center justify-between px-4 py-3 bg-white">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-3 h-3 rounded-full bg-sky-400"></span>
+                  <span class="font-mono font-bold text-sm text-slate-800">O(n)</span>
+                  <span class="text-xs text-slate-500">Linear</span>
+                </div>
+                <span id="stat-lin" class="font-mono font-bold text-sm text-sky-700">16 ops</span>
+              </div>
+              <div class="flex items-center justify-between px-4 py-3">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-3 h-3 rounded-full bg-amber-400"></span>
+                  <span class="font-mono font-bold text-sm text-slate-800">O(n²)</span>
+                  <span class="text-xs text-slate-500">Polynomial</span>
+                </div>
+                <span id="stat-quad" class="font-mono font-bold text-sm text-amber-700">256 ops</span>
+              </div>
+              <div class="flex items-center justify-between px-4 py-3 bg-rose-50/70">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-3 h-3 rounded-full bg-rose-500"></span>
+                  <span class="font-mono font-bold text-sm text-slate-800">O(2ⁿ)</span>
+                  <span class="text-xs text-rose-600 font-medium">Exponential</span>
+                </div>
+                <span id="stat-exp" class="font-mono font-bold text-sm text-rose-700">65,536 ops</span>
+              </div>
+            </div>
+            <p class="text-xs text-slate-500 leading-relaxed">
+              Notice how at <span class="font-mono font-semibold">n = 64</span>, <span class="font-mono">O(log n)</span> takes just <strong>6 operations</strong>, whereas <span class="font-mono">O(2ⁿ)</span> explodes to <strong>1.84 × 10¹⁹ operations</strong> (intractable!).
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1.3 Detailed Breakdown of the 5 Core OCR Orders -->
+      <div class="space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Deep Dive • Section 1.3</span>
+            <h2 class="text-xl font-bold text-slate-900">The 5 Core Orders of Complexity</h2>
+          </div>
+          <span class="text-xs text-slate-500">Essential OCR H446 algorithms & real-world examples</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          
+          <!-- Card 1: O(1) Constant -->
+          <article class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between hover:border-emerald-300 transition">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="px-3 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-mono font-bold text-base">O(1)</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">Constant Time</span>
+              </div>
+              <h3 class="text-lg font-bold text-slate-900">Constant Complexity</h3>
+              <p class="text-sm text-slate-600 leading-relaxed">
+                The execution time (or memory) remains <strong>completely independent</strong> of the input dataset size <span class="font-mono">n</span>. Whether there are 10 items or 10 billion items, it takes the exact same number of steps.
+              </p>
+              <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80 space-y-1.5">
+                <div class="text-xs font-bold text-slate-700">Real-World & OCR Examples:</div>
+                <ul class="text-xs text-slate-600 space-y-1 list-disc list-inside">
+                  <li>Accessing an array element by index: <code class="font-mono text-indigo-700">arr[4]</code></li>
+                  <li>Pushing/popping from the top of a <strong>Stack</strong></li>
+                  <li>Hash table lookup (average case with no collisions)</li>
+                </ul>
+              </div>
+            </div>
+            <pre class="mt-4 bg-slate-900 text-slate-100 rounded-xl p-3 text-xs font-mono overflow-x-auto"><code>function getFirstItem(list)
+    return list[0] // Always 1 operation
+endfunction</code></pre>
+          </article>
+
+          <!-- Card 2: O(log n) -->
+          <article class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between hover:border-teal-300 transition">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="px-3 py-1 rounded-lg bg-teal-100 text-teal-800 font-mono font-bold text-base">O(log n)</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full">Logarithmic Time</span>
+              </div>
+              <h3 class="text-lg font-bold text-slate-900">Logarithmic Complexity</h3>
+              <p class="text-sm text-slate-600 leading-relaxed">
+                With each step, the algorithm <strong>halves (or divides by a constant factor)</strong> the remaining problem size. Doubling the input size adds only <strong>one extra operation</strong>, making it extraordinarily scalable.
+              </p>
+              <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80 space-y-1.5">
+                <div class="text-xs font-bold text-slate-700">Real-World & OCR Examples:</div>
+                <ul class="text-xs text-slate-600 space-y-1 list-disc list-inside">
+                  <li><strong>Binary Search</strong> on a sorted list</li>
+                  <li>Searching a balanced <strong>Binary Search Tree (BST)</strong></li>
+                  <li>Looking up a word in a physical dictionary by opening the middle</li>
+                </ul>
+              </div>
+            </div>
+            <pre class="mt-4 bg-slate-900 text-slate-100 rounded-xl p-3 text-xs font-mono overflow-x-auto"><code>while low &lt;= high
+    mid = (low + high) DIV 2
+    // Halves search space each iteration
+endwhile</code></pre>
+          </article>
+
+          <!-- Card 3: O(n) Linear -->
+          <article class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between hover:border-sky-300 transition">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="px-3 py-1 rounded-lg bg-sky-100 text-sky-800 font-mono font-bold text-base">O(n)</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-sky-700 bg-sky-50 px-2.5 py-1 rounded-full">Linear Time</span>
+              </div>
+              <h3 class="text-lg font-bold text-slate-900">Linear Complexity</h3>
+              <p class="text-sm text-slate-600 leading-relaxed">
+                Performance grows <strong>directly in proportion</strong> to the input size <span class="font-mono">n</span>. If the dataset doubles in size, the algorithm takes twice as long to complete in the worst case.
+              </p>
+              <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80 space-y-1.5">
+                <div class="text-xs font-bold text-slate-700">Real-World & OCR Examples:</div>
+                <ul class="text-xs text-slate-600 space-y-1 list-disc list-inside">
+                  <li><strong>Linear Search</strong> through an unsorted array</li>
+                  <li>Finding the maximum/minimum value in an unsorted list</li>
+                  <li>Traversing all nodes in a Linked List</li>
+                </ul>
+              </div>
+            </div>
+            <pre class="mt-4 bg-slate-900 text-slate-100 rounded-xl p-3 text-xs font-mono overflow-x-auto"><code>for i = 0 to n - 1
+    if list[i] == target then return i
+next i // Single loop over n items</code></pre>
+          </article>
+
+          <!-- Card 4: O(n^2) / O(n^k) Polynomial -->
+          <article class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between hover:border-amber-300 transition">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="px-3 py-1 rounded-lg bg-amber-100 text-amber-800 font-mono font-bold text-base">O(n²) / O(nᵏ)</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full">Polynomial Time</span>
+              </div>
+              <h3 class="text-lg font-bold text-slate-900">Polynomial Complexity (e.g. Quadratic O(n²))</h3>
+              <p class="text-sm text-slate-600 leading-relaxed">
+                Execution time grows proportional to <span class="font-mono">n</span> raised to a constant power <span class="font-mono">k</span> (such as <span class="font-mono">O(n²)</span> or <span class="font-mono">O(n³)</span>). Typically caused by <strong>nested loops</strong> where every item is compared against every other item.
+              </p>
+              <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80 space-y-1.5">
+                <div class="text-xs font-bold text-slate-700">Real-World & OCR Examples:</div>
+                <ul class="text-xs text-slate-600 space-y-1 list-disc list-inside">
+                  <li><strong>Bubble Sort</strong> & <strong>Insertion Sort</strong> (average & worst case)</li>
+                  <li>Checking every student in a class against every other for matching birthdays</li>
+                  <li>Triple nested loops iterating <span class="font-mono">n × n × n = O(n³)</span> times</li>
+                </ul>
+              </div>
+            </div>
+            <pre class="mt-4 bg-slate-900 text-slate-100 rounded-xl p-3 text-xs font-mono overflow-x-auto"><code>for i = 0 to n - 1
+    for j = 0 to n - 1
+        // Nested loop: n * n = n² steps
+    next j
+next i</code></pre>
+          </article>
+
+          <!-- Card 5: Exponential O(2^n) -->
+          <article class="md:col-span-2 bg-rose-50/40 rounded-2xl border border-rose-200 shadow-sm p-5 flex flex-col md:flex-row justify-between gap-5">
+            <div class="space-y-3 flex-1">
+              <div class="flex items-center justify-between">
+                <span class="px-3 py-1 rounded-lg bg-rose-100 text-rose-800 font-mono font-bold text-base">O(2ⁿ) / O(kⁿ)</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-rose-700 bg-rose-100 px-2.5 py-1 rounded-full">Exponential Time</span>
+              </div>
+              <h3 class="text-lg font-bold text-slate-900">Exponential Complexity</h3>
+              <p class="text-sm text-slate-600 leading-relaxed">
+                Operations <strong>double (or multiply by constant k)</strong> with every single addition to the input dataset. Algorithms with <span class="font-mono">O(2ⁿ)</span> complexity quickly become <strong>intractable</strong> (impossible to compute in a reasonable timeframe) even for modest values of <span class="font-mono">n</span>.
+              </p>
+              <div class="bg-white rounded-xl p-3 border border-rose-200/80 space-y-1.5">
+                <div class="text-xs font-bold text-rose-900">Real-World & OCR Examples:</div>
+                <ul class="text-xs text-slate-700 space-y-1 list-disc list-inside">
+                  <li>Brute-force cracking an <span class="font-mono">n</span>-bit binary password (<span class="font-mono">2ⁿ</span> combinations)</li>
+                  <li>Naive recursive calculation of Fibonacci numbers (branching into two calls per step)</li>
+                  <li>Solving the Travelling Salesman Problem via brute-force</li>
+                </ul>
+              </div>
+            </div>
+            <div class="flex-1 flex flex-col justify-center">
+              <pre class="bg-slate-900 text-slate-100 rounded-xl p-4 text-xs font-mono overflow-x-auto leading-relaxed"><code>function fib(n)
+    if n &lt;= 1 then
+        return n
+    endif
+    // Branches into 2 recursive calls per level -> O(2ⁿ)
+    return fib(n - 1) + fib(n - 2)
+endfunction</code></pre>
+            </div>
+          </article>
+
+        </div>
+      </div>
+
+      <!-- 1.4 Time Complexity vs Space Complexity -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-6">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Comparative Analysis • Section 1.4</span>
+          <h2 class="text-xl font-bold text-slate-900">Time Complexity vs. Space Complexity</h2>
+          <p class="text-sm text-slate-600 mt-1">
+            OCR H446 requires students to evaluate algorithms across <strong>both</strong> time and space dimensions, including the trade-offs between them.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="p-4 rounded-xl bg-blue-50/70 border border-blue-200 space-y-2">
+            <h3 class="font-bold text-blue-950 flex items-center gap-2">
+              <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+              Time Complexity
+            </h3>
+            <p class="text-sm text-slate-700 leading-relaxed">
+              Measures how the <strong>number of primitive operations</strong> (comparisons, swaps, assignments) grows as input size <span class="font-mono">n</span> increases. It determines how fast an algorithm runs as data scales.
+            </p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-purple-50/70 border border-purple-200 space-y-2">
+            <h3 class="font-bold text-purple-950 flex items-center gap-2">
+              <svg class="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+              Space Complexity
+            </h3>
+            <p class="text-sm text-slate-700 leading-relaxed">
+              Measures how much <strong>working memory (RAM)</strong> an algorithm requires as <span class="font-mono">n</span> increases. This includes both the input data and any <strong>auxiliary space</strong> (temporary arrays, variables, and recursion call stack frames).
+            </p>
+          </div>
+        </div>
+
+        <!-- Similarities & Differences Table -->
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-100 border-b border-slate-200 text-slate-800">
+                <th class="py-3 px-4 font-bold">Aspect</th>
+                <th class="py-3 px-4 font-bold">Time Complexity</th>
+                <th class="py-3 px-4 font-bold">Space Complexity</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              <tr>
+                <td class="py-3 px-4 font-semibold text-slate-900 bg-slate-50/50">OCR Classic Example:<br><span class="text-xs font-normal text-slate-500">Time vs Space Trade-off</span></td>
+                <td class="py-3 px-4 text-slate-700"><strong>Iterative Binary Search</strong> runs in fast <span class="font-mono font-semibold text-teal-700">O(log n)</span> time, whereas <strong>Bubble Sort</strong> takes <span class="font-mono font-semibold text-amber-700">O(n²)</span> time.</td>
+                <td class="py-3 px-4 text-slate-700"><strong>Bubble Sort</strong> sorts <em>in-place</em> using <span class="font-mono font-semibold text-emerald-700">O(1)</span> auxiliary space; storing a precomputed lookup table uses <span class="font-mono font-semibold text-purple-700">O(n)</span> space to achieve <span class="font-mono font-semibold text-emerald-700">O(1)</span> lookup time.</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-4 font-semibold text-slate-900 bg-slate-50/50">Recursion Impact</td>
+                <td class="py-3 px-4 text-slate-700">Adds function call overhead per recursive step.</td>
+                <td class="py-3 px-4 text-slate-700">Each active recursive call pushes a frame onto the <strong>call stack</strong> (e.g., recursive Binary Search uses <span class="font-mono">O(log n)</span> stack space vs iterative <span class="font-mono">O(1)</span>).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="flex justify-end pt-2 no-print">
+          <button onclick="switchPhase(2)" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition shadow-sm">
+            <span>Continue to Phase 2: 3-Column Matching</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PHASE 2: INTERACTIVE 3-COLUMN MATCHING ACTIVITY (5 MARKS)             -->
+    <!-- ===================================================================== -->
+    <section id="phase-2" class="phase-section hidden space-y-6 print-show-all page-break">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Interactive Activity • 5 Marks</span>
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-900">3-Column Complexity Matching</h2>
+            <p class="text-sm text-slate-600 mt-1">
+              <strong>Drag and drop</strong> (or <strong>click a card</strong> then <strong>click an empty slot</strong>) to match each of the 5 OCR Complexity Orders with its Growth Curve and Algorithm Description.
+            </p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0 no-print">
+            <button onclick="resetMatchingActivity()" class="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold transition">
+              Reset & Shuffle
+            </button>
+            <button onclick="checkMatchingActivity()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold transition shadow-sm">
+              Check Matches
+            </button>
+          </div>
+        </div>
+
+        <!-- Draggable Card Banks -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 no-print">
+          <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-600">Column 2 Bank: Growth Curves</span>
+              <span id="graph-bank-count" class="text-xs font-mono text-slate-500">5 remaining</span>
+            </div>
+            <div id="graph-bank" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 min-h-[96px]"></div>
+          </div>
+
+          <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-600">Column 3 Bank: Descriptions & Examples</span>
+              <span id="desc-bank-count" class="text-xs font-mono text-slate-500">5 remaining</span>
+            </div>
+            <div id="desc-bank" class="space-y-2 min-h-[96px]"></div>
+          </div>
+        </div>
+
+        <!-- Feedback Banner -->
+        <div id="phase2-feedback" class="hidden"></div>
+
+        <!-- Column Headers -->
+        <div class="hidden md:grid md:grid-cols-12 gap-3 px-3 text-xs font-bold uppercase tracking-wider text-slate-500">
+          <div class="md:col-span-3">Column 1: Order & Notation</div>
+          <div class="md:col-span-4">Column 2: Growth Curve</div>
+          <div class="md:col-span-5">Column 3: Description & Example</div>
+        </div>
+
+        <!-- 5 Target Matching Rows -->
+        <div id="matching-rows-container" class="space-y-3"></div>
+
+        <div class="flex justify-between items-center pt-3 border-t border-slate-100 no-print">
+          <button onclick="switchPhase(1)" class="text-sm font-semibold text-slate-600 hover:text-slate-900">
+            ← Back to Revision Notes
+          </button>
+          <button onclick="switchPhase(3)" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition shadow-sm">
+            <span>Continue to Phase 3: OCR Exam Questions</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PHASE 3: OCR EXAM-STYLE QUESTIONS (18 MARKS)                          -->
+    <!-- ===================================================================== -->
+    <section id="phase-3" class="phase-section hidden space-y-6 print-show-all page-break">
+      
+      <!-- Phase 3 Header Banner -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Exam Practice • OCR H446 Style</span>
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Past-Paper Style Assessment</h2>
+          <p class="text-sm text-slate-600 mt-0.5">Complete all 5 questions below and click each <strong>Mark Question</strong> button for instant OCR mark scheme feedback.</p>
+        </div>
+        <div class="bg-indigo-50 border border-indigo-200 rounded-xl px-4 py-2.5 text-center shrink-0">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-700">Phase 3 Score</div>
+          <div id="phase3-score-display" class="text-lg font-bold font-mono text-indigo-900">0 / 18</div>
+        </div>
+      </div>
+
+      <!-- QUESTION 1: Big O Simplification & Asymptotic Rules (3 Marks) -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <span class="inline-block text-xs font-bold px-2.5 py-0.5 rounded bg-slate-100 text-slate-700 mb-1">Question 1 • Simplifying Complexity Expressions</span>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900">
+              An algorithm takes <span class="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-indigo-700">T(n) = 4n³ + 2n² + 100n + 15</span> primitive operations to process a dataset of size <span class="font-mono">n</span>.
+            </h3>
+          </div>
+          <span class="px-3 py-1 rounded-lg bg-indigo-50 text-indigo-800 font-mono text-xs font-bold shrink-0">[3 marks]</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Part (a) -->
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <label for="q1a-select" class="block text-sm font-semibold text-slate-800">
+              (a) State the simplified Big O time complexity of this algorithm. [1 mark]
+            </label>
+            <select id="q1a-select" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-mono">
+              <option value="">Select Big O complexity...</option>
+              <option value="O(n)">O(n)</option>
+              <option value="O(n^2)">O(n²)</option>
+              <option value="O(n^3)">O(n³)</option>
+              <option value="O(2^n)">O(2ⁿ)</option>
+            </select>
+          </div>
+
+          <!-- Part (b) -->
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+            <div class="text-sm font-semibold text-slate-800">
+              (b) Select the <strong>two</strong> valid reasons why the remaining terms are removed. [2 marks]
+            </div>
+            <div class="space-y-2 text-sm text-slate-700">
+              <label class="flex items-start gap-2 cursor-pointer">
+                <input type="checkbox" name="q1b" value="dominant" class="mt-1 rounded text-indigo-600 focus:ring-indigo-500">
+                <span>As <span class="font-mono">n</span> becomes very large, <span class="font-mono">n³</span> is the dominant term and lower-order terms (<span class="font-mono">2n², 100n, 15</span>) become negligible.</span>
+              </label>
+              <label class="flex items-start gap-2 cursor-pointer">
+                <input type="checkbox" name="q1b" value="constants" class="mt-1 rounded text-indigo-600 focus:ring-indigo-500">
+                <span>Constant coefficients (such as the <span class="font-mono">4</span> in <span class="font-mono">4n³</span>) are ignored because Big O measures rate of growth, not exact operation counts.</span>
+              </label>
+              <label class="flex items-start gap-2 cursor-pointer">
+                <input type="checkbox" name="q1b" value="hardware" class="mt-1 rounded text-indigo-600 focus:ring-indigo-500">
+                <span>Modern CPUs execute addition operations in zero clock cycles.</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-2 no-print">
+          <button onclick="gradeQ1()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition">
+            Mark Question 1
+          </button>
+          <span id="q1-score-tag" class="text-xs font-mono font-bold text-slate-500">Unanswered</span>
+        </div>
+        <div id="q1-feedback" class="hidden rounded-xl p-4 text-sm border"></div>
+      </div>
+
+      <!-- QUESTION 2: OCR Exam Reference Language Code Analysis (3 Marks) -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <span class="inline-block text-xs font-bold px-2.5 py-0.5 rounded bg-slate-100 text-slate-700 mb-1">Question 2 • Pseudocode Trace & Complexity</span>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900">
+              Examine the two algorithms written in OCR Exam Reference Language below.
+            </h3>
+          </div>
+          <span class="px-3 py-1 rounded-lg bg-indigo-50 text-indigo-800 font-mono text-xs font-bold shrink-0">[3 marks]</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Algorithm A -->
+          <div class="border border-slate-200 rounded-xl overflow-hidden flex flex-col justify-between">
+            <div>
+              <div class="bg-slate-800 text-white px-4 py-2 text-xs font-bold font-mono flex justify-between">
+                <span>Algorithm A</span>
+                <span class="text-slate-400">Input: array data[0..n-1]</span>
+              </div>
+              <pre class="bg-slate-900 text-slate-100 p-4 text-xs font-mono overflow-x-auto leading-relaxed"><code>total = 0
+for i = 0 to data.length - 1
+    for j = 0 to data.length - 1
+        total = total + (data[i] * data[j])
+    next j
+next i
+print(total)</code></pre>
+            </div>
+            <div class="p-4 bg-slate-50 space-y-3 border-t border-slate-200">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Worst-Case Time Complexity [1 mark]:</label>
+                <select id="q2-a-time" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-mono">
+                  <option value="">Select...</option>
+                  <option value="O(1)">O(1)</option>
+                  <option value="O(log n)">O(log n)</option>
+                  <option value="O(n)">O(n)</option>
+                  <option value="O(n^2)">O(n²)</option>
+                  <option value="O(2^n)">O(2ⁿ)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Auxiliary Space Complexity [1 mark]:</label>
+                <select id="q2-a-space" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-mono">
+                  <option value="">Select...</option>
+                  <option value="O(1)">O(1)</option>
+                  <option value="O(log n)">O(log n)</option>
+                  <option value="O(n)">O(n)</option>
+                  <option value="O(n^2)">O(n²)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Algorithm B -->
+          <div class="border border-slate-200 rounded-xl overflow-hidden flex flex-col justify-between">
+            <div>
+              <div class="bg-slate-800 text-white px-4 py-2 text-xs font-bold font-mono flex justify-between">
+                <span>Algorithm B</span>
+                <span class="text-slate-400">Input: integer n</span>
+              </div>
+              <pre class="bg-slate-900 text-slate-100 p-4 text-xs font-mono overflow-x-auto leading-relaxed"><code>count = 0
+while n &gt; 1
+    n = n DIV 2
+    count = count + 1
+endwhile
+print(count)</code></pre>
+            </div>
+            <div class="p-4 bg-slate-50 space-y-3 border-t border-slate-200">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Worst-Case Time Complexity [1 mark]:</label>
+                <select id="q2-b-time" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-mono">
+                  <option value="">Select...</option>
+                  <option value="O(1)">O(1)</option>
+                  <option value="O(log n)">O(log n)</option>
+                  <option value="O(n)">O(n)</option>
+                  <option value="O(n^2)">O(n²)</option>
+                  <option value="O(2^n)">O(2ⁿ)</option>
+                </select>
+              </div>
+              <p class="text-xs text-slate-500 pt-1">
+                Notice how halving <span class="font-mono font-semibold">n</span> on each pass drastically reduces the loop iterations compared to nested iteration.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-2 no-print">
+          <button onclick="gradeQ2()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition">
+            Mark Question 2
+          </button>
+          <span id="q2-score-tag" class="text-xs font-mono font-bold text-slate-500">Unanswered</span>
+        </div>
+        <div id="q2-feedback" class="hidden rounded-xl p-4 text-sm border"></div>
+      </div>
+
+      <!-- QUESTION 3: Standard OCR Algorithms Complexity Table (5 Marks) -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <span class="inline-block text-xs font-bold px-2.5 py-0.5 rounded bg-slate-100 text-slate-700 mb-1">Question 3 • The 5 Core Complexity Orders in Practice</span>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900">
+              Match each standard OCR algorithm or operation to its worst-case time complexity across all 5 core orders.
+            </h3>
+          </div>
+          <span class="px-3 py-1 rounded-lg bg-indigo-50 text-indigo-800 font-mono text-xs font-bold shrink-0">[5 marks]</span>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-100 border-b border-slate-200 text-slate-800">
+                <th class="py-3 px-4 font-bold">Algorithm / Operation</th>
+                <th class="py-3 px-4 font-bold">Worst-Case Time Complexity</th>
+                <th class="py-3 px-4 font-bold">Complexity Order Name</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              <tr>
+                <td class="py-3 px-4 font-semibold text-slate-900">Array Index Lookup (<code class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">arr[i]</code>)</td>
+                <td class="py-3 px-4">
+                  <select id="q3-arr-time" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-sm">
+                    <option value="">Select...</option>
+                    <option value="O(1)">O(1)</option>
+                    <option value="O(log n)">O(log n)</option>
+                    <option value="O(n)">O(n)</option>
+                    <option value="O(n^2)">O(n²)</option>
+                    <option value="O(2^n)">O(2ⁿ)</option>
+                  </select>
+                </td>
+                <td class="py-3 px-4 text-slate-600 text-xs sm:text-sm">Constant</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-4 font-semibold text-slate-900">Binary Search (on a sorted list)</td>
+                <td class="py-3 px-4">
+                  <select id="q3-bs-time" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-sm">
+                    <option value="">Select...</option>
+                    <option value="O(1)">O(1)</option>
+                    <option value="O(log n)">O(log n)</option>
+                    <option value="O(n)">O(n)</option>
+                    <option value="O(n^2)">O(n²)</option>
+                    <option value="O(2^n)">O(2ⁿ)</option>
+                  </select>
+                </td>
+                <td class="py-3 px-4 text-slate-600 text-xs sm:text-sm">Logarithmic</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-4 font-semibold text-slate-900">Linear Search (on an unsorted list)</td>
+                <td class="py-3 px-4">
+                  <select id="q3-ls-time" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-sm">
+                    <option value="">Select...</option>
+                    <option value="O(1)">O(1)</option>
+                    <option value="O(log n)">O(log n)</option>
+                    <option value="O(n)">O(n)</option>
+                    <option value="O(n^2)">O(n²)</option>
+                    <option value="O(2^n)">O(2ⁿ)</option>
+                  </select>
+                </td>
+                <td class="py-3 px-4 text-slate-600 text-xs sm:text-sm">Linear</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-4 font-semibold text-slate-900">Bubble Sort</td>
+                <td class="py-3 px-4">
+                  <select id="q3-bub-time" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-sm">
+                    <option value="">Select...</option>
+                    <option value="O(1)">O(1)</option>
+                    <option value="O(log n)">O(log n)</option>
+                    <option value="O(n)">O(n)</option>
+                    <option value="O(n^2)">O(n²)</option>
+                    <option value="O(2^n)">O(2ⁿ)</option>
+                  </select>
+                </td>
+                <td class="py-3 px-4 text-slate-600 text-xs sm:text-sm">Polynomial (Quadratic)</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-4 font-semibold text-slate-900">Naive Recursive Fibonacci (<code class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">fib(n)</code>)</td>
+                <td class="py-3 px-4">
+                  <select id="q3-fib-time" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-sm">
+                    <option value="">Select...</option>
+                    <option value="O(1)">O(1)</option>
+                    <option value="O(log n)">O(log n)</option>
+                    <option value="O(n)">O(n)</option>
+                    <option value="O(n^2)">O(n²)</option>
+                    <option value="O(2^n)">O(2ⁿ)</option>
+                  </select>
+                </td>
+                <td class="py-3 px-4 text-slate-600 text-xs sm:text-sm">Exponential</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="flex items-center justify-between pt-2 no-print">
+          <button onclick="gradeQ3()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition">
+            Mark Question 3
+          </button>
+          <span id="q3-score-tag" class="text-xs font-mono font-bold text-slate-500">Unanswered</span>
+        </div>
+        <div id="q3-feedback" class="hidden rounded-xl p-4 text-sm border"></div>
+      </div>
+
+      <!-- QUESTION 4: Best, Average & Worst Case Analysis (3 Marks) -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <span class="inline-block text-xs font-bold px-2.5 py-0.5 rounded bg-slate-100 text-slate-700 mb-1">Question 4 • Best vs. Worst Case Scenario</span>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900">
+              A student implements an optimised <strong>Bubble Sort</strong> (with a <code class="font-mono text-sm bg-slate-100 px-1.5 py-0.5 rounded">swapped</code> boolean flag) to sort a list of 50,000 customer IDs.
+            </h3>
+          </div>
+          <span class="px-3 py-1 rounded-lg bg-indigo-50 text-indigo-800 font-mono text-xs font-bold shrink-0">[3 marks]</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <label for="q4-best" class="block text-sm font-semibold text-slate-800">
+              (a) What is the <strong>Best-Case</strong> time complexity if the list is already sorted? [1 mark]
+            </label>
+            <select id="q4-best" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-mono">
+              <option value="">Select complexity...</option>
+              <option value="O(1)">O(1)</option>
+              <option value="O(log n)">O(log n)</option>
+              <option value="O(n)">O(n)</option>
+              <option value="O(n^2)">O(n²)</option>
+              <option value="O(2^n)">O(2ⁿ)</option>
+            </select>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <label for="q4-reason" class="block text-sm font-semibold text-slate-800">
+              (b) Why does this best-case complexity occur? [2 marks]
+            </label>
+            <select id="q4-reason" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+              <option value="">Select explanation...</option>
+              <option value="pass1">The algorithm makes 1 full pass (n-1 comparisons), detects 0 swaps, sets swapped = false, and terminates early.</option>
+              <option value="halves">The algorithm splits the sorted array in half repeatedly until 1 item remains.</option>
+              <option value="direct">It jumps directly to the final index in 1 operation without inspecting elements.</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-2 no-print">
+          <button onclick="gradeQ4()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition">
+            Mark Question 4
+          </button>
+          <span id="q4-score-tag" class="text-xs font-mono font-bold text-slate-500">Unanswered</span>
+        </div>
+        <div id="q4-feedback" class="hidden rounded-xl p-4 text-sm border"></div>
+      </div>
+
+      <!-- QUESTION 5: Extended Response & OCR Mark Scheme Self-Assessment (4 Marks) -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <span class="inline-block text-xs font-bold px-2.5 py-0.5 rounded bg-amber-100 text-amber-800 mb-1">Question 5 • Extended Evaluation (OCR Mark Scheme Self-Check)</span>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900">
+              A logistics company stores <strong>5 million</strong> sorted parcel tracking IDs in an array and performs thousands of lookups per minute. Compare using <strong>Binary Search</strong> vs. <strong>Linear Search</strong> for this task in terms of time and space complexity.
+            </h3>
+          </div>
+          <span class="px-3 py-1 rounded-lg bg-indigo-50 text-indigo-800 font-mono text-xs font-bold shrink-0">[4 marks]</span>
+        </div>
+
+        <div>
+          <label for="q5-text" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Your Written Exam Response:</label>
+          <textarea id="q5-text" rows="4" placeholder="Write your comparison here before revealing the OCR mark scheme (mention Big O time complexities, scaling as n grows, space complexities, and your final recommendation)..." class="w-full rounded-xl border border-slate-300 p-3.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+
+        <div class="flex items-center justify-between no-print">
+          <button onclick="revealQ5MarkScheme()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold transition">
+            Reveal OCR Mark Scheme & Self-Assess
+          </button>
+          <span id="q5-score-tag" class="text-xs font-mono font-bold text-slate-500">0 / 4 marks</span>
+        </div>
+
+        <!-- Hidden Interactive Mark Scheme Checklist -->
+        <div id="q5-markscheme" class="hidden rounded-xl bg-emerald-50/70 border border-emerald-200 p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="font-bold text-emerald-950 text-sm">Official-Style OCR Mark Scheme (Tick each point you included):</h4>
+            <span class="text-xs font-semibold text-emerald-800">1 mark per valid point (Max 4)</span>
+          </div>
+          <div class="space-y-2 text-sm text-slate-800">
+            <label class="flex items-start gap-2.5 p-2 rounded-lg bg-white/80 border border-emerald-100 cursor-pointer">
+              <input type="checkbox" class="q5-check mt-1 rounded text-emerald-600" onchange="updateQ5Score()">
+              <span><strong>Point 1 (Time Complexity):</strong> Binary Search has a worst-case time complexity of <span class="font-mono font-semibold">O(log n)</span> (logarithmic), whereas Linear Search is <span class="font-mono font-semibold">O(n)</span> (linear).</span>
+            </label>
+            <label class="flex items-start gap-2.5 p-2 rounded-lg bg-white/80 border border-emerald-100 cursor-pointer">
+              <input type="checkbox" class="q5-check mt-1 rounded text-emerald-600" onchange="updateQ5Score()">
+              <span><strong>Point 2 (Scaling Impact):</strong> For <span class="font-mono">n = 5,000,000</span>, Binary Search takes at most ~23 comparisons (halving the search space each step), whereas Linear Search may inspect all 5,000,000 items.</span>
+            </label>
+            <label class="flex items-start gap-2.5 p-2 rounded-lg bg-white/80 border border-emerald-100 cursor-pointer">
+              <input type="checkbox" class="q5-check mt-1 rounded text-emerald-600" onchange="updateQ5Score()">
+              <span><strong>Point 3 (Space Complexity):</strong> Both iterative Binary Search and Linear Search require only <span class="font-mono font-semibold">O(1)</span> auxiliary space (though recursive Binary Search uses <span class="font-mono font-semibold">O(log n)</span> call stack space).</span>
+            </label>
+            <label class="flex items-start gap-2.5 p-2 rounded-lg bg-white/80 border border-emerald-100 cursor-pointer">
+              <input type="checkbox" class="q5-check mt-1 rounded text-emerald-600" onchange="updateQ5Score()">
+              <span><strong>Point 4 (Contextual Conclusion):</strong> Because the tracking IDs are <em>already sorted</em>, <strong>Binary Search</strong> is vastly more time-efficient with negligible memory cost.</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Final Worksheet Summary & Completion Card -->
+      <div class="bg-gradient-to-r from-indigo-900 to-slate-900 text-white rounded-2xl p-6 shadow-md flex flex-col md:flex-row items-center justify-between gap-6">
+        <div class="space-y-1.5 text-center md:text-left">
+          <div class="text-xs font-bold uppercase tracking-wider text-indigo-300">Worksheet Complete</div>
+          <h3 class="text-xl font-bold">Your Overall OCR Big O Score: <span id="final-summary-score" class="font-mono text-emerald-400">0 / 23</span></h3>
+          <p id="final-summary-msg" class="text-sm text-slate-300">
+            Complete Phase 2 and Phase 3 activities to calculate your final grade indicator.
+          </p>
+        </div>
+        <div class="flex items-center gap-3 no-print">
+          <button onclick="switchPhase(1)" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-medium transition">
+            Review Notes
+          </button>
+          <button onclick="window.print()" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-sm font-bold transition shadow">
+            Print / Export Completed Worksheet
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Subtle Footer -->
+  <footer class="border-t border-slate-200 bg-white py-4 text-center text-xs text-slate-500 no-print">
+    OCR A-Level Computer Science (H446) • Algorithms & Big O Complexity Interactive Revision Worksheet
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT: INTERACTIVITY, GRAPH ENGINE, MATCHING & AUTO-GRADING      -->
+  <!-- ===================================================================== -->
+  <script>
+    // -----------------------------------------------------------------------
+    // 0. WEB AUDIO API SYNTHESIZED FEEDBACK CHIMES (WITH MUTE TOGGLE)
+    // -----------------------------------------------------------------------
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+      document.getElementById('sound-label').textContent = soundEnabled ? 'Sound On' : 'Muted';
+    }
+
+    function playTone(type) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        const now = audioCtx.currentTime;
+        if (type === 'success') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(523.25, now); // C5
+          osc.frequency.setValueAtTime(659.25, now + 0.09); // E5
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.start(now);
+          osc.stop(now + 0.28);
+        } else if (type === 'partial') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(392.0, now); // G4
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+          osc.start(now);
+          osc.stop(now + 0.2);
+        } else {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(440, now);
+          gain.gain.setValueAtTime(0.03, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+          osc.start(now);
+          osc.stop(now + 0.06);
+        }
+      } catch (e) {
+        // Ignore if browser blocks audio
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 1. STATE MANAGEMENT & NAVIGATION
+    // -----------------------------------------------------------------------
+    const scores = {
+      phase2: 0, // max 5
+      q1: 0,     // max 3
+      q2: 0,     // max 3
+      q3: 0,     // max 5
+      q4: 0,     // max 3
+      q5: 0      // max 4
+    };
+
+    function updateGlobalScore() {
+      const total = scores.phase2 + scores.q1 + scores.q2 + scores.q3 + scores.q4 + scores.q5;
+      const p3Total = scores.q1 + scores.q2 + scores.q3 + scores.q4 + scores.q5;
+      
+      document.getElementById('global-score-badge').textContent = `${total} / 23`;
+      document.getElementById('phase3-score-display').textContent = `${p3Total} / 18`;
+      document.getElementById('final-summary-score').textContent = `${total} / 23`;
+
+      const pct = Math.round((total / 23) * 100);
+      const msgEl = document.getElementById('final-summary-msg');
+      if (total === 0) {
+        msgEl.textContent = "Complete Phase 2 and Phase 3 activities to calculate your final grade indicator.";
+      } else if (pct >= 85) {
+        msgEl.textContent = `Outstanding (${pct}%)! You have mastered OCR H446 Big O Notation and complexity analysis (Grade A/A* standard).`;
+      } else if (pct >= 65) {
+        msgEl.textContent = `Strong work (${pct}%)! Review any highlighted feedback above to secure top exam marks.`;
+      } else {
+        msgEl.textContent = `Good start (${pct}%). Revisit Phase 1 revision notes and retry the matching & exam questions.`;
+      }
+    }
+
+    function switchPhase(phaseNum) {
+      // Hide all sections
+      document.querySelectorAll('.phase-section').forEach(sec => sec.classList.add('hidden'));
+      // Show target section
+      document.getElementById(`phase-${phaseNum}`).classList.remove('hidden');
+
+      // Update Tab styles
+      for (let i = 1; i <= 3; i++) {
+        const btn = document.getElementById(`tab-btn-${i}`);
+        const badge = btn.querySelector('span');
+        if (i === phaseNum) {
+          btn.className = "phase-tab flex items-center justify-center sm:justify-start gap-2 px-3 py-2 rounded-xl text-left border-2 border-indigo-600 bg-indigo-50 text-indigo-900 transition";
+          badge.className = "w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0";
+        } else {
+          btn.className = "phase-tab flex items-center justify-center sm:justify-start gap-2 px-3 py-2 rounded-xl text-left border-2 border-transparent bg-slate-100 hover:bg-slate-200/70 text-slate-700 transition";
+          badge.className = "w-6 h-6 rounded-full bg-slate-300 text-slate-700 text-xs font-bold flex items-center justify-center shrink-0";
+        }
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // -----------------------------------------------------------------------
+    // 2. PHASE 1: INTERACTIVE SVG COMPLEXITY GRAPH ENGINE (5 CORE ORDERS)
+    // -----------------------------------------------------------------------
+    function buildSvgPaths() {
+      // Coordinate mapping: x in [50..530] corresponds to n in [1..64]
+      // y in [290..30] corresponds to scaled ops in [0..320]
+      const xStart = 50, xWidth = 480;
+      const yBase = 290, yHeight = 260;
+      const maxN = 64;
+      const yScaleMax = 320; // Visual ceiling so all 5 curves remain distinguishable
+
+      const toX = (n) => xStart + ((n - 1) / (maxN - 1)) * xWidth;
+      const toY = (val) => Math.max(25, yBase - (val / yScaleMax) * yHeight);
+
+      let pConst = "", pLog = "", pLin = "", pQuad = "", pExp = "";
+
+      for (let i = 1; i <= maxN; i++) {
+        const x = toX(i).toFixed(1);
+        const cmd = i === 1 ? "M" : "L";
+
+        pConst += `${cmd}${x},${toY(4).toFixed(1)} `;
+        pLog   += `${cmd}${x},${toY(Math.log2(i) * 4.5).toFixed(1)} `;
+        pLin   += `${cmd}${x},${toY(i * 1.4).toFixed(1)} `;
+        
+        const quadVal = (i * i) * 0.14;
+        if (quadVal <= yScaleMax + 20) {
+          pQuad += `${cmd}${x},${toY(quadVal).toFixed(1)} `;
+        }
+
+        const expVal = Math.pow(1.42, i); // Scaled exponential curve for clear visual trajectory
+        if (expVal <= yScaleMax + 20) {
+          pExp += `${cmd}${x},${toY(expVal).toFixed(1)} `;
+        }
+      }
+
+      document.getElementById('curve-const').setAttribute('d', pConst);
+      document.getElementById('curve-log').setAttribute('d', pLog);
+      document.getElementById('curve-lin').setAttribute('d', pLin);
+      document.getElementById('curve-quad').setAttribute('d', pQuad);
+      document.getElementById('curve-exp').setAttribute('d', pExp);
+    }
+
+    function updateGraphAndStats(nVal) {
+      const n = parseInt(nVal, 10);
+      document.getElementById('n-value-display').textContent = n;
+      document.getElementById('table-n-label').textContent = `n = ${n}`;
+
+      // Exact mathematical operation counts for the 5 orders
+      const opConst = 1;
+      const opLog = Math.round(Math.log2(n) * 10) / 10;
+      const opLin = n;
+      const opQuad = n * n;
+      const opExp = n <= 30 ? Math.pow(2, n).toLocaleString() : Math.pow(2, n).toExponential(2);
+
+      document.getElementById('stat-const').textContent = `${opConst} op`;
+      document.getElementById('stat-log').textContent = `${opLog} ops`;
+      document.getElementById('stat-lin').textContent = `${opLin.toLocaleString()} ops`;
+      document.getElementById('stat-quad').textContent = `${opQuad.toLocaleString()} ops`;
+      document.getElementById('stat-exp').textContent = `${opExp} ops`;
+
+      // Update SVG marker line and dots
+      const xStart = 50, xWidth = 480, yBase = 290, yHeight = 260, maxN = 64, yScaleMax = 320;
+      const cx = xStart + ((n - 1) / (maxN - 1)) * xWidth;
+      const toY = (val) => Math.max(25, yBase - (val / yScaleMax) * yHeight);
+
+      const marker = document.getElementById('marker-line');
+      marker.setAttribute('x1', cx);
+      marker.setAttribute('x2', cx);
+
+      const setDot = (id, yVal, hideThreshold = false) => {
+        const dot = document.getElementById(id);
+        if (hideThreshold && yVal > yScaleMax + 15) {
+          dot.setAttribute('opacity', '0');
+        } else {
+          dot.setAttribute('opacity', '1');
+          dot.setAttribute('cx', cx);
+          dot.setAttribute('cy', toY(yVal));
+        }
+      };
+
+      setDot('dot-const', 4);
+      setDot('dot-log', Math.log2(n) * 4.5);
+      setDot('dot-lin', n * 1.4);
+      setDot('dot-quad', (n * n) * 0.14, true);
+      setDot('dot-exp', Math.pow(1.42, n), true);
+    }
+
+    // -----------------------------------------------------------------------
+    // 3. PHASE 2: 3-COLUMN DRAG & DROP / CLICK-TO-PLACE MATCHING ENGINE
+    // -----------------------------------------------------------------------
+    const matchingItems = [
+      {
+        id: 'const',
+        orderTitle: 'Constant',
+        notation: 'O(1)',
+        badgeColor: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        svgCurve: `<svg viewBox="0 0 120 64" class="w-24 h-12 mx-auto"><line x1="14" y1="8" x2="14" y2="54" stroke="#94a3b8" stroke-width="1.5"/><line x1="14" y1="54" x2="112" y2="54" stroke="#94a3b8" stroke-width="1.5"/><line x1="14" y1="42" x2="108" y2="42" stroke="#059669" stroke-width="3" stroke-linecap="round"/></svg>`,
+        graphLabel: 'Flat horizontal curve',
+        description: 'Execution time stays identical regardless of dataset size. Example: Accessing an array element by index.'
+      },
+      {
+        id: 'log',
+        orderTitle: 'Logarithmic',
+        notation: 'O(log n)',
+        badgeColor: 'bg-teal-100 text-teal-800 border-teal-200',
+        svgCurve: `<svg viewBox="0 0 120 64" class="w-24 h-12 mx-auto"><line x1="14" y1="8" x2="14" y2="54" stroke="#94a3b8" stroke-width="1.5"/><line x1="14" y1="54" x2="112" y2="54" stroke="#94a3b8" stroke-width="1.5"/><path d="M16,52 Q30,24 108,20" fill="none" stroke="#0d9488" stroke-width="3" stroke-linecap="round"/></svg>`,
+        graphLabel: 'Rises initially, then flattens out',
+        description: 'Halves the remaining problem space on every step. Example: Binary Search on a sorted list.'
+      },
+      {
+        id: 'lin',
+        orderTitle: 'Linear',
+        notation: 'O(n)',
+        badgeColor: 'bg-sky-100 text-sky-800 border-sky-200',
+        svgCurve: `<svg viewBox="0 0 120 64" class="w-24 h-12 mx-auto"><line x1="14" y1="8" x2="14" y2="54" stroke="#94a3b8" stroke-width="1.5"/><line x1="14" y1="54" x2="112" y2="54" stroke="#94a3b8" stroke-width="1.5"/><line x1="14" y1="54" x2="106" y2="12" stroke="#0284c7" stroke-width="3" stroke-linecap="round"/></svg>`,
+        graphLabel: 'Straight diagonal line',
+        description: 'Operations grow directly in proportion to input size n. Example: Linear Search through an unsorted array.'
+      },
+      {
+        id: 'poly',
+        orderTitle: 'Polynomial',
+        notation: 'O(n²) / O(nᵏ)',
+        badgeColor: 'bg-amber-100 text-amber-800 border-amber-200',
+        svgCurve: `<svg viewBox="0 0 120 64" class="w-24 h-12 mx-auto"><line x1="14" y1="8" x2="14" y2="54" stroke="#94a3b8" stroke-width="1.5"/><line x1="14" y1="54" x2="112" y2="54" stroke="#94a3b8" stroke-width="1.5"/><path d="M14,54 Q62,48 86,10" fill="none" stroke="#d97706" stroke-width="3" stroke-linecap="round"/></svg>`,
+        graphLabel: 'Parabolic curve (grows as nᵏ)',
+        description: 'Operations grow proportional to n raised to a constant power (e.g. n²) via nested loops. Example: Bubble Sort.'
+      },
+      {
+        id: 'exp',
+        orderTitle: 'Exponential',
+        notation: 'O(2ⁿ)',
+        badgeColor: 'bg-rose-100 text-rose-800 border-rose-200',
+        svgCurve: `<svg viewBox="0 0 120 64" class="w-24 h-12 mx-auto"><line x1="14" y1="8" x2="14" y2="54" stroke="#94a3b8" stroke-width="1.5"/><line x1="14" y1="54" x2="112" y2="54" stroke="#94a3b8" stroke-width="1.5"/><path d="M14,53 Q44,53 54,8" fill="none" stroke="#e11d48" stroke-width="3" stroke-linecap="round"/></svg>`,
+        graphLabel: 'Explodes nearly vertically',
+        description: 'Operations double with each single addition to input size n (intractable). Example: Naive recursive Fibonacci.'
+      }
+    ];
+
+    // State for placed items: { rowId: { graph: itemId | null, desc: itemId | null } }
+    let placedState = {};
+    let selectedCard = null; // { type: 'graph' | 'desc', id: string }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function resetMatchingActivity() {
+      placedState = {};
+      matchingItems.forEach(item => {
+        placedState[item.id] = { graph: null, desc: null };
+      });
+      selectedCard = null;
+      scores.phase2 = 0;
+      updateGlobalScore();
+      document.getElementById('phase2-feedback').classList.add('hidden');
+      renderMatchingBoard();
+    }
+
+    function renderMatchingBoard() {
+      const graphBankEl = document.getElementById('graph-bank');
+      const descBankEl = document.getElementById('desc-bank');
+      const rowsEl = document.getElementById('matching-rows-container');
+
+      const placedGraphs = new Set(Object.values(placedState).map(r => r.graph).filter(Boolean));
+      const placedDescs = new Set(Object.values(placedState).map(r => r.desc).filter(Boolean));
+
+      // Render Graph Bank (shuffled on reset, stable order during moves)
+      const unplacedGraphs = shuffleArray(matchingItems.filter(i => !placedGraphs.has(i.id)));
+      document.getElementById('graph-bank-count').textContent = `${unplacedGraphs.length} remaining`;
+      graphBankEl.innerHTML = unplacedGraphs.map(item => {
+        const isSelected = selectedCard && selectedCard.type === 'graph' && selectedCard.id === item.id;
+        return `
+          <div draggable="true"
+               ondragstart="handleDragStart(event, 'graph', '${item.id}')"
+               onclick="handleCardClick('graph', '${item.id}')"
+               class="draggable-card bg-white p-2.5 rounded-xl border ${isSelected ? 'selected-card border-blue-600' : 'border-slate-200 hover:border-indigo-400'} shadow-sm text-center">
+            ${item.svgCurve}
+            <div class="text-[11px] font-medium text-slate-600 mt-1 leading-tight">${item.graphLabel}</div>
+          </div>
+        `;
+      }).join('');
+
+      // Render Description Bank
+      const unplacedDescs = shuffleArray(matchingItems.filter(i => !placedDescs.has(i.id)));
+      document.getElementById('desc-bank-count').textContent = `${unplacedDescs.length} remaining`;
+      descBankEl.innerHTML = unplacedDescs.map(item => {
+        const isSelected = selectedCard && selectedCard.type === 'desc' && selectedCard.id === item.id;
+        return `
+          <div draggable="true"
+               ondragstart="handleDragStart(event, 'desc', '${item.id}')"
+               onclick="handleCardClick('desc', '${item.id}')"
+               class="draggable-card bg-white p-3 rounded-xl border ${isSelected ? 'selected-card border-blue-600' : 'border-slate-200 hover:border-indigo-400'} shadow-sm text-xs text-slate-700 leading-relaxed">
+            ${item.description}
+          </div>
+        `;
+      }).join('');
+
+      // Render 5 Target Rows
+      rowsEl.innerHTML = matchingItems.map(rowItem => {
+        const currentGraphId = placedState[rowItem.id].graph;
+        const currentDescId = placedState[rowItem.id].desc;
+        const graphObj = matchingItems.find(i => i.id === currentGraphId);
+        const descObj = matchingItems.find(i => i.id === currentDescId);
+
+        return `
+          <div id="match-row-${rowItem.id}" class="grid grid-cols-1 md:grid-cols-12 gap-3 p-3 rounded-xl bg-slate-50/80 border border-slate-200 items-stretch">
+            <!-- Col 1: Fixed Order Name -->
+            <div class="md:col-span-3 bg-white rounded-xl border border-slate-200 p-3.5 flex flex-row md:flex-col items-center md:items-start justify-between md:justify-center gap-2">
+              <span class="px-2.5 py-1 rounded-lg border font-mono font-bold text-sm ${rowItem.badgeColor}">${rowItem.notation}</span>
+              <span class="font-bold text-slate-900 text-sm sm:text-base">${rowItem.orderTitle}</span>
+            </div>
+
+            <!-- Col 2: Graph Drop Zone -->
+            <div ondragover="handleDragOver(event)"
+                 ondragleave="handleDragLeave(event)"
+                 ondrop="handleDrop(event, '${rowItem.id}', 'graph')"
+                 onclick="handleSlotClick('${rowItem.id}', 'graph')"
+                 class="drop-zone md:col-span-4 rounded-xl border-2 border-dashed ${graphObj ? 'border-slate-300 bg-white' : 'border-slate-300 bg-slate-100/60 hover:border-indigo-400'} p-2.5 flex items-center justify-center min-h-[84px] cursor-pointer">
+              ${graphObj ? `
+                <div class="w-full text-center relative group">
+                  ${graphObj.svgCurve}
+                  <div class="text-[11px] font-medium text-slate-600 mt-0.5">${graphObj.graphLabel}</div>
+                  <span class="text-[10px] text-indigo-600 font-semibold no-print">(Click to remove)</span>
+                </div>
+              ` : `
+                <span class="text-xs text-slate-400 font-medium text-center">Drop or click to place Graph</span>
+              `}
+            </div>
+
+            <!-- Col 3: Description Drop Zone -->
+            <div ondragover="handleDragOver(event)"
+                 ondragleave="handleDragLeave(event)"
+                 ondrop="handleDrop(event, '${rowItem.id}', 'desc')"
+                 onclick="handleSlotClick('${rowItem.id}', 'desc')"
+                 class="drop-zone md:col-span-5 rounded-xl border-2 border-dashed ${descObj ? 'border-slate-300 bg-white' : 'border-slate-300 bg-slate-100/60 hover:border-indigo-400'} p-3 flex items-center justify-center min-h-[84px] cursor-pointer">
+              ${descObj ? `
+                <div class="w-full text-xs text-slate-700 leading-relaxed">
+                  ${descObj.description}
+                  <div class="text-[10px] text-indigo-600 font-semibold mt-1 no-print">(Click to remove)</div>
+                </div>
+              ` : `
+                <span class="text-xs text-slate-400 font-medium text-center">Drop or click to place Description</span>
+              `}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function handleDragStart(e, type, id) {
+      e.dataTransfer.setData('text/plain', JSON.stringify({ type, id }));
+      selectedCard = { type, id };
+    }
+
+    function handleDragOver(e) {
+      e.preventDefault();
+      e.currentTarget.classList.add('drag-over');
+    }
+
+    function handleDragLeave(e) {
+      e.currentTarget.classList.remove('drag-over');
+    }
+
+    function handleDrop(e, targetRowId, slotType) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drag-over');
+      try {
+        const data = JSON.parse(e.dataTransfer.getData('text/plain'));
+        if (data.type === slotType) {
+          placedState[targetRowId][slotType] = data.id;
+          selectedCard = null;
+          playTone('click');
+          renderMatchingBoard();
+        }
+      } catch (err) {
+        // Fallback if drag payload missing
+      }
+    }
+
+    function handleCardClick(type, id) {
+      if (selectedCard && selectedCard.type === type && selectedCard.id === id) {
+        selectedCard = null;
+      } else {
+        selectedCard = { type, id };
+        playTone('click');
+      }
+      renderMatchingBoard();
+    }
+
+    function handleSlotClick(rowId, slotType) {
+      // If slot already has an item and no matching card is selected, remove it back to bank
+      if (placedState[rowId][slotType] && (!selectedCard || selectedCard.type !== slotType)) {
+        placedState[rowId][slotType] = null;
+        playTone('click');
+        renderMatchingBoard();
+        return;
+      }
+      // If a card of matching type is selected, place it into this slot
+      if (selectedCard && selectedCard.type === slotType) {
+        placedState[rowId][slotType] = selectedCard.id;
+        selectedCard = null;
+        playTone('click');
+        renderMatchingBoard();
+      }
+    }
+
+    function checkMatchingActivity() {
+      let correctRows = 0;
+      let incomplete = false;
+      let hints = [];
+
+      matchingItems.forEach(item => {
+        const rowEl = document.getElementById(`match-row-${item.id}`);
+        const g = placedState[item.id].graph;
+        const d = placedState[item.id].desc;
+
+        if (!g || !d) incomplete = true;
+
+        if (g === item.id && d === item.id) {
+          correctRows++;
+          rowEl.classList.remove('border-slate-200', 'border-rose-400', 'bg-rose-50/40');
+          rowEl.classList.add('border-emerald-500', 'bg-emerald-50/50');
+        } else {
+          rowEl.classList.remove('border-slate-200', 'border-emerald-500', 'bg-emerald-50/50');
+          rowEl.classList.add('border-rose-400', 'bg-rose-50/40');
+          if (g && g !== item.id) hints.push(`Check the graph curve for <strong>${item.orderTitle} ${item.notation}</strong>.`);
+          if (d && d !== item.id) hints.push(`Check the description/example for <strong>${item.orderTitle} ${item.notation}</strong>.`);
+        }
+      });
+
+      scores.phase2 = correctRows;
+      updateGlobalScore();
+
+      const fb = document.getElementById('phase2-feedback');
+      fb.classList.remove('hidden');
+
+      if (correctRows === 5) {
+        playTone('success');
+        fb.className = "rounded-xl p-4 border border-emerald-300 bg-emerald-50 text-emerald-950 text-sm space-y-1";
+        fb.innerHTML = `<div class="font-bold text-base">Full Marks (5 / 5)! All 5 OCR complexity orders, graphs, and algorithm examples are accurately matched.</div>
+                        <p>You're ready to tackle OCR exam-style questions in Phase 3.</p>`;
+      } else {
+        playTone('partial');
+        fb.className = "rounded-xl p-4 border border-amber-300 bg-amber-50 text-amber-950 text-sm space-y-1.5";
+        fb.innerHTML = `<div class="font-bold">Score: ${correctRows} / 5 rows completely matched.</div>
+                        ${incomplete ? '<p class="text-xs font-semibold text-amber-800">Note: Some slots are still empty—place all cards from the bank first!</p>' : ''}
+                        <ul class="list-disc list-inside text-xs space-y-0.5">${hints.slice(0, 4).map(h => `<li>${h}</li>`).join('')}</ul>`;
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. PHASE 3: EXAM QUESTIONS AUTO-GRADING & MARK SCHEMES
+    // -----------------------------------------------------------------------
+    function gradeQ1() {
+      let pts = 0;
+      const ansA = document.getElementById('q1a-select').value;
+      if (ansA === 'O(n^3)') pts += 1;
+
+      const checks = Array.from(document.querySelectorAll('input[name="q1b"]:checked')).map(c => c.value);
+      if (checks.includes('dominant')) pts += 1;
+      if (checks.includes('constants')) pts += 1;
+      if (checks.includes('hardware')) pts = Math.max(0, pts - 1);
+
+      scores.q1 = pts;
+      updateGlobalScore();
+      playTone(pts === 3 ? 'success' : 'partial');
+
+      document.getElementById('q1-score-tag').textContent = `${pts} / 3 marks`;
+      const fb = document.getElementById('q1-feedback');
+      fb.classList.remove('hidden');
+      fb.className = `rounded-xl p-4 text-sm border ${pts === 3 ? 'bg-emerald-50 border-emerald-200 text-emerald-950' : 'bg-amber-50 border-amber-200 text-amber-950'}`;
+      fb.innerHTML = `<strong>Mark Scheme:</strong> (a) <span class="font-mono font-bold">O(n³)</span> (Polynomial) [1 mark]. (b) <span class="font-mono">n³</span> is the highest-order (dominant) term so lower powers become negligible as <span class="font-mono">n → ∞</span> [1 mark], and constant multipliers like 4 are dropped [1 mark].`;
+    }
+
+    function gradeQ2() {
+      let pts = 0;
+      if (document.getElementById('q2-a-time').value === 'O(n^2)') pts++;
+      if (document.getElementById('q2-a-space').value === 'O(1)') pts++;
+      if (document.getElementById('q2-b-time').value === 'O(log n)') pts++;
+
+      scores.q2 = pts;
+      updateGlobalScore();
+      playTone(pts === 3 ? 'success' : 'partial');
+
+      document.getElementById('q2-score-tag').textContent = `${pts} / 3 marks`;
+      const fb = document.getElementById('q2-feedback');
+      fb.classList.remove('hidden');
+      fb.className = `rounded-xl p-4 text-sm border ${pts === 3 ? 'bg-emerald-50 border-emerald-200 text-emerald-950' : 'bg-amber-50 border-amber-200 text-amber-950'}`;
+      fb.innerHTML = `<strong>Mark Scheme:</strong><br>
+        • <strong>Algorithm A:</strong> Nested loops both run <span class="font-mono">n</span> times → Time: <span class="font-mono font-bold">O(n²)</span> [1]. Only fixed scalar variables (<span class="font-mono">total, i, j</span>) are stored → Auxiliary Space: <span class="font-mono font-bold">O(1)</span> [1].<br>
+        • <strong>Algorithm B:</strong> <span class="font-mono">n</span> is halved (<span class="font-mono">DIV 2</span>) each iteration → Time: <span class="font-mono font-bold">O(log n)</span> [1].`;
+    }
+
+    function gradeQ3() {
+      let pts = 0;
+      if (document.getElementById('q3-arr-time').value === 'O(1)') pts++;
+      if (document.getElementById('q3-bs-time').value === 'O(log n)') pts++;
+      if (document.getElementById('q3-ls-time').value === 'O(n)') pts++;
+      if (document.getElementById('q3-bub-time').value === 'O(n^2)') pts++;
+      if (document.getElementById('q3-fib-time').value === 'O(2^n)') pts++;
+
+      scores.q3 = pts;
+      updateGlobalScore();
+      playTone(pts === 5 ? 'success' : 'partial');
+
+      document.getElementById('q3-score-tag').textContent = `${pts} / 5 marks`;
+      const fb = document.getElementById('q3-feedback');
+      fb.classList.remove('hidden');
+      fb.className = `rounded-xl p-4 text-sm border ${pts === 5 ? 'bg-emerald-50 border-emerald-200 text-emerald-950' : 'bg-amber-50 border-amber-200 text-amber-950'}`;
+      fb.innerHTML = `<strong>Mark Scheme:</strong> Array Lookup = <span class="font-mono font-bold">O(1)</span> [1]; Binary Search = <span class="font-mono font-bold">O(log n)</span> [1]; Linear Search = <span class="font-mono font-bold">O(n)</span> [1]; Bubble Sort = <span class="font-mono font-bold">O(n²)</span> [1]; Naive Recursive Fibonacci = <span class="font-mono font-bold">O(2ⁿ)</span> [1].`;
+    }
+
+    function gradeQ4() {
+      let pts = 0;
+      if (document.getElementById('q4-best').value === 'O(n)') pts += 1;
+      if (document.getElementById('q4-reason').value === 'pass1') pts += 2;
+
+      scores.q4 = pts;
+      updateGlobalScore();
+      playTone(pts === 3 ? 'success' : 'partial');
+
+      document.getElementById('q4-score-tag').textContent = `${pts} / 3 marks`;
+      const fb = document.getElementById('q4-feedback');
+      fb.classList.remove('hidden');
+      fb.className = `rounded-xl p-4 text-sm border ${pts === 3 ? 'bg-emerald-50 border-emerald-200 text-emerald-950' : 'bg-amber-50 border-amber-200 text-amber-950'}`;
+      fb.innerHTML = `<strong>Mark Scheme:</strong> Best-case time complexity is <span class="font-mono font-bold">O(n)</span> [1 mark]. In an already-sorted list, the inner loop performs <span class="font-mono">n - 1</span> comparisons on the first pass, makes zero swaps, and exits early via the flag [2 marks].`;
+    }
+
+    function revealQ5MarkScheme() {
+      document.getElementById('q5-markscheme').classList.remove('hidden');
+      playTone('click');
+      updateQ5Score();
+    }
+
+    function updateQ5Score() {
+      const checkedCount = document.querySelectorAll('.q5-check:checked').length;
+      scores.q5 = Math.min(4, checkedCount);
+      document.getElementById('q5-score-tag').textContent = `${scores.q5} / 4 marks`;
+      updateGlobalScore();
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. INITIALISE ON LOAD
+    // -----------------------------------------------------------------------
+    window.addEventListener('DOMContentLoaded', () => {
+      buildSvgPaths();
+      updateGraphAndStats(16);
+      resetMatchingActivity();
+    });
+  </script>
+</body>
+</html>
