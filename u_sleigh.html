@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Line Sled: Winter Line Rider</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #f1f5f9;
+            font-family: 'Inter', sans-serif;
+        }
+        h1, h2, h3, .font-festive {
+            font-family: 'Fredoka', sans-serif;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+            cursor: crosshair;
+        }
+        .kbd {
+            display: inline-block;
+            padding: 2px 6px;
+            font-size: 11px;
+            font-weight: 800;
+            line-height: 1.2;
+            color: #1e293b;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-bottom-width: 2.5px;
+            border-radius: 6px;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body class="relative text-slate-900">
+
+    <!-- Main Drawing & Physics Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Top Simple Toolbar -->
+    <div class="absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none z-10">
+
+        <!-- Left: Play / Stop / Flag Controls -->
+        <div class="flex items-center gap-1.5 bg-white/90 border border-slate-300/90 backdrop-blur-md p-1.5 rounded-2xl shadow-lg pointer-events-auto">
+            <button id="btnPlay" onclick="Game.togglePlay()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-festive font-bold text-sm md:text-base flex items-center gap-1.5 shadow transition active:scale-95">
+                <span id="playIcon">▶</span>
+                <span id="playLabel">Ride!</span>
+            </button>
+
+            <button onclick="Game.stopAndReset()" title="Reset Sledder to Start (R)" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs md:text-sm transition active:scale-95">
+                ⏹ Reset
+            </button>
+
+            <button id="btnFollowCam" onclick="Game.toggleCameraFollow()" title="Auto-Follow Sledder Camera" class="px-3 py-2 rounded-xl bg-sky-100 text-sky-800 border border-sky-300 font-bold text-xs md:text-sm transition">
+                🎥 Follow: ON
+            </button>
+        </div>
+
+        <!-- Center: The 3 Track Types + Eraser & Pan -->
+        <div class="flex items-center gap-1.5 bg-white/90 border border-slate-300/90 backdrop-blur-md p-1.5 rounded-2xl shadow-lg pointer-events-auto">
+            <!-- Track Type 1: Standard Snow -->
+            <button id="toolSnow" onclick="Game.setTool('snow')" class="px-3 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs md:text-sm flex items-center gap-1.5 shadow transition">
+                <span class="w-3 h-3 rounded-full bg-slate-900 border-2 border-white inline-block"></span>
+                <span>Snow Track</span>
+            </button>
+
+            <!-- Track Type 2: Speed Boost Ice -->
+            <button id="toolBoost" onclick="Game.setTool('boost')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-sky-50 text-sky-700 font-bold text-xs md:text-sm flex items-center gap-1.5 transition">
+                <span class="w-3 h-3 rounded-full bg-sky-500 inline-block"></span>
+                <span>Speed Ice ⚡</span>
+            </button>
+
+            <!-- Track Type 3: Scenery / Non-Solid -->
+            <button id="toolScenery" onclick="Game.setTool('scenery')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-emerald-50 text-emerald-700 font-bold text-xs md:text-sm flex items-center gap-1.5 transition">
+                <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span>
+                <span>Scenery 🌲</span>
+            </button>
+
+            <div class="h-6 w-px bg-slate-300 mx-0.5"></div>
+
+            <!-- Eraser & Pan -->
+            <button id="toolErase" onclick="Game.setTool('erase')" title="Click or drag across lines to erase" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-rose-50 text-rose-600 font-bold text-xs md:text-sm transition">
+                🧽 Erase
+            </button>
+            <button id="toolPan" onclick="Game.setTool('pan')" title="Drag canvas to move camera (or Right-Click Drag anytime)" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs md:text-sm transition">
+                ✋ Pan
+            </button>
+        </div>
+
+        <!-- Right: Undo, Presets, Clear & Audio -->
+        <div class="flex items-center gap-1.5 bg-white/90 border border-slate-300/90 backdrop-blur-md p-1.5 rounded-2xl shadow-lg pointer-events-auto">
+            <button onclick="Game.undo()" title="Undo Last Line (Z)" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
+                ↩ Undo
+            </button>
+            <select id="presetSelect" onchange="Game.loadPreset(this.value)" title="Load Starter Track" class="px-2.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 font-bold text-xs cursor-pointer outline-none">
+                <option value="slope">🛷 Starter Hill</option>
+                <option value="jump">🚀 Big Ramp &amp; Boost</option>
+                <option value="blank">📄 Blank Canvas</option>
+            </select>
+            <button onclick="Game.clearAllLines()" title="Clear All Lines" class="px-2.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs transition">
+                🗑️ Clear
+            </button>
+            <button id="btnMute" onclick="AudioFX.toggleMute()" title="Toggle Sound Effects" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs transition">
+                🔊
+            </button>
+        </div>
+    </div>
+
+    <!-- Bottom Live Telemetry & Simple Hint Pill -->
+    <div class="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none z-10">
+        <div class="bg-white/85 backdrop-blur-sm border border-slate-300/80 px-3.5 py-1.5 rounded-xl text-xs text-slate-700 shadow-sm hidden sm:flex items-center gap-3">
+            <span><span class="kbd">Left-Drag</span> Draw Track</span>
+            <span><span class="kbd">Right-Drag</span> Pan View</span>
+            <span><span class="kbd">Scroll</span> Zoom</span>
+            <span><span class="kbd">SPACE</span> Ride / Reset</span>
+            <span><span class="kbd">Z</span> Undo</span>
+        </div>
+
+        <!-- Zoom & Live Speed Readout -->
+        <div class="pointer-events-auto ml-auto flex items-center gap-2 bg-white/90 backdrop-blur-md border border-slate-300/90 px-3.5 py-1.5 rounded-xl text-xs font-bold text-slate-700 shadow-md">
+            <span>Speed: <span id="hudSpeed" class="text-sky-600">0</span> km/h</span>
+            <span class="text-slate-300">|</span>
+            <span>Lines: <span id="hudLineCount">0</span></span>
+            <span class="text-slate-300">|</span>
+            <button onclick="Game.zoomBy(1.2)" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200">+</button>
+            <span id="hudZoom">100%</span>
+            <button onclick="Game.zoomBy(0.83)" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200">−</button>
+        </div>
+    </div>
+
+<script>
+/**
+ * ============================================================================
+ * SUBTLE PROCEDURAL AUDIO (Sled Whoosh, Boost Chime & Soft Snow Bump)
+ * ============================================================================
+ */
+const AudioFX = {
+    ctx: null,
+    muted: false,
+
+    init() {
+        if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
+    },
+
+    toggleMute() {
+        this.muted = !this.muted;
+        document.getElementById('btnMute').textContent = this.muted ? '🔇' : '🔊';
+    },
+
+    playDrawTick() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520 + Math.random() * 140, now);
+        gain.gain.setValueAtTime(0.025, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.035);
+    },
+
+    playBoost() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.14);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.16);
+    },
+
+    playCrash() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.exponentialRampToValueAtTime(48, now + 0.25);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.28);
+    }
+};
+
+/**
+ * ============================================================================
+ * VERLET PHYSICS SLEDDER & LINE SEGMENT SIMULATION
+ * ============================================================================
+ */
+const Game = {
+    canvas: null,
+    ctx: null,
+
+    // Camera transform (World -> Screen)
+    cam: { x: 180, y: 120, zoom: 1.0 },
+    followCam: true,
+
+    // Track Data: { x1, y1, x2, y2, type: 'snow'|'boost'|'scenery', strokeId }
+    lines: [],
+    currentStrokeId: 1,
+
+    // Active Tool: 'snow' | 'boost' | 'scenery' | 'erase' | 'pan'
+    tool: 'snow',
+    isDrawing: false,
+    isPanning: false,
+    lastDrawPt: null,
+    lastPanScreen: null,
+    mouseWorld: null,
+
+    // Simulation State
+    playing: false,
+    crashed: false,
+    startPos: { x: 120, y: 140 },
+
+    // Verlet Ragdoll Sledder Nodes & Sticks
+    nodes: [],
+    sticks: [],
+    trail: [],
+    particles: [],
+    snowflakes: [],
+    boostSoundCooldown: 0,
+    lastTime: 0,
+
+    init() {
+        this.canvas = document.getElementById('gameCanvas');
+        this.ctx = this.canvas.getContext('2d');
+
+        for (let i = 0; i < 65; i++) {
+            this.snowflakes.push({
+                x: Math.random() * 1600,
+                y: Math.random() * 900,
+                r: 1.5 + Math.random() * 2.5,
+                vy: 20 + Math.random() * 35,
+                phase: Math.random() * Math.PI * 2
+            });
+        }
+
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+        this.bindInputs();
+
+        this.loadPreset('slope');
+        this.resetSledder();
+
+        this.lastTime = performance.now();
+        requestAnimationFrame(t => this.loop(t));
+    },
+
+    resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this.canvas.width = window.innerWidth * dpr;
+        this.canvas.height = window.innerHeight * dpr;
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    },
+
+    screenToWorld(sx, sy) {
+        return {
+            x: (sx - window.innerWidth * 0.5) / this.cam.zoom + this.cam.x,
+            y: (sy - window.innerHeight * 0.5) / this.cam.zoom + this.cam.y
+        };
+    },
+
+    worldToScreen(wx, wy) {
+        return {
+            x: (wx - this.cam.x) * this.cam.zoom + window.innerWidth * 0.5,
+            y: (wy - this.cam.y) * this.cam.zoom + window.innerHeight * 0.5
+        };
+    },
+
+    /**
+     * ========================================================================
+     * TOOL & CAMERA CONTROLS
+     * ========================================================================
+     */
+    setTool(t) {
+        this.tool = t;
+        const map = {
+            snow:    { id: 'toolSnow',    active: 'bg-slate-900 text-white shadow',        idle: 'bg-slate-100 hover:bg-slate-200 text-slate-800' },
+            boost:   { id: 'toolBoost',   active: 'bg-sky-600 text-white shadow',          idle: 'bg-slate-100 hover:bg-sky-50 text-sky-700' },
+            scenery: { id: 'toolScenery', active: 'bg-emerald-600 text-white shadow',      idle: 'bg-slate-100 hover:bg-emerald-50 text-emerald-700' },
+            erase:   { id: 'toolErase',   active: 'bg-rose-600 text-white shadow',         idle: 'bg-slate-100 hover:bg-rose-50 text-rose-600' },
+            pan:     { id: 'toolPan',     active: 'bg-amber-500 text-slate-950 shadow',    idle: 'bg-slate-100 hover:bg-slate-200 text-slate-700' }
+        };
+
+        Object.entries(map).forEach(([key, cfg]) => {
+            const btn = document.getElementById(cfg.id);
+            if (!btn) return;
+            const isSel = key === t;
+            btn.className = `px-3 py-2 rounded-xl font-bold text-xs md:text-sm flex items-center gap-1.5 transition ${isSel ? cfg.active : cfg.idle}`;
+        });
+
+        this.canvas.style.cursor = t === 'pan' ? 'grab' : (t === 'erase' ? 'cell' : 'crosshair');
+    },
+
+    togglePlay() {
+        AudioFX.init();
+        if (this.playing) {
+            this.stopAndReset();
+        } else {
+            this.resetSledder();
+            this.playing = true;
+            this.updatePlayButton();
+        }
+    },
+
+    stopAndReset() {
+        this.playing = false;
+        this.resetSledder();
+        this.updatePlayButton();
+    },
+
+    updatePlayButton() {
+        const btn = document.getElementById('btnPlay');
+        const icon = document.getElementById('playIcon');
+        const label = document.getElementById('playLabel');
+        if (this.playing) {
+            btn.className = 'px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-festive font-bold text-sm md:text-base flex items-center gap-1.5 shadow transition active:scale-95';
+            icon.textContent = '⏹';
+            label.textContent = 'Stop';
+        } else {
+            btn.className = 'px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-festive font-bold text-sm md:text-base flex items-center gap-1.5 shadow transition active:scale-95';
+            icon.textContent = '▶';
+            label.textContent = 'Ride!';
+        }
+    },
+
+    toggleCameraFollow() {
+        this.followCam = !this.followCam;
+        const btn = document.getElementById('btnFollowCam');
+        btn.textContent = this.followCam ? '🎥 Follow: ON' : '🎥 Follow: OFF';
+        btn.className = this.followCam
+            ? 'px-3 py-2 rounded-xl bg-sky-100 text-sky-800 border border-sky-300 font-bold text-xs md:text-sm transition'
+            : 'px-3 py-2 rounded-xl bg-slate-100 text-slate-600 border border-slate-300 font-bold text-xs md:text-sm transition';
+    },
+
+    zoomBy(factor, pivotScreen = null) {
+        const oldZoom = this.cam.zoom;
+        const newZoom = Math.max(0.25, Math.min(2.8, oldZoom * factor));
+        if (pivotScreen) {
+            const before = this.screenToWorld(pivotScreen.x, pivotScreen.y);
+            this.cam.zoom = newZoom;
+            const after = this.screenToWorld(pivotScreen.x, pivotScreen.y);
+            this.cam.x += before.x - after.x;
+            this.cam.y += before.y - after.y;
+        } else {
+            this.cam.zoom = newZoom;
+        }
+        document.getElementById('hudZoom').textContent = `${Math.round(this.cam.zoom * 100)}%`;
+    },
+
+    undo() {
+        if (this.lines.length === 0) return;
+        const lastStroke = this.lines[this.lines.length - 1].strokeId;
+        this.lines = this.lines.filter(l => l.strokeId !== lastStroke);
+        this.updateLineHUD();
+    },
+
+    clearAllLines() {
+        this.lines = [];
+        this.stopAndReset();
+        this.updateLineHUD();
+    },
+
+    updateLineHUD() {
+        document.getElementById('hudLineCount').textContent = this.lines.length;
+    },
+
+    /**
+     * ========================================================================
+     * STARTER TRACK PRESETS (Showcases all 3 track types!)
+     * ========================================================================
+     */
+    loadPreset(name) {
+        this.lines = [];
+        this.stopAndReset();
+        this.cam = { x: 420, y: 260, zoom: 0.9 };
+        document.getElementById('hudZoom').textContent = '90%';
+
+        const addPolyline = (pts, type) => {
+            const sid = this.currentStrokeId++;
+            for (let i = 0; i < pts.length - 1; i++) {
+                this.lines.push({
+                    x1: pts[i][0], y1: pts[i][1],
+                    x2: pts[i + 1][0], y2: pts[i + 1][1],
+                    type,
+                    strokeId: sid
+                });
+            }
+        };
+
+        if (name === 'slope') {
+            // Smooth snowy downhill + blue speed booster + landing hill
+            addPolyline([
+                [70, 195], [140, 210], [220, 245], [310, 300],
+                [410, 365], [520, 415], [640, 430]
+            ], 'snow');
+            addPolyline([
+                [640, 430], [740, 425], [840, 400], [930, 360]
+            ], 'boost');
+            addPolyline([
+                [1080, 420], [1190, 465], [1320, 490], [1460, 470], [1580, 410]
+            ], 'snow');
+            // Decorative Pine Trees (Scenery layer)
+            addPolyline([[360, 330], [360, 260], [335, 290], [385, 290], [360, 260]], 'scenery');
+            addPolyline([[1240, 475], [1240, 395], [1210, 435], [1270, 435], [1240, 395]], 'scenery');
+        } else if (name === 'jump') {
+            // Steep drop into high-speed turbo ice launcher + giant landing bowl
+            addPolyline([
+                [80, 195], [130, 225], [185, 285], [245, 370],
+                [315, 455], [400, 515], [500, 540]
+            ], 'snow');
+            addPolyline([
+                [500, 540], [600, 535], [700, 505], [790, 450], [860, 385]
+            ], 'boost');
+            addPolyline([
+                [1120, 440], [1230, 515], [1360, 565], [1510, 575], [1660, 545], [1800, 480]
+            ], 'snow');
+            // Scenery arch
+            addPolyline([[860, 385], [920, 280], [1040, 280], [1120, 440]], 'scenery');
+        }
+
+        this.updateLineHUD();
+    },
+
+    /**
+     * ========================================================================
+     * VERLET RAGDOLL SLEDDER CONSTRUCTION & SIMULATION
+     * ========================================================================
+     */
+    resetSledder() {
+        this.crashed = false;
+        this.trail = [];
+        this.particles = [];
+        const sx = this.startPos.x;
+        const sy = this.startPos.y;
+
+        // 4 Sled chassis corners + 2 Rider body points (Hips & Head)
+        // Initial subtle forward velocity so rider glides right off the start!
+        const initVx = 1.4;
+        const makeNode = (x, y, radius = 4) => ({
+            x, y,
+            oldX: x - initVx,
+            oldY: y,
+            radius
+        });
+
+        this.nodes = [
+            makeNode(sx - 22, sy + 10, 4.5), // 0: Sled Tail Runner (wider wheelbase for stability)
+            makeNode(sx + 24, sy + 10, 4.5), // 1: Sled Nose Runner
+            makeNode(sx - 14, sy - 2,  4.0), // 2: Sled Seat Back
+            makeNode(sx + 16, sy - 2,  4.0), // 3: Sled Front Dash
+            makeNode(sx - 2,  sy - 13, 4.5), // 4: Santa Hips/Torso (lower center of gravity)
+            makeNode(sx + 2,  sy - 25, 6.0)  // 5: Santa Head (slightly leaned forward)
+        ];
+
+        const dist = (a, b) => Math.hypot(this.nodes[a].x - this.nodes[b].x, this.nodes[a].y - this.nodes[b].y);
+        const makeStick = (a, b, stiffness = 0.95, breakable = false) => ({
+            a, b,
+            length: dist(a, b),
+            stiffness,
+            breakable,
+            broken: false
+        });
+
+        this.sticks = [
+            // Rigid Sled Frame
+            makeStick(0, 1, 1.0, false),
+            makeStick(2, 3, 1.0, false),
+            makeStick(0, 2, 1.0, false),
+            makeStick(1, 3, 1.0, false),
+            makeStick(0, 3, 1.0, false),
+            makeStick(1, 2, 1.0, false),
+
+            // Rider attached firmly to sled (only breaks on upside-down head impact!)
+            makeStick(2, 4, 0.96, true),
+            makeStick(3, 4, 0.96, true),
+            makeStick(4, 5, 0.95, false),
+            makeStick(3, 5, 0.88, true), // Strong front posture brace prevents backward flopping
+            makeStick(2, 5, 0.82, true)  // Rear back-rest brace prevents over-rotation
+        ];
+
+        if (this.followCam) {
+            this.cam.x = sx + 140;
+            this.cam.y = sy + 60;
+        }
+        document.getElementById('hudSpeed').textContent = '0';
+    },
+
+    stepPhysics() {
+        const gravity = 0.24;
+        const airDrag = 0.996;
+        const subSteps = 6; // High sub-step count prevents high-speed tunneling through lines!
+
+        // Integrate Verlet velocities once per frame
+        for (const n of this.nodes) {
+            const vx = (n.x - n.oldX) * airDrag;
+            const vy = (n.y - n.oldY) * airDrag;
+            n.oldX = n.x;
+            n.oldY = n.y;
+            n.x += vx;
+            n.y += vy + gravity;
+        }
+
+        // Aerodynamic angular damping while airborne so bumps don't trigger accidental backflips
+        if (!this.crashed && this.nodes.length >= 6) {
+            const nTail = this.nodes[0];
+            const nNose = this.nodes[1];
+            const sledVx = ((nTail.x - nTail.oldX) + (nNose.x - nNose.oldX)) * 0.5;
+            const sledVy = ((nTail.y - nTail.oldY) + (nNose.y - nNose.oldY)) * 0.5;
+
+            // Dampen relative spin between tail and nose
+            const relVx = (nNose.x - nNose.oldX) - (nTail.x - nTail.oldX);
+            const relVy = (nNose.y - nNose.oldY) - (nTail.y - nTail.oldY);
+            nNose.oldX += relVx * 0.14;
+            nNose.oldY += relVy * 0.14;
+            nTail.oldX -= relVx * 0.14;
+            nTail.oldY -= relVy * 0.14;
+
+            // Subtle ski-jump nose alignment toward the flight path when moving fast
+            const speed = Math.hypot(sledVx, sledVy);
+            if (speed > 2.2) {
+                const desiredAngle = Math.atan2(sledVy, sledVx) * 0.65;
+                const currentAngle = Math.atan2(nNose.y - nTail.y, nNose.x - nTail.x);
+                let angleDiff = desiredAngle - currentAngle;
+                while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+                while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+
+                // Only apply gentle stabilization within normal jump angles (still allows full loops!)
+                if (Math.abs(angleDiff) < 1.15) {
+                    const perpX = -(nNose.y - nTail.y);
+                    const perpY = (nNose.x - nTail.x);
+                    const torque = angleDiff * 0.018;
+                    nNose.x += perpX * torque;
+                    nNose.y += perpY * torque;
+                    nTail.x -= perpX * torque;
+                    nTail.y -= perpY * torque;
+                }
+            }
+        }
+
+        // Solve stick constraints & line collisions over sub-steps
+        for (let step = 0; step < subSteps; step++) {
+            // 1. Stick constraints
+            for (const s of this.sticks) {
+                if (s.broken) continue;
+                const n1 = this.nodes[s.a];
+                const n2 = this.nodes[s.b];
+                const dx = n2.x - n1.x;
+                const dy = n2.y - n1.y;
+                const d = Math.hypot(dx, dy) || 0.001;
+                const diff = (s.length - d) / d * 0.5 * s.stiffness;
+                const ox = dx * diff;
+                const oy = dy * diff;
+                n1.x -= ox;
+                n1.y -= oy;
+                n2.x += ox;
+                n2.y += oy;
+            }
+
+            // 2. Collide nodes against solid track lines ('snow' and 'boost')
+            for (let i = 0; i < this.nodes.length; i++) {
+                const n = this.nodes[i];
+                for (const line of this.lines) {
+                    if (line.type === 'scenery') continue;
+
+                    const abx = line.x2 - line.x1;
+                    const aby = line.y2 - line.y1;
+                    const lenSq = abx * abx + aby * aby;
+                    if (lenSq < 0.01) continue;
+
+                    let t = ((n.x - line.x1) * abx + (n.y - line.y1) * aby) / lenSq;
+                    t = Math.max(0, Math.min(1, t));
+
+                    const closestX = line.x1 + t * abx;
+                    const closestY = line.y1 + t * aby;
+                    const dx = n.x - closestX;
+                    const dy = n.y - closestY;
+                    const dist = Math.hypot(dx, dy);
+                    const minSep = n.radius + 3.0;
+
+                    if (dist < minSep && dist > 0.0001) {
+                        const nx = dx / dist;
+                        const ny = dy / dist;
+                        const overlap = minSep - dist;
+
+                        // Push node out of track
+                        n.x += nx * overlap;
+                        n.y += ny * overlap;
+
+                        // Check if rider's head (node 5) slammed into a track -> ragdoll bailout!
+                        if (i === 5 && !this.crashed) {
+                            this.triggerCrash();
+                        }
+
+                        // Tangent vector along line direction (x1,y1 -> x2,y2)
+                        const lineLen = Math.sqrt(lenSq);
+                        const tx = abx / lineLen;
+                        const ty = aby / lineLen;
+
+                        if (line.type === 'boost') {
+                            // Speed Ice Booster accelerates along the drawn line direction!
+                            const boostAccel = 0.14 / subSteps;
+                            n.oldX -= tx * boostAccel * 12;
+                            n.oldY -= ty * boostAccel * 12;
+
+                            if (this.boostSoundCooldown <= 0) {
+                                AudioFX.playBoost();
+                                this.boostSoundCooldown = 0.22;
+                            }
+                            if (Math.random() < 0.25) {
+                                this.spawnSnowSpray(closestX, closestY, '#38bdf8');
+                            }
+                        } else {
+                            // Standard low-friction snow slide
+                            const vx = n.x - n.oldX;
+                            const vy = n.y - n.oldY;
+                            const vn = vx * nx + vy * ny;
+                            if (vn < 0) {
+                                // Absorb vertical bounce into smooth forward glide
+                                n.oldX += nx * vn * 0.92;
+                                n.oldY += ny * vn * 0.92;
+                            }
+                            if (Math.hypot(vx, vy) > 3.5 && Math.random() < 0.12) {
+                                this.spawnSnowSpray(closestX, closestY, '#ffffff');
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Record sled ribbon trail & speed readout
+        const sledCenter = this.nodes[0];
+        this.trail.push({ x: sledCenter.x, y: sledCenter.y });
+        if (this.trail.length > 45) this.trail.shift();
+
+        const speedPx = Math.hypot(this.nodes[1].x - this.nodes[1].oldX, this.nodes[1].y - this.nodes[1].oldY);
+        document.getElementById('hudSpeed').textContent = Math.round(speedPx * 6.5);
+
+        // Smooth camera tracking
+        if (this.followCam) {
+            const targetX = this.nodes[4].x + (this.nodes[4].x - this.nodes[4].oldX) * 14;
+            const targetY = this.nodes[4].y + (this.nodes[4].y - this.nodes[4].oldY) * 8;
+            this.cam.x += (targetX - this.cam.x) * 0.12;
+            this.cam.y += (targetY - this.cam.y) * 0.12;
+        }
+    },
+
+    triggerCrash() {
+        this.crashed = true;
+        AudioFX.playCrash();
+        this.sticks.forEach(s => {
+            if (s.breakable) s.broken = true;
+        });
+        for (let i = 0; i < 18; i++) {
+            this.spawnSnowSpray(this.nodes[5].x, this.nodes[5].y, '#f43f5e');
+        }
+    },
+
+    spawnSnowSpray(x, y, color = '#ffffff') {
+        this.particles.push({
+            x, y,
+            vx: (Math.random() - 0.5) * 4,
+            vy: -Math.random() * 3.5,
+            color,
+            life: 0.45,
+            maxLife: 0.45,
+            size: 2.5 + Math.random() * 2.5
+        });
+    },
+
+    /**
+     * ========================================================================
+     * MOUSE & TOUCH INPUTS (Drawing, Erasing, Panning, Zooming)
+     * ========================================================================
+     */
+    bindInputs() {
+        const getPos = (e) => {
+            if (e.touches && e.touches.length > 0) {
+                return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            }
+            return { x: e.clientX, y: e.clientY };
+        };
+
+        const eraseNear = (worldPt) => {
+            const radius = 16 / this.cam.zoom;
+            const before = this.lines.length;
+            this.lines = this.lines.filter(l => {
+                const abx = l.x2 - l.x1;
+                const aby = l.y2 - l.y1;
+                const lenSq = abx * abx + aby * aby || 1;
+                const t = Math.max(0, Math.min(1, ((worldPt.x - l.x1) * abx + (worldPt.y - l.y1) * aby) / lenSq));
+                const cx = l.x1 + t * abx;
+                const cy = l.y1 + t * aby;
+                return Math.hypot(worldPt.x - cx, worldPt.y - cy) > radius;
+            });
+            if (this.lines.length !== before) {
+                this.updateLineHUD();
+            }
+        };
+
+        const onDown = (e) => {
+            if (e.target !== this.canvas) return;
+            AudioFX.init();
+            const sp = getPos(e);
+            const wp = this.screenToWorld(sp.x, sp.y);
+            this.mouseWorld = wp;
+
+            // Right-click or Pan Tool initiates camera pan
+            if (e.button === 2 || this.tool === 'pan') {
+                this.isPanning = true;
+                this.lastPanScreen = sp;
+                this.canvas.style.cursor = 'grabbing';
+                return;
+            }
+
+            if (this.tool === 'erase') {
+                this.isDrawing = true;
+                eraseNear(wp);
+                return;
+            }
+
+            // Start drawing a new track stroke
+            this.isDrawing = true;
+            this.lastDrawPt = wp;
+            this.currentStrokeId++;
+        };
+
+        const onMove = (e) => {
+            const sp = getPos(e);
+            const wp = this.screenToWorld(sp.x, sp.y);
+            this.mouseWorld = wp;
+
+            if (this.isPanning && this.lastPanScreen) {
+                const dx = (sp.x - this.lastPanScreen.x) / this.cam.zoom;
+                const dy = (sp.y - this.lastPanScreen.y) / this.cam.zoom;
+                this.cam.x -= dx;
+                this.cam.y -= dy;
+                this.lastPanScreen = sp;
+                return;
+            }
+
+            if (!this.isDrawing) return;
+
+            if (this.tool === 'erase') {
+                eraseNear(wp);
+                return;
+            }
+
+            // Add smooth connected segments when cursor moves >= 12px in screen space
+            const distScreen = Math.hypot(wp.x - this.lastDrawPt.x, wp.y - this.lastDrawPt.y) * this.cam.zoom;
+            if (distScreen >= 11) {
+                this.lines.push({
+                    x1: this.lastDrawPt.x,
+                    y1: this.lastDrawPt.y,
+                    x2: wp.x,
+                    y2: wp.y,
+                    type: this.tool,
+                    strokeId: this.currentStrokeId
+                });
+                this.lastDrawPt = wp;
+                this.updateLineHUD();
+                AudioFX.playDrawTick();
+            }
+        };
+
+        const onUp = () => {
+            this.isDrawing = false;
+            this.isPanning = false;
+            this.lastDrawPt = null;
+            this.canvas.style.cursor = this.tool === 'pan' ? 'grab' : (this.tool === 'erase' ? 'cell' : 'crosshair');
+        };
+
+        this.canvas.addEventListener('mousedown', onDown);
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('mouseup', onUp);
+        this.canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+        this.canvas.addEventListener('touchstart', onDown, { passive: true });
+        window.addEventListener('touchmove', onMove, { passive: true });
+        window.addEventListener('touchend', onUp);
+
+        this.canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const factor = e.deltaY < 0 ? 1.12 : 0.89;
+            this.zoomBy(factor, { x: e.clientX, y: e.clientY });
+        }, { passive: false });
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                this.togglePlay();
+            } else if (e.key === 'r' || e.key === 'R') {
+                this.stopAndReset();
+            } else if (e.key === 'z' || e.key === 'Z') {
+                this.undo();
+            } else if (e.key === '1') {
+                this.setTool('snow');
+            } else if (e.key === '2') {
+                this.setTool('boost');
+            } else if (e.key === '3') {
+                this.setTool('scenery');
+            } else if (e.key === 'e' || e.key === 'E') {
+                this.setTool('erase');
+            }
+        });
+    },
+
+    /**
+     * ========================================================================
+     * MAIN LOOP & RENDERING
+     * ========================================================================
+     */
+    loop(now) {
+        const dt = Math.min(0.033, (now - this.lastTime) / 1000);
+        this.lastTime = now;
+
+        if (this.boostSoundCooldown > 0) this.boostSoundCooldown -= dt;
+
+        // Ambient snow
+        this.snowflakes.forEach(s => {
+            s.y += s.vy * dt;
+            s.phase += dt * 1.3;
+            s.x += Math.sin(s.phase) * 14 * dt;
+            if (s.y > window.innerHeight) {
+                s.y = -10;
+                s.x = Math.random() * window.innerWidth;
+            }
+        });
+
+        // Particles
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+            const p = this.particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.1;
+            p.life -= dt;
+            if (p.life <= 0) this.particles.splice(i, 1);
+        }
+
+        if (this.playing) {
+            this.stepPhysics();
+        }
+
+        this.render(now / 1000);
+        requestAnimationFrame(t => this.loop(t));
+    },
+
+    render(timeSec) {
+        const ctx = this.ctx;
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+
+        ctx.save();
+
+        // 1. Crisp Winter Paper Sky Background
+        const sky = ctx.createLinearGradient(0, 0, 0, h);
+        sky.addColorStop(0, '#e0f2fe');
+        sky.addColorStop(0.6, '#f8fafc');
+        sky.addColorStop(1, '#f1f5f9');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, w, h);
+
+        // 2. Subtle Blueprint Graph Grid (scales & pans with camera!)
+        this.drawGrid(ctx, w, h);
+
+        // 3. Apply Camera Transform
+        ctx.translate(w * 0.5, h * 0.5);
+        ctx.scale(this.cam.zoom, this.cam.zoom);
+        ctx.translate(-this.cam.x, -this.cam.y);
+
+        // 4. Start Flag Marker
+        this.drawStartFlag(ctx, this.startPos.x, this.startPos.y);
+
+        // 5. Render Scenery Lines First (Behind solid tracks & sledder)
+        this.lines.forEach(l => {
+            if (l.type === 'scenery') this.drawTrackSegment(ctx, l);
+        });
+
+        // 6. Render Solid Track Lines ('snow' & 'boost')
+        this.lines.forEach(l => {
+            if (l.type !== 'scenery') this.drawTrackSegment(ctx, l);
+        });
+
+        // 7. Render Sled Trail Ribbon
+        if (this.trail.length > 1) {
+            ctx.strokeStyle = 'rgba(225, 29, 72, 0.25)';
+            ctx.lineWidth = 4;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            this.trail.forEach((pt, i) => {
+                if (i === 0) ctx.moveTo(pt.x, pt.y);
+                else ctx.lineTo(pt.x, pt.y);
+            });
+            ctx.stroke();
+        }
+
+        // 8. Render Santa & Sledder Ragdoll
+        this.drawSledder(ctx);
+
+        // 9. Render Snow Spray Particles
+        this.particles.forEach(p => {
+            ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+
+        // 10. Eraser Ring Cursor Preview
+        if (this.tool === 'erase' && this.mouseWorld) {
+            ctx.strokeStyle = 'rgba(244, 63, 94, 0.7)';
+            ctx.fillStyle = 'rgba(244, 63, 94, 0.12)';
+            ctx.lineWidth = 2 / this.cam.zoom;
+            ctx.beginPath();
+            ctx.arc(this.mouseWorld.x, this.mouseWorld.y, 16 / this.cam.zoom, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        ctx.restore();
+
+        // 11. Foreground Falling Snowflakes
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        this.snowflakes.forEach(s => {
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            ctx.fill();
+        });
+    },
+
+    drawGrid(ctx, w, h) {
+        const gridSize = 60 * this.cam.zoom;
+        if (gridSize < 14) return;
+
+        const startX = ((-this.cam.x * this.cam.zoom + w * 0.5) % gridSize);
+        const startY = ((-this.cam.y * this.cam.zoom + h * 0.5) % gridSize);
+
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let x = startX; x < w; x += gridSize) {
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, h);
+        }
+        for (let y = startY; y < h; y += gridSize) {
+            ctx.moveTo(0, y);
+            ctx.lineTo(w, y);
+        }
+        ctx.stroke();
+    },
+
+    drawStartFlag(ctx, x, y) {
+        ctx.save();
+        ctx.translate(x - 28, y + 14);
+        // Pole
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, -46);
+        ctx.stroke();
+
+        // Festive Pennant
+        ctx.fillStyle = '#e11d48';
+        ctx.beginPath();
+        ctx.moveTo(0, -46);
+        ctx.lineTo(28, -37);
+        ctx.lineTo(0, -28);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+    },
+
+    drawTrackSegment(ctx, l) {
+        ctx.save();
+        ctx.lineCap = 'round';
+
+        if (l.type === 'scenery') {
+            // Festive Pine-Green Non-Solid Decoration Line
+            ctx.strokeStyle = '#10b981';
+            ctx.lineWidth = 4.5;
+            ctx.beginPath();
+            ctx.moveTo(l.x1, l.y1);
+            ctx.lineTo(l.x2, l.y2);
+            ctx.stroke();
+        } else if (l.type === 'boost') {
+            // Glowing Speed Ice Line + Forward Direction Chevrons
+            ctx.strokeStyle = '#0284c7';
+            ctx.lineWidth = 7;
+            ctx.beginPath();
+            ctx.moveTo(l.x1, l.y1);
+            ctx.lineTo(l.x2, l.y2);
+            ctx.stroke();
+
+            ctx.strokeStyle = '#7dd3fc';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(l.x1, l.y1 - 1.5);
+            ctx.lineTo(l.x2, l.y2 - 1.5);
+            ctx.stroke();
+
+            // Directional chevron arrow
+            const mx = (l.x1 + l.x2) * 0.5;
+            const my = (l.y1 + l.y2) * 0.5;
+            const ang = Math.atan2(l.y2 - l.y1, l.x2 - l.x1);
+            ctx.translate(mx, my);
+            ctx.rotate(ang);
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(-4, -4);
+            ctx.lineTo(3, 0);
+            ctx.lineTo(-4, 4);
+            ctx.stroke();
+        } else {
+            // Classic Crisp Ink-Black Snow Line with subtle ice underline
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 7;
+            ctx.beginPath();
+            ctx.moveTo(l.x1, l.y1 + 2);
+            ctx.lineTo(l.x2, l.y2 + 2);
+            ctx.stroke();
+
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 5.5;
+            ctx.beginPath();
+            ctx.moveTo(l.x1, l.y1);
+            ctx.lineTo(l.x2, l.y2);
+            ctx.stroke();
+        }
+
+        ctx.restore();
+    },
+
+    drawSledder(ctx) {
+        if (this.nodes.length < 6) return;
+        const [nTail, nNose, nBack, nFront, nHips, nHead] = this.nodes;
+
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        // 1. Golden Sled Runners & Curved Tip
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(nTail.x, nTail.y);
+        ctx.lineTo(nNose.x, nNose.y);
+        const angle = Math.atan2(nNose.y - nTail.y, nNose.x - nTail.x);
+        ctx.quadraticCurveTo(
+            nNose.x + Math.cos(angle) * 10,
+            nNose.y + Math.sin(angle) * 10,
+            nNose.x + Math.cos(angle - 0.9) * 10,
+            nNose.y + Math.sin(angle - 0.9) * 10
+        );
+        ctx.stroke();
+
+        // 2. Crimson Sled Deck
+        ctx.fillStyle = '#e11d48';
+        ctx.beginPath();
+        ctx.moveTo(nTail.x, nTail.y - 2);
+        ctx.lineTo(nNose.x, nNose.y - 2);
+        ctx.lineTo(nFront.x, nFront.y);
+        ctx.lineTo(nBack.x, nBack.y);
+        ctx.closePath();
+        ctx.fill();
+
+        // 3. Santa's Scarf Fluttering Behind
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(nHead.x, nHead.y + 4);
+        ctx.lineTo(nHead.x - Math.cos(angle) * 16, nHead.y - Math.sin(angle) * 16 - 3);
+        ctx.stroke();
+
+        // 4. Santa Torso & Arms Holding Reins
+        ctx.strokeStyle = '#e11d48';
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.moveTo(nHips.x, nHips.y);
+        ctx.lineTo(nHead.x, nHead.y + 5);
+        ctx.stroke();
+
+        if (!this.crashed) {
+            ctx.strokeStyle = '#be123c';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo((nHips.x + nHead.x) * 0.5, (nHips.y + nHead.y) * 0.5);
+            ctx.lineTo(nFront.x, nFront.y - 2);
+            ctx.stroke();
+        }
+
+        // 5. Santa Head & Hat
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath();
+        ctx.arc(nHead.x, nHead.y, 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Red Hat
+        ctx.fillStyle = '#e11d48';
+        ctx.beginPath();
+        ctx.arc(nHead.x, nHead.y - 2, 6, Math.PI, 0);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(nHead.x - Math.cos(angle) * 7, nHead.y - 4, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+    }
+};
+
+window.onload = () => {
+    Game.init();
+};
+</script>
+</body>
+</html>
