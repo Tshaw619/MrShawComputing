@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>North Pole Air Hockey: 2P LAN Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- PeerJS for Serverless WebRTC P2P across School LAN -->
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #061021;
+            font-family: 'Inter', sans-serif;
+        }
+        h1, h2, h3, .font-festive {
+            font-family: 'Fredoka', sans-serif;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+        .selectable-text {
+            user-select: text;
+            -webkit-user-select: text;
+        }
+    </style>
+</head>
+<body class="relative text-white">
+
+    <!-- Main Game Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Top Match Scoreboard & Network Status HUD -->
+    <div class="absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none z-10">
+
+        <!-- P1 Crimson Score -->
+        <div class="bg-slate-950/85 border-2 border-rose-500/60 backdrop-blur-md px-4 py-2 rounded-2xl shadow-xl flex items-center gap-3">
+            <span class="text-xl">🎅</span>
+            <div>
+                <div id="hudP1Label" class="text-[10px] uppercase font-bold text-rose-300">Player 1 (Host)</div>
+                <div id="hudP1Score" class="font-festive text-2xl font-bold text-white leading-none">0</div>
+            </div>
+        </div>
+
+        <!-- Center Status & Lobby Button -->
+        <div class="pointer-events-auto bg-slate-950/85 border border-slate-700/90 backdrop-blur-md px-4 py-2 rounded-2xl shadow-xl flex items-center gap-3">
+            <div class="flex items-center gap-2">
+                <span id="netStatusDot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                <span id="netStatusText" class="text-xs font-bold text-slate-200">Lobby Setup</span>
+            </div>
+            <div class="h-5 w-px bg-slate-700"></div>
+            <div class="text-xs font-bold text-amber-300">First to 7</div>
+            <div class="h-5 w-px bg-slate-700"></div>
+            <button onclick="UI.openLobby()" class="px-2.5 py-1 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition">
+                🌐 Network / Mode
+            </button>
+            <button id="btnMute" onclick="AudioFX.toggleMute()" class="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs">
+                🔊
+            </button>
+        </div>
+
+        <!-- P2 Emerald Score -->
+        <div class="bg-slate-950/85 border-2 border-emerald-400/60 backdrop-blur-md px-4 py-2 rounded-2xl shadow-xl flex items-center gap-3">
+            <div class="text-right">
+                <div id="hudP2Label" class="text-[10px] uppercase font-bold text-emerald-300">Player 2 (Guest)</div>
+                <div id="hudP2Score" class="font-festive text-2xl font-bold text-white leading-none">0</div>
+            </div>
+            <span id="hudP2Icon" class="text-xl">🤶</span>
+        </div>
+    </div>
+
+    <!-- Bottom Controls Tip -->
+    <div class="absolute bottom-3 left-3 right-3 flex justify-center pointer-events-none z-10">
+        <div id="bottomTip" class="bg-slate-950/75 backdrop-blur-sm border border-slate-700/80 px-4 py-1.5 rounded-xl text-xs text-slate-200">
+            Move your mallet with <strong>Mouse / Touch</strong> (or <strong>WASD / Arrow Keys</strong>) • Hit golden gift orbs for Mega Puck &amp; Turbo Boost!
+        </div>
+    </div>
+
+    <!-- Network Lobby & Connection Modal -->
+    <div id="lobbyModal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 z-50">
+        <div class="bg-gradient-to-b from-slate-900 to-slate-950 border-2 border-sky-400/50 rounded-3xl max-w-2xl w-full p-5 md:p-7 shadow-2xl max-h-[94vh] overflow-y-auto">
+            <div class="text-center mb-5">
+                <div class="text-4xl mb-1">🏒❄️🎄🌐</div>
+                <h1 class="font-festive text-2xl md:text-3xl font-bold text-white">
+                    North Pole Air Hockey: <span class="text-sky-400">2P Network Arena</span>
+                </h1>
+                <p class="text-xs md:text-sm text-slate-300 mt-1">
+                    Serverless Peer-to-Peer WebRTC designed for classroom laptops &amp; Chromebooks.
+                </p>
+            </div>
+
+            <!-- Connection Mode Tabs -->
+            <div class="grid grid-cols-3 gap-2 bg-slate-800/80 p-1.5 rounded-2xl border border-slate-700 mb-5 text-xs font-bold">
+                <button id="tabRoomCode" onclick="UI.switchTab('room')" class="py-2.5 px-2 rounded-xl bg-sky-600 text-white shadow transition">
+                    1. Room Code (Auto)
+                </button>
+                <button id="tabManualLan" onclick="UI.switchTab('manual')" class="py-2.5 px-2 rounded-xl text-slate-300 hover:text-white transition">
+                    2. Direct LAN (No Server)
+                </button>
+                <button id="tabLocalPlay" onclick="UI.switchTab('local')" class="py-2.5 px-2 rounded-xl text-slate-300 hover:text-white transition">
+                    3. Single PC / Bot
+                </button>
+            </div>
+
+            <!-- TAB 1: 4-Letter Room Code (PeerJS Cloud Signaling -> Direct LAN Data) -->
+            <div id="panelRoom" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Host Box -->
+                    <div class="bg-rose-950/35 border border-rose-500/40 rounded-2xl p-4 flex flex-col justify-between">
+                        <div>
+                            <div class="font-festive font-bold text-rose-400 text-lg mb-1">🎅 Host a Match</div>
+                            <p class="text-xs text-slate-300 mb-3">
+                                Generate a 4-letter Room Code and tell your classmate on the school network.
+                            </p>
+                        </div>
+                        <div>
+                            <button id="btnCreateRoom" onclick="Net.hostWithRoomCode()" class="w-full py-2.5 px-4 bg-rose-600 hover:bg-rose-500 text-white font-festive font-bold rounded-xl shadow transition">
+                                Create Room Code
+                            </button>
+                            <div id="hostCodeDisplay" class="hidden mt-3 bg-slate-950 border border-rose-400/50 rounded-xl p-3 text-center">
+                                <div class="text-[10px] uppercase text-slate-400 font-bold">Share This Room Code</div>
+                                <div id="generatedCodeText" class="selectable-text font-mono text-3xl font-black tracking-widest text-amber-300 my-1">----</div>
+                                <div id="hostWaitMsg" class="text-[11px] text-sky-300 animate-pulse">Waiting for Player 2 to join...</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Join Box -->
+                    <div class="bg-emerald-950/35 border border-emerald-500/40 rounded-2xl p-4 flex flex-col justify-between">
+                        <div>
+                            <div class="font-festive font-bold text-emerald-400 text-lg mb-1">🤶 Join a Match</div>
+                            <p class="text-xs text-slate-300 mb-3">
+                                Enter the 4-letter code shown on your classmate's screen to connect directly.
+                            </p>
+                        </div>
+                        <div class="space-y-2.5">
+                            <input id="joinCodeInput" type="text" maxlength="4" placeholder="ABCD" class="w-full bg-slate-950 border border-emerald-500/50 rounded-xl px-3 py-2 text-center font-mono text-2xl font-black uppercase tracking-widest text-white outline-none focus:border-emerald-400">
+                            <button onclick="Net.joinWithRoomCode()" class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-500 text-white font-festive font-bold rounded-xl shadow transition">
+                                Connect to Host ➔
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div id="roomErrorBox" class="hidden bg-amber-950/60 border border-amber-500/50 rounded-xl p-3 text-xs text-amber-200"></div>
+            </div>
+
+            <!-- TAB 2: 100% Server-Free Direct LAN WebRTC (Works even if external signaling is blocked!) -->
+            <div id="panelManual" class="hidden space-y-3 text-xs">
+                <div class="bg-slate-800/70 border border-slate-700 rounded-2xl p-3.5 text-slate-200">
+                    <strong class="text-sky-300">Zero-Internet / Firewall-Proof Mode:</strong> Uses pure browser-to-browser LAN WebRTC with zero external servers. Exchange the Invite &amp; Reply codes via class chat (Teams / Google Classroom).
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="bg-rose-950/30 border border-rose-500/40 rounded-2xl p-3.5 space-y-2">
+                        <div class="font-festive font-bold text-rose-400 text-sm">Step A: Host Creates Invite</div>
+                        <button onclick="Net.createManualOffer()" class="w-full py-2 bg-rose-600 hover:bg-rose-500 rounded-xl font-bold text-white">1. Generate Invite Code</button>
+                        <textarea id="manualOfferOut" readonly rows="2" placeholder="Invite code will appear here..." class="selectable-text w-full bg-slate-950 border border-slate-700 rounded-lg p-2 font-mono text-[10px] text-amber-300"></textarea>
+                        <input id="manualAnswerIn" type="text" placeholder="3. Paste Guest's Reply Code here..." class="selectable-text w-full bg-slate-950 border border-slate-700 rounded-lg p-2 font-mono text-[10px] text-white">
+                        <button onclick="Net.acceptManualAnswer()" class="w-full py-2 bg-emerald-600 hover:bg-emerald-500 rounded-xl font-bold text-white">4. Start LAN Match!</button>
+                    </div>
+
+                    <div class="bg-emerald-950/30 border border-emerald-500/40 rounded-2xl p-3.5 space-y-2">
+                        <div class="font-festive font-bold text-emerald-400 text-sm">Step B: Guest Joins Invite</div>
+                        <input id="manualOfferIn" type="text" placeholder="1. Paste Host's Invite Code here..." class="selectable-text w-full bg-slate-950 border border-slate-700 rounded-lg p-2 font-mono text-[10px] text-white">
+                        <button onclick="Net.createManualAnswer()" class="w-full py-2 bg-emerald-600 hover:bg-emerald-500 rounded-xl font-bold text-white">2. Generate Reply Code</button>
+                        <textarea id="manualAnswerOut" readonly rows="2" placeholder="Copy this Reply Code back to Host..." class="selectable-text w-full bg-slate-950 border border-slate-700 rounded-lg p-2 font-mono text-[10px] text-sky-300"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: Local Same-Screen / Practice vs Bot -->
+            <div id="panelLocal" class="hidden space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <button onclick="Game.startLocalMode('bot')" class="p-4 rounded-2xl bg-sky-950/50 hover:bg-sky-900/60 border border-sky-500/50 text-left transition">
+                        <div class="text-2xl mb-1">🤖❄️</div>
+                        <div class="font-festive font-bold text-lg text-white">1P vs Frosty Bot</div>
+                        <p class="text-xs text-slate-300 mt-1">Practice your bank shots against an AI goalkeeper.</p>
+                    </button>
+                    <button onclick="Game.startLocalMode('2p_local')" class="p-4 rounded-2xl bg-emerald-950/50 hover:bg-emerald-900/60 border border-emerald-500/50 text-left transition">
+                        <div class="text-2xl mb-1">👥⌨️</div>
+                        <div class="font-festive font-bold text-lg text-white">2P Shared Keyboard</div>
+                        <p class="text-xs text-slate-300 mt-1">P1 uses <strong>WASD</strong>, P2 uses <strong>Arrow Keys</strong> on one laptop.</p>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Match Winner Modal -->
+    <div id="winModal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-40">
+        <div class="bg-gradient-to-b from-slate-900 to-slate-950 border-2 border-amber-400/60 rounded-3xl max-w-md w-full p-7 text-center shadow-2xl">
+            <div class="text-5xl mb-2">🏆🎄🏒</div>
+            <h2 id="winTitle" class="font-festive text-3xl font-bold text-white mb-2">Player 1 Wins!</h2>
+            <p id="winSubtitle" class="text-sm text-slate-300 mb-6">Champion of the North Pole Ice Rink!</p>
+            <button onclick="Game.requestRematch()" class="w-full py-3.5 px-6 bg-gradient-to-r from-emerald-500 to-teal-600 hover:brightness-110 text-white font-festive text-lg font-bold rounded-2xl shadow-lg transition">
+                Play Rematch! 🔄
+            </button>
+        </div>
+    </div>
+
+<script>
+/**
+ * ============================================================================
+ * SOUND EFFECTS ENGINE
+ * ============================================================================
+ */
+const AudioFX = {
+    ctx: null,
+    muted: false,
+
+    init() {
+        if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+    },
+
+    toggleMute() {
+        this.muted = !this.muted;
+        document.getElementById('btnMute').textContent = this.muted ? '🔇' : '🔊';
+    },
+
+    playHit(speed = 400) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        const pitch = Math.min(720, 220 + speed * 0.45);
+        osc.frequency.setValueAtTime(pitch, now);
+        osc.frequency.exponentialRampToValueAtTime(95, now + 0.08);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.095);
+    },
+
+    playWall() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.exponentialRampToValueAtTime(160, now + 0.05);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.06);
+    },
+
+    playGoal() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(f, now + i * 0.07);
+            gain.gain.setValueAtTime(0.16, now + i * 0.07);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.3);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + i * 0.07);
+            osc.stop(now + i * 0.07 + 0.32);
+        });
+    }
+};
+
+/**
+ * ============================================================================
+ * NETWORKING LAYER (PeerJS Room Code + Zero-Server Raw WebRTC LAN Fallback)
+ * ============================================================================
+ */
+const Net = {
+    peer: null,
+    conn: null,
+    rawPC: null,
+    rawDC: null,
+    role: 'local', // 'host' | 'guest' | 'local'
+    connected: false,
+    roomCode: '',
+    sendTimer: 0,
+
+    makeCode() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // Excludes I & O to avoid classroom misreading
+        let out = '';
+        for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
+        return out;
+    },
+
+    cleanup() {
+        this.connected = false;
+        if (this.conn) { try { this.conn.close(); } catch (e) {} this.conn = null; }
+        if (this.peer) { try { this.peer.destroy(); } catch (e) {} this.peer = null; }
+        if (this.rawDC) { try { this.rawDC.close(); } catch (e) {} this.rawDC = null; }
+        if (this.rawPC) { try { this.rawPC.close(); } catch (e) {} this.rawPC = null; }
+    },
+
+    setStatus(colorClass, label) {
+        const dot = document.getElementById('netStatusDot');
+        dot.className = `w-2.5 h-2.5 rounded-full ${colorClass}`;
+        document.getElementById('netStatusText').textContent = label;
+    },
+
+    showError(msg) {
+        const box = document.getElementById('roomErrorBox');
+        box.textContent = msg;
+        box.classList.remove('hidden');
+    },
+
+    // --- Method 1: 4-Letter Room Code via PeerJS ---
+    hostWithRoomCode() {
+        AudioFX.init();
+        this.cleanup();
+        document.getElementById('roomErrorBox').classList.add('hidden');
+
+        if (typeof Peer === 'undefined') {
+            this.showError('PeerJS library blocked by school filter. Switch to Tab 2 ("Direct LAN") above — it works 100% offline!');
+            return;
+        }
+
+        this.role = 'host';
+        this.roomCode = this.makeCode();
+        const peerId = `np-hockey-${this.roomCode}`;
+
+        document.getElementById('btnCreateRoom').classList.add('hidden');
+        document.getElementById('hostCodeDisplay').classList.remove('hidden');
+        document.getElementById('generatedCodeText').textContent = this.roomCode;
+        this.setStatus('bg-amber-400 animate-pulse', `Hosting: ${this.roomCode}`);
+
+        this.peer = new Peer(peerId, { debug: 0 });
+        this.peer.on('connection', (connection) => {
+            this.conn = connection;
+            this.bindPeerConnection(connection);
+        });
+        this.peer.on('error', (err) => {
+            this.showError(`Network notice (${err.type}): If the school firewall blocks external signaling, use Tab 2 ("Direct LAN") to connect directly over Wi-Fi!`);
+        });
+    },
+
+    joinWithRoomCode() {
+        AudioFX.init();
+        this.cleanup();
+        document.getElementById('roomErrorBox').classList.add('hidden');
+
+        const code = document.getElementById('joinCodeInput').value.trim().toUpperCase();
+        if (code.length !== 4) {
+            this.showError('Please enter the 4-letter Room Code shown on the Host screen.');
+            return;
+        }
+
+        if (typeof Peer === 'undefined') {
+            this.showError('PeerJS library blocked by school filter. Use Tab 2 ("Direct LAN") above!');
+            return;
+        }
+
+        this.role = 'guest';
+        this.roomCode = code;
+        this.setStatus('bg-amber-400 animate-pulse', `Joining ${code}...`);
+
+        this.peer = new Peer(undefined, { debug: 0 });
+        this.peer.on('open', () => {
+            const connection = this.peer.connect(`np-hockey-${code}`, { reliable: true });
+            this.conn = connection;
+            this.bindPeerConnection(connection);
+        });
+        this.peer.on('error', (err) => {
+            this.showError(`Could not reach room "${code}" (${err.type}). Check the code or use Tab 2 ("Direct LAN").`);
+        });
+    },
+
+    bindPeerConnection(connection) {
+        connection.on('open', () => {
+            this.connected = true;
+            this.onConnected();
+        });
+        connection.on('data', (data) => {
+            this.handleIncomingPacket(data);
+        });
+        connection.on('close', () => {
+            this.connected = false;
+            this.setStatus('bg-rose-500', 'Partner Disconnected');
+        });
+    },
+
+    // --- Method 2: Pure Zero-Server Browser WebRTC (Works on air-gapped / strict LANs) ---
+    async createManualOffer() {
+        AudioFX.init();
+        this.cleanup();
+        this.role = 'host';
+        this.rawPC = new RTCPeerConnection({ iceServers: [] }); // Pure local LAN candidates!
+        this.rawDC = this.rawPC.createDataChannel('hockey');
+        this.bindRawDataChannel(this.rawDC);
+
+        this.rawPC.onicecandidate = (e) => {
+            if (!e.candidate) {
+                const payload = btoa(JSON.stringify(this.rawPC.localDescription));
+                document.getElementById('manualOfferOut').value = payload;
+            }
+        };
+        const offer = await this.rawPC.createOffer();
+        await this.rawPC.setLocalDescription(offer);
+    },
+
+    async createManualAnswer() {
+        AudioFX.init();
+        this.cleanup();
+        this.role = 'guest';
+        const rawStr = document.getElementById('manualOfferIn').value.trim();
+        if (!rawStr) return;
+
+        this.rawPC = new RTCPeerConnection({ iceServers: [] });
+        this.rawPC.ondatachannel = (e) => {
+            this.rawDC = e.channel;
+            this.bindRawDataChannel(this.rawDC);
+        };
+        this.rawPC.onicecandidate = (e) => {
+            if (!e.candidate) {
+                const payload = btoa(JSON.stringify(this.rawPC.localDescription));
+                document.getElementById('manualAnswerOut').value = payload;
+            }
+        };
+
+        const offerDesc = JSON.parse(atob(rawStr));
+        await this.rawPC.setRemoteDescription(offerDesc);
+        const answer = await this.rawPC.createAnswer();
+        await this.rawPC.setLocalDescription(answer);
+    },
+
+    async acceptManualAnswer() {
+        const rawStr = document.getElementById('manualAnswerIn').value.trim();
+        if (!rawStr || !this.rawPC) return;
+        const answerDesc = JSON.parse(atob(rawStr));
+        await this.rawPC.setRemoteDescription(answerDesc);
+    },
+
+    bindRawDataChannel(dc) {
+        dc.onopen = () => {
+            this.connected = true;
+            this.onConnected();
+        };
+        dc.onmessage = (e) => {
+            try { this.handleIncomingPacket(JSON.parse(e.data)); } catch (err) {}
+        };
+        dc.onclose = () => {
+            this.connected = false;
+            this.setStatus('bg-rose-500', 'LAN Link Closed');
+        };
+    },
+
+    onConnected() {
+        document.getElementById('lobbyModal').classList.add('hidden');
+        this.setStatus('bg-emerald-400', this.role === 'host' ? `LAN Host (${this.roomCode || 'Direct'})` : `LAN Guest (${this.roomCode || 'Direct'})`);
+        Game.startNetworkMatch(this.role);
+    },
+
+    sendPacket(obj) {
+        if (!this.connected) return;
+        if (this.conn && this.conn.open) {
+            this.conn.send(obj);
+        } else if (this.rawDC && this.rawDC.readyState === 'open') {
+            this.rawDC.send(JSON.stringify(obj));
+        }
+    },
+
+    handleIncomingPacket(msg) {
+        if (!msg || !msg.t) return;
+
+        if (this.role === 'host' && msg.t === 'guest_input') {
+            // Guest sends their target mallet position
+            Game.paddles[1].targetX = msg.x;
+            Game.paddles[1].targetY = msg.y;
+        } else if (this.role === 'guest' && msg.t === 'state') {
+            // Host is authoritative on puck physics, scores & power-ups
+            Game.paddles[0].x = msg.p1x;
+            Game.paddles[0].y = msg.p1y;
+            Game.puck.x = msg.bx;
+            Game.puck.y = msg.by;
+            Game.puck.vx = msg.bvx;
+            Game.puck.vy = msg.bvy;
+            Game.puck.radius = msg.br;
+            Game.scores[0] = msg.s0;
+            Game.scores[1] = msg.s1;
+            Game.powerOrb = msg.orb;
+            Game.updateScoreHUD();
+
+            if (msg.sfx === 'hit') AudioFX.playHit(450);
+            else if (msg.sfx === 'wall') AudioFX.playWall();
+            else if (msg.sfx === 'goal') AudioFX.playGoal();
+
+            if (msg.winner !== null && msg.winner !== undefined) {
+                Game.showWinner(msg.winner);
+            } else {
+                document.getElementById('winModal').classList.add('hidden');
+            }
+        } else if (msg.t === 'rematch') {
+            if (this.role === 'host') Game.resetMatch();
+        }
+    }
+};
+
+/**
+ * ============================================================================
+ * NORTH POLE AIR HOCKEY GAME ENGINE (1280 x 720 Logical Rink)
+ * ============================================================================
+ */
+const RINK_W = 1280;
+const RINK_H = 720;
+const GOAL_HALF_H = 115;
+
+const Game = {
+    canvas: null,
+    ctx: null,
+    scale: 1,
+    offsetX: 0,
+    offsetY: 0,
+
+    mode: 'bot', // 'bot' | '2p_local' | 'net_host' | 'net_guest'
+    scores: [0, 0],
+    winScore: 7,
+    matchOver: false,
+    winnerIdx: null,
+    pendingSfx: null,
+
+    paddles: [
+        { x: 220, y: 360, prevX: 220, prevY: 360, vx: 0, vy: 0, targetX: 220, targetY: 360, radius: 38, color: '#e11d48', trim: '#fbbf24' },
+        { x: 1060, y: 360, prevX: 1060, prevY: 360, vx: 0, vy: 0, targetX: 1060, targetY: 360, radius: 38, color: '#10b981', trim: '#67e8f9' }
+    ],
+
+    puck: {
+        x: 640,
+        y: 360,
+        vx: 0,
+        vy: 0,
+        radius: 22,
+        baseRadius: 22
+    },
+
+    powerOrb: null,
+    orbSpawnTimer: 6.0,
+    particles: [],
+    snowflakes: [],
+    keys: {},
+    lastTime: 0,
+
+    init() {
+        this.canvas = document.getElementById('gameCanvas');
+        this.ctx = this.canvas.getContext('2d');
+
+        for (let i = 0; i < 65; i++) {
+            this.snowflakes.push({
+                x: Math.random() * RINK_W,
+                y: Math.random() * RINK_H,
+                r: 1.5 + Math.random() * 2.5,
+                vy: 25 + Math.random() * 40,
+                phase: Math.random() * Math.PI * 2
+            });
+        }
+
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+        this.bindInputs();
+
+        this.lastTime = performance.now();
+        requestAnimationFrame(t => this.loop(t));
+    },
+
+    resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this.canvas.width = window.innerWidth * dpr;
+        this.canvas.height = window.innerHeight * dpr;
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const scaleX = window.innerWidth / RINK_W;
+        const scaleY = window.innerHeight / RINK_H;
+        this.scale = Math.min(scaleX, scaleY);
+        this.offsetX = (window.innerWidth - RINK_W * this.scale) * 0.5;
+        this.offsetY = (window.innerHeight - RINK_H * this.scale) * 0.5;
+    },
+
+    screenToVirtual(cx, cy) {
+        return {
+            x: (cx - this.offsetX) / this.scale,
+            y: (cy - this.offsetY) / this.scale
+        };
+    },
+
+    startLocalMode(type) {
+        AudioFX.init();
+        Net.cleanup();
+        this.mode = type;
+        document.getElementById('lobbyModal').classList.add('hidden');
+        Net.setStatus('bg-sky-400', type === 'bot' ? '1P vs Frosty Bot' : '2P Shared Keyboard');
+        document.getElementById('hudP1Label').textContent = 'Player 1 (Crimson)';
+        document.getElementById('hudP2Label').textContent = type === 'bot' ? 'Frosty AI Bot' : 'Player 2 (Emerald)';
+        document.getElementById('hudP2Icon').textContent = type === 'bot' ? '🤖' : '🤶';
+        this.resetMatch();
+    },
+
+    startNetworkMatch(role) {
+        this.mode = role === 'host' ? 'net_host' : 'net_guest';
+        document.getElementById('hudP1Label').textContent = role === 'host' ? 'You (Host P1)' : 'Host (P1)';
+        document.getElementById('hudP2Label').textContent = role === 'guest' ? 'You (Guest P2)' : 'Guest (P2)';
+        document.getElementById('hudP2Icon').textContent = '🤶';
+        this.resetMatch();
+    },
+
+    resetMatch() {
+        this.scores = [0, 0];
+        this.matchOver = false;
+        this.winnerIdx = null;
+        this.powerOrb = null;
+        this.orbSpawnTimer = 5.5;
+        document.getElementById('winModal').classList.add('hidden');
+        this.resetPuck(Math.random() < 0.5 ? 1 : -1);
+        this.updateScoreHUD();
+    },
+
+    requestRematch() {
+        if (this.mode === 'net_guest') {
+            Net.sendPacket({ t: 'rematch' });
+        } else {
+            this.resetMatch();
+        }
+    },
+
+    resetPuck(serveDir = 1) {
+        this.puck.x = RINK_W * 0.5;
+        this.puck.y = RINK_H * 0.5;
+        this.puck.radius = this.puck.baseRadius;
+        this.puck.vx = serveDir * 260;
+        this.puck.vy = (Math.random() - 0.5) * 220;
+
+        this.paddles[0].x = 220;
+        this.paddles[0].y = 360;
+        this.paddles[0].targetX = 220;
+        this.paddles[0].targetY = 360;
+
+        this.paddles[1].x = 1060;
+        this.paddles[1].y = 360;
+        this.paddles[1].targetX = 1060;
+        this.paddles[1].targetY = 360;
+    },
+
+    bindInputs() {
+        const handlePointer = (clientX, clientY) => {
+            const pt = this.screenToVirtual(clientX, clientY);
+            if (this.mode === 'net_guest') {
+                // Guest controls Right Mallet (index 1)
+                this.paddles[1].targetX = Math.max(RINK_W * 0.5 + 46, Math.min(RINK_W - 60, pt.x));
+                this.paddles[1].targetY = Math.max(60, Math.min(RINK_H - 60, pt.y));
+            } else {
+                // Host / Local P1 controls Left Mallet (index 0)
+                this.paddles[0].targetX = Math.max(60, Math.min(RINK_W * 0.5 - 46, pt.x));
+                this.paddles[0].targetY = Math.max(60, Math.min(RINK_H - 60, pt.y));
+            }
+        };
+
+        this.canvas.addEventListener('mousemove', (e) => handlePointer(e.clientX, e.clientY));
+        this.canvas.addEventListener('touchmove', (e) => {
+            if (e.touches.length > 0) handlePointer(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+        this.canvas.addEventListener('touchstart', (e) => {
+            AudioFX.init();
+            if (e.touches.length > 0) handlePointer(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+
+        window.addEventListener('keydown', (e) => {
+            this.keys[e.code] = true;
+        });
+        window.addEventListener('keyup', (e) => {
+            this.keys[e.code] = false;
+        });
+    },
+
+    spawnParticles(x, y, count, color, speed = 200) {
+        for (let i = 0; i < count; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const s = (0.3 + Math.random() * 0.7) * speed;
+            this.particles.push({
+                x, y,
+                vx: Math.cos(a) * s,
+                vy: Math.sin(a) * s,
+                color,
+                size: 3 + Math.random() * 3,
+                life: 0.45,
+                maxLife: 0.45
+            });
+        }
+    },
+
+    update(dt) {
+        // Ambient snow
+        this.snowflakes.forEach(s => {
+            s.y += s.vy * dt;
+            s.phase += dt * 1.5;
+            s.x += Math.sin(s.phase) * 16 * dt;
+            if (s.y > RINK_H) {
+                s.y = -10;
+                s.x = Math.random() * RINK_W;
+            }
+        });
+
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+            const pt = this.particles[i];
+            pt.x += pt.vx * dt;
+            pt.y += pt.vy * dt;
+            pt.life -= dt;
+            if (pt.life <= 0) this.particles.splice(i, 1);
+        }
+
+        if (this.matchOver) return;
+
+        // Keyboard fallback movement for P1 (WASD) and Local P2 / Guest (Arrows)
+        const keySpeed = 680 * dt;
+        if (this.mode !== 'net_guest') {
+            const p0 = this.paddles[0];
+            if (this.keys['KeyA']) p0.targetX -= keySpeed;
+            if (this.keys['KeyD']) p0.targetX += keySpeed;
+            if (this.keys['KeyW']) p0.targetY -= keySpeed;
+            if (this.keys['KeyS']) p0.targetY += keySpeed;
+            p0.targetX = Math.max(60, Math.min(RINK_W * 0.5 - 46, p0.targetX));
+            p0.targetY = Math.max(60, Math.min(RINK_H - 60, p0.targetY));
+        }
+
+        if (this.mode === '2p_local' || this.mode === 'net_guest') {
+            const p1 = this.paddles[1];
+            if (this.keys['ArrowLeft']) p1.targetX -= keySpeed;
+            if (this.keys['ArrowRight']) p1.targetX += keySpeed;
+            if (this.keys['ArrowUp']) p1.targetY -= keySpeed;
+            if (this.keys['ArrowDown']) p1.targetY += keySpeed;
+            p1.targetX = Math.max(RINK_W * 0.5 + 46, Math.min(RINK_W - 60, p1.targetX));
+            p1.targetY = Math.max(60, Math.min(RINK_H - 60, p1.targetY));
+        }
+
+        // If Guest in Network Mode: send mallet coordinates to Host & interpolate local mallet
+        if (this.mode === 'net_guest') {
+            const p1 = this.paddles[1];
+            p1.x += (p1.targetX - p1.x) * Math.min(1, dt * 28);
+            p1.y += (p1.targetY - p1.y) * Math.min(1, dt * 28);
+
+            Net.sendTimer += dt;
+            if (Net.sendTimer >= 0.025) { // ~40 Hz input packets
+                Net.sendTimer = 0;
+                Net.sendPacket({ t: 'guest_input', x: Math.round(p1.x), y: Math.round(p1.y) });
+            }
+            return;
+        }
+
+        // AI Bot Movement (when in 1P vs Bot mode)
+        if (this.mode === 'bot') {
+            const bot = this.paddles[1];
+            let goalX = 1090;
+            let goalY = this.puck.y;
+
+            if (this.puck.x > RINK_W * 0.48) {
+                goalX = Math.min(RINK_W - 75, Math.max(RINK_W * 0.5 + 55, this.puck.x + 25));
+                goalY = this.puck.y;
+            } else {
+                goalY = RINK_H * 0.5 + (this.puck.y - RINK_H * 0.5) * 0.45;
+            }
+            bot.targetX += (goalX - bot.targetX) * Math.min(1, dt * 6.5);
+            bot.targetY += (goalY - bot.targetY) * Math.min(1, dt * 7.5);
+        }
+
+        // Smoothly move both paddles and compute paddle velocities
+        this.paddles.forEach(pad => {
+            pad.prevX = pad.x;
+            pad.prevY = pad.y;
+            pad.x += (pad.targetX - pad.x) * Math.min(1, dt * 26);
+            pad.y += (pad.targetY - pad.y) * Math.min(1, dt * 26);
+            pad.vx = (pad.x - pad.prevX) / Math.max(0.001, dt);
+            pad.vy = (pad.y - pad.prevY) / Math.max(0.001, dt);
+        });
+
+        // Power Orb Spawning
+        if (!this.powerOrb) {
+            this.orbSpawnTimer -= dt;
+            if (this.orbSpawnTimer <= 0) {
+                const kinds = ['turbo', 'giant'];
+                this.powerOrb = {
+                    kind: kinds[Math.floor(Math.random() * kinds.length)],
+                    x: RINK_W * 0.5 + (Math.random() - 0.5) * 260,
+                    y: 160 + Math.random() * (RINK_H - 320),
+                    r: 20
+                };
+            }
+        }
+
+        // Sub-stepped Puck Physics for crisp, tunnel-free collisions
+        const subSteps = 4;
+        const subDt = dt / subSteps;
+        for (let s = 0; s < subSteps; s++) {
+            this.puck.x += this.puck.vx * subDt;
+            this.puck.y += this.puck.vy * subDt;
+
+            // Subtle ice friction
+            this.puck.vx *= Math.pow(0.92, subDt);
+            this.puck.vy *= Math.pow(0.92, subDt);
+
+            // Top & Bottom Rink Walls
+            const wallPad = 36;
+            if (this.puck.y - this.puck.radius < wallPad) {
+                this.puck.y = wallPad + this.puck.radius;
+                this.puck.vy = Math.abs(this.puck.vy) * 0.96;
+                AudioFX.playWall();
+                this.pendingSfx = 'wall';
+            } else if (this.puck.y + this.puck.radius > RINK_H - wallPad) {
+                this.puck.y = RINK_H - wallPad - this.puck.radius;
+                this.puck.vy = -Math.abs(this.puck.vy) * 0.96;
+                AudioFX.playWall();
+                this.pendingSfx = 'wall';
+            }
+
+            // Left & Right Walls (with Goal Openings in center!)
+            const inGoalMouth = Math.abs(this.puck.y - RINK_H * 0.5) < GOAL_HALF_H - this.puck.radius * 0.4;
+            if (!inGoalMouth) {
+                if (this.puck.x - this.puck.radius < wallPad) {
+                    this.puck.x = wallPad + this.puck.radius;
+                    this.puck.vx = Math.abs(this.puck.vx) * 0.96;
+                    AudioFX.playWall();
+                    this.pendingSfx = 'wall';
+                } else if (this.puck.x + this.puck.radius > RINK_W - wallPad) {
+                    this.puck.x = RINK_W - wallPad - this.puck.radius;
+                    this.puck.vx = -Math.abs(this.puck.vx) * 0.96;
+                    AudioFX.playWall();
+                    this.pendingSfx = 'wall';
+                }
+            }
+
+            // Mallet vs Puck Elastic Collision
+            this.paddles.forEach(pad => {
+                const dx = this.puck.x - pad.x;
+                const dy = this.puck.y - pad.y;
+                const dist = Math.hypot(dx, dy);
+                const minDist = this.puck.radius + pad.radius;
+
+                if (dist < minDist && dist > 0.001) {
+                    const nx = dx / dist;
+                    const ny = dy / dist;
+                    const overlap = minDist - dist;
+                    this.puck.x += nx * overlap;
+                    this.puck.y += ny * overlap;
+
+                    const relVx = this.puck.vx - pad.vx;
+                    const relVy = this.puck.vy - pad.vy;
+                    const sepVel = relVx * nx + relVy * ny;
+
+                    if (sepVel < 0) {
+                        const bounce = 1.15;
+                        this.puck.vx -= (1 + bounce) * sepVel * nx;
+                        this.puck.vy -= (1 + bounce) * sepVel * ny;
+                        this.puck.vx += pad.vx * 0.45;
+                        this.puck.vy += pad.vy * 0.45;
+                    }
+
+                    // Clamp max puck speed
+                    const spd = Math.hypot(this.puck.vx, this.puck.vy);
+                    if (spd > 1180) {
+                        this.puck.vx = (this.puck.vx / spd) * 1180;
+                        this.puck.vy = (this.puck.vy / spd) * 1180;
+                    }
+
+                    AudioFX.playHit(spd);
+                    this.pendingSfx = 'hit';
+                    this.spawnParticles(this.puck.x - nx * this.puck.radius, this.puck.y - ny * this.puck.radius, 8, '#7dd3fc', 180);
+                }
+            });
+
+            // Power Orb Collection
+            if (this.powerOrb && Math.hypot(this.puck.x - this.powerOrb.x, this.puck.y - this.powerOrb.y) < this.puck.radius + this.powerOrb.r) {
+                if (this.powerOrb.kind === 'turbo') {
+                    this.puck.vx *= 1.48;
+                    this.puck.vy *= 1.48;
+                } else {
+                    this.puck.radius = 34;
+                }
+                AudioFX.playGoal();
+                this.spawnParticles(this.powerOrb.x, this.powerOrb.y, 18, '#fde047', 220);
+                this.powerOrb = null;
+                this.orbSpawnTimer = 8.0;
+            }
+        }
+
+        // Check Goal Scored!
+        if (this.puck.x < 14) {
+            this.scoreGoal(1); // Player 2 scored in left goal
+        } else if (this.puck.x > RINK_W - 14) {
+            this.scoreGoal(0); // Player 1 scored in right goal
+        }
+
+        // Broadcast Host State to Guest (~40 Hz)
+        if (this.mode === 'net_host') {
+            Net.sendTimer += dt;
+            if (Net.sendTimer >= 0.025) {
+                Net.sendTimer = 0;
+                Net.sendPacket({
+                    t: 'state',
+                    p1x: Math.round(this.paddles[0].x),
+                    p1y: Math.round(this.paddles[0].y),
+                    bx: Math.round(this.puck.x),
+                    by: Math.round(this.puck.y),
+                    bvx: Math.round(this.puck.vx),
+                    bvy: Math.round(this.puck.vy),
+                    br: this.puck.radius,
+                    s0: this.scores[0],
+                    s1: this.scores[1],
+                    orb: this.powerOrb,
+                    sfx: this.pendingSfx,
+                    winner: this.winnerIdx
+                });
+                this.pendingSfx = null;
+            }
+        }
+    },
+
+    scoreGoal(scorerIdx) {
+        this.scores[scorerIdx]++;
+        this.updateScoreHUD();
+        AudioFX.playGoal();
+        this.pendingSfx = 'goal';
+        this.spawnParticles(this.puck.x, this.puck.y, 28, scorerIdx === 0 ? '#f43f5e' : '#10b981', 280);
+
+        if (this.scores[scorerIdx] >= this.winScore) {
+            this.showWinner(scorerIdx);
+        } else {
+            this.resetPuck(scorerIdx === 0 ? -1 : 1);
+        }
+    },
+
+    showWinner(idx) {
+        this.matchOver = true;
+        this.winnerIdx = idx;
+        document.getElementById('winModal').classList.remove('hidden');
+        document.getElementById('winTitle').textContent = idx === 0 ? 'Player 1 (Crimson) Wins!' : 'Player 2 (Emerald) Wins!';
+        document.getElementById('winSubtitle').textContent = `Final Score: ${this.scores[0]} — ${this.scores[1]}`;
+    },
+
+    updateScoreHUD() {
+        document.getElementById('hudP1Score').textContent = this.scores[0];
+        document.getElementById('hudP2Score').textContent = this.scores[1];
+    },
+
+    loop(now) {
+        const dt = Math.min(0.033, (now - this.lastTime) / 1000);
+        this.lastTime = now;
+
+        this.update(dt);
+        this.render(now / 1000);
+
+        requestAnimationFrame(t => this.loop(t));
+    },
+
+    render(timeSec) {
+        const ctx = this.ctx;
+        ctx.save();
+
+        ctx.fillStyle = '#040a14';
+        ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+
+        ctx.translate(this.offsetX, this.offsetY);
+        ctx.scale(this.scale, this.scale);
+
+        // 1. Frosted Ice Rink Surface
+        const iceGrad = ctx.createRadialGradient(RINK_W * 0.5, RINK_H * 0.5, 80, RINK_W * 0.5, RINK_H * 0.5, 760);
+        iceGrad.addColorStop(0, '#f0f9ff');
+        iceGrad.addColorStop(0.65, '#e0f2fe');
+        iceGrad.addColorStop(1, '#bae6fd');
+        ctx.fillStyle = iceGrad;
+        ctx.beginPath();
+        ctx.roundRect(24, 24, RINK_W - 48, RINK_H - 48, 36);
+        ctx.fill();
+
+        // 2. Center Ice Faceoff Circle & Festive Snowflake Emblem
+        ctx.strokeStyle = 'rgba(225, 29, 72, 0.35)';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(RINK_W * 0.5, 36);
+        ctx.lineTo(RINK_W * 0.5, RINK_H - 36);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(2, 132, 199, 0.35)';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(RINK_W * 0.5, RINK_H * 0.5, 110, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // 3. Goal Creases
+        ctx.strokeStyle = 'rgba(225, 29, 72, 0.45)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(36, RINK_H * 0.5, GOAL_HALF_H, -Math.PI * 0.5, Math.PI * 0.5);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.45)';
+        ctx.beginPath();
+        ctx.arc(RINK_W - 36, RINK_H * 0.5, GOAL_HALF_H, Math.PI * 0.5, Math.PI * 1.5);
+        ctx.stroke();
+
+        // 4. Candy-Cane Rink Borders & Open Goal Mouths
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 14;
+        ctx.beginPath();
+        ctx.roundRect(30, 30, RINK_W - 60, RINK_H - 60, 32);
+        ctx.stroke();
+
+        // Glowing Goal Slots
+        ctx.fillStyle = '#e11d48';
+        ctx.fillRect(18, RINK_H * 0.5 - GOAL_HALF_H, 18, GOAL_HALF_H * 2);
+        ctx.fillStyle = '#10b981';
+        ctx.fillRect(RINK_W - 36, RINK_H * 0.5 - GOAL_HALF_H, 18, GOAL_HALF_H * 2);
+
+        // 5. Golden Gift Power-Orb
+        if (this.powerOrb) {
+            const pulse = 1 + Math.sin(timeSec * 6) * 0.1;
+            ctx.save();
+            ctx.translate(this.powerOrb.x, this.powerOrb.y);
+            ctx.scale(pulse, pulse);
+            ctx.fillStyle = '#f59e0b';
+            ctx.shadowColor = '#fbbf24';
+            ctx.shadowBlur = 18;
+            ctx.beginPath();
+            ctx.arc(0, 0, this.powerOrb.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '700 14px Fredoka, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(this.powerOrb.kind === 'turbo' ? '⚡' : '🎁', 0, 1);
+            ctx.restore();
+        }
+
+        // 6. Snowball-Puck
+        ctx.save();
+        ctx.translate(this.puck.x, this.puck.y);
+        ctx.fillStyle = '#0f172a';
+        ctx.shadowColor = 'rgba(15, 23, 42, 0.35)';
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.arc(0, 0, this.puck.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.restore();
+
+        // 7. Player Mallets (P1 Crimson & P2 Emerald)
+        this.paddles.forEach(pad => {
+            ctx.save();
+            ctx.translate(pad.x, pad.y);
+
+            // Outer Mallet Base
+            ctx.fillStyle = pad.color;
+            ctx.shadowColor = 'rgba(15, 23, 42, 0.35)';
+            ctx.shadowBlur = 14;
+            ctx.beginPath();
+            ctx.arc(0, 0, pad.radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            ctx.strokeStyle = pad.trim;
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            // Inner Grip Knob
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(0, 0, pad.radius * 0.42, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        });
+
+        // 8. Ice Spark Particles & Ambient Snow
+        this.particles.forEach(pt => {
+            ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+            ctx.fillStyle = pt.color;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+            ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+        this.snowflakes.forEach(s => {
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            ctx.fill();
+        });
+
+        ctx.restore();
+    }
+};
+
+/**
+ * ============================================================================
+ * LOBBY UI TABS
+ * ============================================================================
+ */
+const UI = {
+    openLobby() {
+        document.getElementById('lobbyModal').classList.remove('hidden');
+    },
+
+    switchTab(tab) {
+        const tabs = {
+            room:   { btn: 'tabRoomCode',  panel: 'panelRoom' },
+            manual: { btn: 'tabManualLan', panel: 'panelManual' },
+            local:  { btn: 'tabLocalPlay', panel: 'panelLocal' }
+        };
+        Object.entries(tabs).forEach(([key, cfg]) => {
+            const active = key === tab;
+            document.getElementById(cfg.btn).className = active
+                ? 'py-2.5 px-2 rounded-xl bg-sky-600 text-white shadow transition'
+                : 'py-2.5 px-2 rounded-xl text-slate-300 hover:text-white transition';
+            document.getElementById(cfg.panel).classList.toggle('hidden', !active);
+        });
+    }
+};
+
+window.onload = () => {
+    Game.init();
+};
+</script>
+</body>
+</html>
