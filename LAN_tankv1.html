@@ -1,0 +1,2274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>North Pole Tank Wars: 5v5 LAN Arena</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- PeerJS for Serverless WebRTC P2P Star Topology across School LAN -->
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #060e1d;
+            font-family: 'Inter', sans-serif;
+        }
+        h1, h2, h3, .font-festive {
+            font-family: 'Fredoka', sans-serif;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+            cursor: crosshair;
+        }
+        .selectable-text {
+            user-select: text;
+            -webkit-user-select: text;
+        }
+        .kbd {
+            display: inline-block;
+            padding: 1px 5px;
+            font-size: 10px;
+            font-weight: 800;
+            color: #f8fafc;
+            background: rgba(30, 41, 59, 0.9);
+            border: 1px solid rgba(148, 163, 184, 0.45);
+            border-bottom-width: 2px;
+            border-radius: 5px;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body class="relative text-white">
+
+    <!-- Main Top-Down Arena Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Top Match Scoreboard & Mode HUD -->
+    <div id="topHud" class="absolute top-3 left-3 right-3 flex flex-wrap items-start justify-between gap-2 pointer-events-none z-10">
+
+        <!-- Crimson Team Score -->
+        <div class="bg-slate-950/85 border-2 border-rose-500/60 backdrop-blur-md px-3.5 py-2 rounded-2xl shadow-xl flex items-center gap-3">
+            <span class="text-xl">🎅</span>
+            <div>
+                <div class="text-[10px] uppercase font-bold text-rose-300 tracking-wider">Team Crimson</div>
+                <div class="flex items-baseline gap-2">
+                    <span id="hudRedScore" class="font-festive text-2xl font-bold text-white leading-none">0</span>
+                    <span id="hudRedSub" class="text-[11px] font-bold text-rose-300/80">Flags</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Center Mode Objective, Domination Zones & Network Pill -->
+        <div class="pointer-events-auto bg-slate-950/85 border border-slate-700/90 backdrop-blur-md px-4 py-2 rounded-2xl shadow-xl flex flex-col items-center gap-1">
+            <div class="flex items-center gap-2.5 text-xs">
+                <span id="netDot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                <span id="netLabel" class="font-bold text-slate-200">Lobby</span>
+                <span class="text-slate-600">|</span>
+                <span id="hudModeBadge" class="font-festive font-bold text-amber-300 uppercase">Capture The Flag</span>
+                <span class="text-slate-600">|</span>
+                <button onclick="UI.openLobby()" class="px-2.5 py-0.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold transition">
+                    🌐 Lobby
+                </button>
+                <button id="btnMute" onclick="AudioFX.toggleMute()" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700">
+                    🔊
+                </button>
+            </div>
+            <!-- Domination Zone Status Pills (Shown in Domination mode) -->
+            <div id="domZonesHud" class="hidden flex items-center gap-2 text-[11px] font-bold mt-0.5">
+                <span id="domZone0" class="px-2 py-0.5 rounded-md bg-slate-800 border border-slate-600">Zone A: Neutral</span>
+                <span id="domZone1" class="px-2 py-0.5 rounded-md bg-slate-800 border border-slate-600">Zone B: Neutral</span>
+                <span id="domZone2" class="px-2 py-0.5 rounded-md bg-slate-800 border border-slate-600">Zone C: Neutral</span>
+            </div>
+        </div>
+
+        <!-- Emerald Team Score -->
+        <div class="bg-slate-950/85 border-2 border-emerald-400/60 backdrop-blur-md px-3.5 py-2 rounded-2xl shadow-xl flex items-center gap-3">
+            <div class="text-right">
+                <div class="text-[10px] uppercase font-bold text-emerald-300 tracking-wider">Team Emerald</div>
+                <div class="flex items-baseline justify-end gap-2">
+                    <span id="hudGreenSub" class="text-[11px] font-bold text-emerald-300/80">Flags</span>
+                    <span id="hudGreenScore" class="font-festive text-2xl font-bold text-white leading-none">0</span>
+                </div>
+            </div>
+            <span class="text-xl">🧝</span>
+        </div>
+    </div>
+
+    <!-- Bottom Local Tank Telemetry & Terrain Buffs -->
+    <div id="bottomHud" class="absolute bottom-3 left-3 right-3 flex flex-wrap items-end justify-between gap-2 pointer-events-none z-10">
+        <!-- Player Tank Status Card -->
+        <div class="bg-slate-950/85 border border-slate-700/90 backdrop-blur-md px-4 py-2.5 rounded-2xl shadow-xl flex items-center gap-4">
+            <div>
+                <div class="flex items-center gap-2 mb-1">
+                    <span id="hudMyName" class="font-festive font-bold text-sm text-white">Commander</span>
+                    <span id="hudHillBadge" class="hidden px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-400/60 text-amber-300 text-[10px] font-bold">
+                        ⛰️ HIGH GROUND (+45% RANGE)
+                    </span>
+                    <span id="hudFlagBadge" class="hidden px-2 py-0.5 rounded-md bg-rose-500/30 border border-rose-400 text-white text-[10px] font-bold animate-pulse">
+                        🚩 CARRYING FLAG!
+                    </span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div class="w-36 h-3 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+                        <div id="hudMyHpBar" class="h-full bg-gradient-to-r from-emerald-500 to-lime-400 transition-all duration-100" style="width: 100%;"></div>
+                    </div>
+                    <span id="hudMyHpText" class="text-xs font-bold text-slate-200">100 HP</span>
+                </div>
+            </div>
+
+            <div class="h-8 w-px bg-slate-700"></div>
+
+            <div>
+                <div class="text-[10px] uppercase font-bold text-slate-400">Active Ammo</div>
+                <div id="hudMyAmmo" class="font-festive text-sm font-bold text-sky-300">❄️ Standard Shell</div>
+            </div>
+        </div>
+
+        <!-- Controls Hint -->
+        <div class="hidden md:flex bg-slate-950/75 backdrop-blur-sm border border-slate-700/80 px-3.5 py-2 rounded-xl text-xs text-slate-200 items-center gap-2">
+            <span><span class="kbd">WASD</span> / <span class="kbd">Arrows</span> Drive</span>
+            <span>•</span>
+            <span><span class="kbd">Mouse</span> Aim Turret</span>
+            <span>•</span>
+            <span><span class="kbd">Click</span> / <span class="kbd">SPACE</span> Fire</span>
+        </div>
+    </div>
+
+    <!-- Multiplayer Lobby & Match Configuration Modal -->
+    <div id="lobbyModal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 md:p-5 z-50">
+        <div class="bg-gradient-to-b from-slate-900 to-slate-950 border-2 border-sky-400/50 rounded-3xl max-w-4xl w-full p-5 md:p-7 shadow-2xl max-h-[95vh] overflow-y-auto">
+            <div class="text-center mb-4">
+                <div class="text-3xl md:text-4xl mb-1">🚜❄️🚩🎄🌐</div>
+                <h1 class="font-festive text-2xl md:text-3xl font-bold text-white">
+                    North Pole Tank Wars: <span class="text-sky-400">5v5 LAN Arena</span>
+                </h1>
+                <p class="text-xs text-slate-300 mt-0.5">
+                    Up to 10 players via WebRTC Room Code • AI Bots automatically fill open team slots!
+                </p>
+            </div>
+
+            <!-- Player Identity & Connection Bar -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-5">
+                <!-- Callsign & Team Choice -->
+                <div class="bg-slate-800/75 border border-slate-700 rounded-2xl p-3.5 space-y-2.5">
+                    <div class="text-xs font-bold uppercase text-sky-300">1. Your Callsign &amp; Team</div>
+                    <input id="inputCallsign" type="text" maxlength="14" value="FrostCommander" placeholder="Enter your name..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-sm font-bold text-white outline-none focus:border-sky-400">
+                    <div class="grid grid-cols-2 gap-2 text-xs font-bold">
+                        <button id="btnPickRed" onclick="Lobby.chooseTeam(0)" class="py-2 rounded-xl bg-rose-600 text-white shadow transition">
+                            🎅 Crimson
+                        </button>
+                        <button id="btnPickGreen" onclick="Lobby.chooseTeam(1)" class="py-2 rounded-xl bg-slate-700 text-slate-300 hover:text-white transition">
+                            🧝 Emerald
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Host LAN Room -->
+                <div class="bg-rose-950/35 border border-rose-500/40 rounded-2xl p-3.5 flex flex-col justify-between">
+                    <div>
+                        <div class="text-xs font-bold uppercase text-rose-300 mb-1">2A. Host LAN Match (Up to 10P)</div>
+                        <p class="text-[11px] text-slate-300 mb-2">Generate a 4-letter Room Code for your classmates to join.</p>
+                    </div>
+                    <div>
+                        <button id="btnHostRoom" onclick="Net.hostRoom()" class="w-full py-2 bg-rose-600 hover:bg-rose-500 text-white font-festive font-bold rounded-xl text-sm shadow transition">
+                            Create LAN Room Code
+                        </button>
+                        <div id="hostCodePanel" class="hidden mt-2 bg-slate-950 border border-rose-400/50 rounded-xl p-2 text-center">
+                            <div class="text-[9px] uppercase text-slate-400 font-bold">Room Code</div>
+                            <div id="hostCodeValue" class="selectable-text font-mono text-2xl font-black tracking-widest text-amber-300">----</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Join LAN Room -->
+                <div class="bg-emerald-950/35 border border-emerald-500/40 rounded-2xl p-3.5 flex flex-col justify-between">
+                    <div>
+                        <div class="text-xs font-bold uppercase text-emerald-300 mb-1">2B. Join Classmate's Room</div>
+                        <p class="text-[11px] text-slate-300 mb-2">Type the 4-letter code shown on the Host's screen.</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <input id="inputJoinCode" type="text" maxlength="4" placeholder="CODE" class="w-24 bg-slate-950 border border-emerald-500/50 rounded-xl px-2 py-1.5 text-center font-mono text-lg font-black uppercase tracking-widest text-white outline-none focus:border-emerald-400">
+                        <button onclick="Net.joinRoom()" class="flex-1 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-festive font-bold rounded-xl text-sm shadow transition">
+                            Join ➔
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="netNoticeBox" class="hidden mb-4 bg-amber-950/70 border border-amber-500/50 rounded-xl px-3.5 py-2 text-xs text-amber-200"></div>
+
+            <!-- Host Match Settings & Live Roster -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-5">
+                <!-- Left 7 Cols: Game Mode, Map Preset & Custom Map Builder -->
+                <div id="hostSettingsPanel" class="lg:col-span-7 bg-slate-800/60 border border-slate-700 rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="font-festive font-bold text-base text-amber-300">⚙️ Match &amp; Arena Settings</span>
+                        <span id="hostOnlyTag" class="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-sky-500/20 text-sky-300">Host Controls</span>
+                    </div>
+
+                    <!-- Game Mode & Team Size -->
+                    <div class="grid grid-cols-2 gap-2.5 text-xs">
+                        <div>
+                            <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Game Mode</label>
+                            <select id="selGameMode" onchange="Lobby.onSettingChange()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 font-bold text-white outline-none">
+                                <option value="ctf">🚩 Capture The Flag</option>
+                                <option value="domination">📡 Domination (3 Zones)</option>
+                                <option value="tdm">💥 Team Deathmatch</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Tanks Per Team (Bots Fill)</label>
+                            <select id="selTeamSize" onchange="Lobby.onSettingChange()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 font-bold text-white outline-none">
+                                <option value="5" selected>5 vs 5 (10 Tanks Total)</option>
+                                <option value="4">4 vs 4 (8 Tanks Total)</option>
+                                <option value="3">3 vs 3 (6 Tanks Total)</option>
+                                <option value="2">2 vs 2 (4 Tanks Total)</option>
+                                <option value="1">1 vs 1 Duel</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Map Selection (3 Presets + Custom Map Mode) -->
+                    <div class="text-xs">
+                        <label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Arena Map Mode</label>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 font-bold">
+                            <button id="mapBtn_valley" onclick="Lobby.selectMap('valley')" class="py-2 px-2 rounded-xl bg-sky-600 text-white text-[11px] shadow">
+                                ⛰️ Frost Valley
+                            </button>
+                            <button id="mapBtn_fortress" onclick="Lobby.selectMap('fortress')" class="py-2 px-2 rounded-xl bg-slate-900 text-slate-300 hover:text-white text-[11px]">
+                                🏰 Gingerbread Fort
+                            </button>
+                            <button id="mapBtn_bridges" onclick="Lobby.selectMap('bridges')" class="py-2 px-2 rounded-xl bg-slate-900 text-slate-300 hover:text-white text-[11px]">
+                                🌉 Twin Bridges
+                            </button>
+                            <button id="mapBtn_custom" onclick="Lobby.selectMap('custom')" class="py-2 px-2 rounded-xl bg-slate-900 text-amber-300 hover:text-amber-200 border border-amber-500/40 text-[11px]">
+                                🛠️ Custom Map
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Custom Map Builder Options (Visible when 'custom' is chosen) -->
+                    <div id="customMapControls" class="hidden bg-slate-950/80 border border-amber-400/40 rounded-xl p-3 space-y-2.5 text-xs">
+                        <div class="font-bold text-amber-300 text-[11px] uppercase">🛠️ Custom Map Generator</div>
+                        <div class="grid grid-cols-3 gap-2">
+                            <div>
+                                <label class="block text-[10px] text-slate-400 font-bold mb-1">Map Size</label>
+                                <select id="selCustomSize" onchange="Lobby.onSettingChange()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white font-bold">
+                                    <option value="small">Compact (1800)</option>
+                                    <option value="medium" selected>Standard (2400)</option>
+                                    <option value="large">Grand (3000)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] text-slate-400 font-bold mb-1">Visual Theme</label>
+                                <select id="selCustomTheme" onchange="Lobby.onSettingChange()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white font-bold">
+                                    <option value="arctic">🌌 Arctic Aurora</option>
+                                    <option value="alpine">❄️ Alpine Snow</option>
+                                    <option value="gingerbread">🍪 Gingerbread</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] text-slate-400 font-bold mb-1">Terrain Density</label>
+                                <select id="selCustomDensity" onchange="Lobby.onSettingChange()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white font-bold">
+                                    <option value="open">Open Plains</option>
+                                    <option value="balanced" selected>Balanced</option>
+                                    <option value="dense">Fortified Hills</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Terrain Legend -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-1 text-[10px] text-slate-300">
+                        <div class="bg-slate-900/90 px-2 py-1 rounded-lg border border-slate-700">⛰️ <strong>Hills:</strong> +45% Range</div>
+                        <div class="bg-slate-900/90 px-2 py-1 rounded-lg border border-slate-700">🧱 <strong>Walls:</strong> Block Shots</div>
+                        <div class="bg-slate-900/90 px-2 py-1 rounded-lg border border-slate-700">🌲 <strong>Pines:</strong> Stealth Cover</div>
+                        <div class="bg-slate-900/90 px-2 py-1 rounded-lg border border-slate-700">🧊 <strong>Ice:</strong> +35% Speed</div>
+                    </div>
+                </div>
+
+                <!-- Right 5 Cols: Connected Players Roster -->
+                <div class="lg:col-span-5 bg-slate-800/60 border border-slate-700 rounded-2xl p-4 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="font-festive font-bold text-base text-white">👥 Connected Tankers</span>
+                            <span id="rosterCountBadge" class="text-xs font-bold text-emerald-400">1 Human + 9 Bots</span>
+                        </div>
+                        <div id="rosterList" class="space-y-1.5 max-h-48 overflow-y-auto pr-1 text-xs">
+                            <!-- Rendered dynamically -->
+                        </div>
+                    </div>
+
+                    <div class="mt-3 pt-2 border-t border-slate-700 text-[11px] text-slate-400">
+                        Any empty team slots are piloted by tactical AI tanks so you can launch solo or with any group size!
+                    </div>
+                </div>
+            </div>
+
+            <!-- Launch Button -->
+            <button id="btnLaunchBattle" onclick="Lobby.launchMatch()" class="w-full py-3.5 px-6 bg-gradient-to-r from-rose-600 via-amber-500 to-emerald-600 hover:brightness-110 text-white font-festive text-xl font-bold rounded-2xl shadow-xl transition transform hover:scale-[1.01] active:scale-95">
+                Deploy Tanks to Arena! 🚀🚜
+            </button>
+        </div>
+    </div>
+
+    <!-- Victory / Match End Modal -->
+    <div id="winModal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-40">
+        <div class="bg-gradient-to-b from-slate-900 to-slate-950 border-2 border-amber-400/60 rounded-3xl max-w-md w-full p-7 text-center shadow-2xl">
+            <div class="text-5xl mb-2">🏆🎄🚜</div>
+            <h2 id="winTitle" class="font-festive text-3xl font-bold text-white mb-2">Team Crimson Wins!</h2>
+            <p id="winSubtitle" class="text-sm text-slate-300 mb-6">Victory on the North Pole Battlefield!</p>
+            <button onclick="Lobby.returnToLobby()" class="w-full py-3.5 px-6 bg-gradient-to-r from-sky-500 to-indigo-600 hover:brightness-110 text-white font-festive text-lg font-bold rounded-2xl shadow-lg transition">
+                Return to Match Lobby 🔄
+            </button>
+        </div>
+    </div>
+
+<script>
+/**
+ * ============================================================================
+ * PROCEDURAL WEB AUDIO ENGINE
+ * ============================================================================
+ */
+const AudioFX = {
+    ctx: null,
+    muted: false,
+
+    init() {
+        if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+    },
+
+    toggleMute() {
+        this.muted = !this.muted;
+        document.getElementById('btnMute').textContent = this.muted ? '🔇' : '🔊';
+    },
+
+    playCannon(kind = 'standard') {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = kind === 'mortar' ? 'sawtooth' : 'triangle';
+        const startF = kind === 'gatling' ? 420 : (kind === 'mortar' ? 180 : 280);
+        osc.frequency.setValueAtTime(startF, now);
+        osc.frequency.exponentialRampToValueAtTime(55, now + 0.14);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.16);
+    },
+
+    playHit(heavy = false) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(heavy ? 130 : 210, now);
+        osc.frequency.exponentialRampToValueAtTime(42, now + (heavy ? 0.22 : 0.1));
+        gain.gain.setValueAtTime(heavy ? 0.16 : 0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + (heavy ? 0.24 : 0.11));
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.25);
+    },
+
+    playEvent() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(f, now + i * 0.06);
+            gain.gain.setValueAtTime(0.13, now + i * 0.06);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.25);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + i * 0.06);
+            osc.stop(now + i * 0.06 + 0.27);
+        });
+    }
+};
+
+/**
+ * ============================================================================
+ * POWER-UP BULLET & TANK EFFECT DEFINITIONS
+ * ============================================================================
+ */
+const POWERUP_DEFS = {
+    triple: {
+        id: 'triple',
+        label: '🔱 Triple Scatter',
+        short: '🔱 TRIPLE',
+        color: '#f97316',
+        duration: 11
+    },
+    ricochet: {
+        id: 'ricochet',
+        label: '💠 Ricochet Bounce',
+        short: '💠 BOUNCE',
+        color: '#38bdf8',
+        duration: 12
+    },
+    mortar: {
+        id: 'mortar',
+        label: '💣 Heavy Snow-Mortar',
+        short: '💣 MORTAR',
+        color: '#f43f5e',
+        duration: 10
+    },
+    gatling: {
+        id: 'gatling',
+        label: '⚡ Rapid Gatling',
+        short: '⚡ GATLING',
+        color: '#facc15',
+        duration: 9
+    },
+    shield: {
+        id: 'shield',
+        label: '🛡️ Frost Armor + Repair',
+        short: '🛡️ SHIELD',
+        color: '#34d399',
+        duration: 10
+    }
+};
+
+/**
+ * ============================================================================
+ * MULTI-CLIENT WEBRTC STAR NETWORKING (Up to 10 Players via Room Code)
+ * ============================================================================
+ */
+const Net = {
+    peer: null,
+    role: 'solo', // 'solo' | 'host' | 'client'
+    roomCode: '',
+    hostConn: null,
+    clientConns: new Map(), // peerId -> DataConnection
+    localPeerId: 'local_host',
+    broadcastTimer: 0,
+    inputSendTimer: 0,
+
+    makeCode() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+        let res = '';
+        for (let i = 0; i < 4; i++) res += chars[Math.floor(Math.random() * chars.length)];
+        return res;
+    },
+
+    setDot(cls, text) {
+        document.getElementById('netDot').className = `w-2.5 h-2.5 rounded-full ${cls}`;
+        document.getElementById('netLabel').textContent = text;
+    },
+
+    showNotice(msg) {
+        const box = document.getElementById('netNoticeBox');
+        box.textContent = msg;
+        box.classList.remove('hidden');
+    },
+
+    cleanup() {
+        this.clientConns.forEach(c => { try { c.close(); } catch (e) {} });
+        this.clientConns.clear();
+        if (this.hostConn) { try { this.hostConn.close(); } catch (e) {} this.hostConn = null; }
+        if (this.peer) { try { this.peer.destroy(); } catch (e) {} this.peer = null; }
+    },
+
+    hostRoom() {
+        AudioFX.init();
+        this.cleanup();
+        document.getElementById('netNoticeBox').classList.add('hidden');
+
+        if (typeof Peer === 'undefined') {
+            this.showNotice('PeerJS signaling script blocked by network filter. You can still play 5v5 vs AI Bots right now!');
+            return;
+        }
+
+        this.role = 'host';
+        this.roomCode = this.makeCode();
+        const peerId = `nptanks-${this.roomCode}`;
+
+        document.getElementById('btnHostRoom').classList.add('hidden');
+        document.getElementById('hostCodePanel').classList.remove('hidden');
+        document.getElementById('hostCodeValue').textContent = this.roomCode;
+        this.setDot('bg-emerald-400', `Host: ${this.roomCode}`);
+
+        this.peer = new Peer(peerId, { debug: 0 });
+        this.peer.on('open', (id) => {
+            this.localPeerId = id;
+            Lobby.players[0].peerId = id;
+            Lobby.renderRoster();
+        });
+
+        this.peer.on('connection', (conn) => {
+            conn.on('open', () => {
+                this.clientConns.set(conn.peer, conn);
+                // Send current lobby state immediately
+                conn.send({
+                    t: 'lobby_sync',
+                    settings: Lobby.settings,
+                    players: Lobby.players
+                });
+            });
+
+            conn.on('data', (msg) => this.handleHostReceive(conn.peer, msg));
+
+            conn.on('close', () => {
+                this.clientConns.delete(conn.peer);
+                Lobby.removePlayer(conn.peer);
+                this.broadcastLobby();
+            });
+        });
+
+        this.peer.on('error', (err) => {
+            this.showNotice(`Room notice (${err.type}): Check school Wi-Fi or play with AI bots.`);
+        });
+    },
+
+    joinRoom() {
+        AudioFX.init();
+        this.cleanup();
+        document.getElementById('netNoticeBox').classList.add('hidden');
+
+        const code = document.getElementById('inputJoinCode').value.trim().toUpperCase();
+        if (code.length !== 4) {
+            this.showNotice('Please enter the 4-letter Room Code shown on the Host screen.');
+            return;
+        }
+        if (typeof Peer === 'undefined') {
+            this.showNotice('PeerJS signaling script blocked on this network.');
+            return;
+        }
+
+        this.role = 'client';
+        this.roomCode = code;
+        this.setDot('bg-amber-400 animate-pulse', `Joining ${code}...`);
+
+        this.peer = new Peer(undefined, { debug: 0 });
+        this.peer.on('open', (myId) => {
+            this.localPeerId = myId;
+            const conn = this.peer.connect(`nptanks-${code}`, { reliable: true });
+            this.hostConn = conn;
+
+            conn.on('open', () => {
+                this.setDot('bg-emerald-400', `Room: ${code}`);
+                Lobby.applyClientLockUI(true);
+                conn.send({
+                    t: 'join_req',
+                    peerId: myId,
+                    name: Lobby.getCallsign(),
+                    team: Lobby.preferredTeam
+                });
+            });
+
+            conn.on('data', (msg) => this.handleClientReceive(msg));
+
+            conn.on('close', () => {
+                this.setDot('bg-rose-500', 'Disconnected');
+                this.showNotice('Disconnected from Host.');
+                Lobby.applyClientLockUI(false);
+            });
+        });
+
+        this.peer.on('error', (err) => {
+            this.showNotice(`Could not join room "${code}" (${err.type}). Verify the 4-letter code with the Host.`);
+        });
+    },
+
+    broadcastLobby() {
+        if (this.role !== 'host') return;
+        const packet = {
+            t: 'lobby_sync',
+            settings: Lobby.settings,
+            players: Lobby.players
+        };
+        this.clientConns.forEach(conn => {
+            if (conn.open) conn.send(packet);
+        });
+    },
+
+    broadcastAll(packet) {
+        if (this.role !== 'host') return;
+        this.clientConns.forEach(conn => {
+            if (conn.open) conn.send(packet);
+        });
+    },
+
+    sendToHost(packet) {
+        if (this.role === 'client' && this.hostConn && this.hostConn.open) {
+            this.hostConn.send(packet);
+        }
+    },
+
+    handleHostReceive(peerId, msg) {
+        if (!msg || !msg.t) return;
+        if (msg.t === 'join_req') {
+            Lobby.addOrUpdatePlayer({
+                peerId,
+                name: (msg.name || 'Tanker').slice(0, 14),
+                team: msg.team === 1 ? 1 : 0
+            });
+            this.broadcastLobby();
+        } else if (msg.t === 'input') {
+            const tank = Game.tanks.find(tk => tk.peerId === peerId);
+            if (tank) {
+                tank.input = msg.input;
+            }
+        }
+    },
+
+    handleClientReceive(msg) {
+        if (!msg || !msg.t) return;
+        if (msg.t === 'lobby_sync') {
+            Lobby.settings = msg.settings;
+            Lobby.players = msg.players;
+            Lobby.syncUIFromSettings();
+            Lobby.renderRoster();
+        } else if (msg.t === 'start_match') {
+            document.getElementById('lobbyModal').classList.add('hidden');
+            document.getElementById('winModal').classList.add('hidden');
+            Game.initFromMatchPayload(msg.payload);
+        } else if (msg.t === 'snapshot') {
+            Game.applyWorldSnapshot(msg.snap);
+        } else if (msg.t === 'match_over') {
+            Game.showWinnerModal(msg.winTeam, msg.reason);
+        }
+    }
+};
+
+/**
+ * ============================================================================
+ * LOBBY & ROSTER MANAGEMENT
+ * ============================================================================
+ */
+const Lobby = {
+    preferredTeam: 0,
+    settings: {
+        mode: 'ctf',        // 'ctf' | 'domination' | 'tdm'
+        teamSize: 5,        // 1..5 per team
+        mapId: 'valley',    // 'valley' | 'fortress' | 'bridges' | 'custom'
+        customSize: 'medium',
+        customTheme: 'arctic',
+        customDensity: 'balanced'
+    },
+    players: [
+        { peerId: 'local_host', name: 'FrostCommander', team: 0 }
+    ],
+
+    getCallsign() {
+        const val = document.getElementById('inputCallsign').value.trim();
+        return val || 'SnowTanker';
+    },
+
+    chooseTeam(teamIdx) {
+        this.preferredTeam = teamIdx;
+        document.getElementById('btnPickRed').className = teamIdx === 0
+            ? 'py-2 rounded-xl bg-rose-600 text-white shadow transition'
+            : 'py-2 rounded-xl bg-slate-700 text-slate-300 hover:text-white transition';
+        document.getElementById('btnPickGreen').className = teamIdx === 1
+            ? 'py-2 rounded-xl bg-emerald-600 text-white shadow transition'
+            : 'py-2 rounded-xl bg-slate-700 text-slate-300 hover:text-white transition';
+
+        if (Net.role === 'client') {
+            Net.sendToHost({
+                t: 'join_req',
+                peerId: Net.localPeerId,
+                name: this.getCallsign(),
+                team: teamIdx
+            });
+        } else {
+            this.addOrUpdatePlayer({
+                peerId: Net.localPeerId,
+                name: this.getCallsign(),
+                team: teamIdx
+            });
+            Net.broadcastLobby();
+        }
+    },
+
+    addOrUpdatePlayer(p) {
+        // Enforce max 5 human players per team; overflow to other team if needed
+        const sameTeamCount = this.players.filter(x => x.team === p.team && x.peerId !== p.peerId).length;
+        if (sameTeamCount >= 5) {
+            p.team = p.team === 0 ? 1 : 0;
+        }
+        const existing = this.players.find(x => x.peerId === p.peerId);
+        if (existing) {
+            existing.name = p.name;
+            existing.team = p.team;
+        } else if (this.players.length < 10) {
+            this.players.push(p);
+        }
+        this.renderRoster();
+    },
+
+    removePlayer(peerId) {
+        this.players = this.players.filter(p => p.peerId !== peerId);
+        this.renderRoster();
+    },
+
+    selectMap(mapId) {
+        if (Net.role === 'client') return;
+        this.settings.mapId = mapId;
+        this.syncUIFromSettings();
+        this.onSettingChange();
+    },
+
+    onSettingChange() {
+        if (Net.role === 'client') return;
+        this.settings.mode = document.getElementById('selGameMode').value;
+        this.settings.teamSize = parseInt(document.getElementById('selTeamSize').value, 10) || 5;
+        this.settings.customSize = document.getElementById('selCustomSize').value;
+        this.settings.customTheme = document.getElementById('selCustomTheme').value;
+        this.settings.customDensity = document.getElementById('selCustomDensity').value;
+
+        this.addOrUpdatePlayer({
+            peerId: Net.localPeerId,
+            name: this.getCallsign(),
+            team: this.preferredTeam
+        });
+        Net.broadcastLobby();
+    },
+
+    syncUIFromSettings() {
+        document.getElementById('selGameMode').value = this.settings.mode;
+        document.getElementById('selTeamSize').value = String(this.settings.teamSize);
+        document.getElementById('selCustomSize').value = this.settings.customSize;
+        document.getElementById('selCustomTheme').value = this.settings.customTheme;
+        document.getElementById('selCustomDensity').value = this.settings.customDensity;
+
+        ['valley', 'fortress', 'bridges', 'custom'].forEach(id => {
+            const btn = document.getElementById(`mapBtn_${id}`);
+            if (!btn) return;
+            const active = this.settings.mapId === id;
+            btn.className = active
+                ? 'py-2 px-2 rounded-xl bg-sky-600 text-white text-[11px] shadow'
+                : 'py-2 px-2 rounded-xl bg-slate-900 text-slate-300 hover:text-white text-[11px]';
+        });
+
+        document.getElementById('customMapControls').classList.toggle('hidden', this.settings.mapId !== 'custom');
+        this.renderRoster();
+    },
+
+    applyClientLockUI(isClient) {
+        document.getElementById('hostOnlyTag').textContent = isClient ? 'Controlled by Host' : 'Host Controls';
+        document.getElementById('selGameMode').disabled = isClient;
+        document.getElementById('selTeamSize').disabled = isClient;
+        document.getElementById('selCustomSize').disabled = isClient;
+        document.getElementById('selCustomTheme').disabled = isClient;
+        document.getElementById('selCustomDensity').disabled = isClient;
+        const launchBtn = document.getElementById('btnLaunchBattle');
+        launchBtn.disabled = isClient;
+        launchBtn.textContent = isClient ? 'Waiting for Host to Launch Match...' : 'Deploy Tanks to Arena! 🚀🚜';
+        launchBtn.classList.toggle('opacity-60', isClient);
+    },
+
+    renderRoster() {
+        const list = document.getElementById('rosterList');
+        const perTeam = this.settings.teamSize;
+        const totalSlots = perTeam * 2;
+        const humanCount = this.players.length;
+        const botCount = Math.max(0, totalSlots - humanCount);
+
+        document.getElementById('rosterCountBadge').textContent = `${humanCount} Human + ${botCount} Bots`;
+
+        let html = '';
+        this.players.forEach(p => {
+            const isRed = p.team === 0;
+            html += `
+                <div class="flex items-center justify-between px-3 py-1.5 rounded-xl border ${isRed ? 'bg-rose-950/50 border-rose-500/40' : 'bg-emerald-950/50 border-emerald-500/40'}">
+                    <span class="font-bold text-white">${isRed ? '🎅' : '🧝'} ${p.name}</span>
+                    <span class="text-[10px] font-bold uppercase ${isRed ? 'text-rose-300' : 'text-emerald-300'}">${isRed ? 'Crimson' : 'Emerald'}</span>
+                </div>
+            `;
+        });
+
+        if (botCount > 0) {
+            html += `
+                <div class="px-3 py-1.5 rounded-xl bg-slate-900/80 border border-slate-700 text-slate-400 flex items-center justify-between">
+                    <span>🤖 +${botCount} AI Tank Bots</span>
+                    <span class="text-[10px] uppercase font-bold">Auto-Balanced</span>
+                </div>
+            `;
+        }
+        list.innerHTML = html;
+    },
+
+    launchMatch() {
+        if (Net.role === 'client') return;
+        AudioFX.init();
+        this.onSettingChange();
+
+        const mapData = MapGenerator.build(this.settings);
+        const tanks = Game.buildTankRoster(this.players, this.settings.teamSize, mapData);
+
+        const payload = {
+            settings: this.settings,
+            mapData,
+            tanks
+        };
+
+        document.getElementById('lobbyModal').classList.add('hidden');
+        document.getElementById('winModal').classList.add('hidden');
+        Game.initFromMatchPayload(payload);
+
+        if (Net.role === 'host') {
+            Net.broadcastAll({ t: 'start_match', payload });
+        }
+    },
+
+    returnToLobby() {
+        document.getElementById('winModal').classList.add('hidden');
+        document.getElementById('lobbyModal').classList.remove('hidden');
+        Game.running = false;
+    }
+};
+
+/**
+ * ============================================================================
+ * MAP & TERRAIN GENERATOR (3 Presets + Custom Map Builder)
+ * ============================================================================
+ */
+const MapGenerator = {
+    build(settings) {
+        const id = settings.mapId;
+        let width = 2400;
+        let height = 1400;
+        let theme = 'arctic';
+        let walls = [];
+        let hills = [];
+        let woods = [];
+        let icePatches = [];
+
+        if (id === 'valley') {
+            width = 2400;
+            height = 1400;
+            theme = 'arctic';
+            // Central High-Ground Sniper Ridge & Flanking Hills
+            hills = [
+                { x: 1200, y: 700, r: 210 },
+                { x: 760,  y: 360, r: 155 },
+                { x: 1640, y: 1040, r: 155 }
+            ];
+            // Symmetric Cover Walls (Shot-Blocking!)
+            walls = [
+                { x: 460, y: 460, w: 45, h: 210 },
+                { x: 460, y: 730, w: 45, h: 210 },
+                { x: 1895, y: 460, w: 45, h: 210 },
+                { x: 1895, y: 730, w: 45, h: 210 },
+                { x: 960, y: 680, w: 120, h: 40 },
+                { x: 1320, y: 680, w: 120, h: 40 }
+            ];
+            // Pine Groves (Stealth Cover)
+            woods = [
+                { x: 650, y: 700, r: 95 },
+                { x: 1750, y: 700, r: 95 },
+                { x: 1200, y: 260, r: 110 },
+                { x: 1200, y: 1140, r: 110 }
+            ];
+            // Frozen Speed Ice Lanes
+            icePatches = [
+                { x: 760, y: 940, w: 320, h: 150 },
+                { x: 1320, y: 310, w: 320, h: 150 }
+            ];
+        } else if (id === 'fortress') {
+            width = 2300;
+            height = 1450;
+            theme = 'gingerbread';
+            // Gingerbread Bastion Walls with Firing Windows
+            walls = [
+                // West Bastion
+                { x: 520, y: 320, w: 44, h: 310 },
+                { x: 520, y: 820, w: 44, h: 310 },
+                { x: 350, y: 320, w: 180, h: 40 },
+                { x: 350, y: 1090, w: 180, h: 40 },
+                // East Bastion
+                { x: 1736, y: 320, w: 44, h: 310 },
+                { x: 1736, y: 820, w: 44, h: 310 },
+                { x: 1770, y: 320, w: 180, h: 40 },
+                { x: 1770, y: 1090, w: 180, h: 40 },
+                // Center Cross Pillboxes
+                { x: 1125, y: 450, w: 50, h: 180 },
+                { x: 1125, y: 820, w: 50, h: 180 }
+            ];
+            hills = [
+                { x: 850, y: 725, r: 150 },
+                { x: 1450, y: 725, r: 150 }
+            ];
+            woods = [
+                { x: 1150, y: 230, r: 105 },
+                { x: 1150, y: 1220, r: 105 }
+            ];
+            icePatches = [
+                { x: 960, y: 650, w: 380, h: 150 }
+            ];
+        } else if (id === 'bridges') {
+            width = 2500;
+            height = 1400;
+            theme = 'alpine';
+            // Frozen River Choke Points (3 Crossings: North, Center Hill, South)
+            walls = [
+                { x: 1215, y: 0,    w: 70, h: 250 },
+                { x: 1215, y: 420,  w: 70, h: 190 },
+                { x: 1215, y: 790,  w: 70, h: 190 },
+                { x: 1215, y: 1150, w: 70, h: 250 },
+                // Approach Cover
+                { x: 750,  y: 560,  w: 42, h: 280 },
+                { x: 1708, y: 560,  w: 42, h: 280 }
+            ];
+            hills = [
+                { x: 1250, y: 700, r: 175 },
+                { x: 930,  y: 335, r: 130 },
+                { x: 1570, y: 1065, r: 130 }
+            ];
+            woods = [
+                { x: 560, y: 300, r: 100 },
+                { x: 560, y: 1100, r: 100 },
+                { x: 1940, y: 300, r: 100 },
+                { x: 1940, y: 1100, r: 100 }
+            ];
+            icePatches = [
+                { x: 1120, y: 260, w: 260, h: 150 },
+                { x: 1120, y: 990, w: 260, h: 150 }
+            ];
+        } else {
+            // Custom Procedural Symmetric Arena!
+            const sizeMap = {
+                small:  { w: 1850, h: 1150 },
+                medium: { w: 2400, h: 1400 },
+                large:  { w: 3000, h: 1700 }
+            };
+            const dim = sizeMap[settings.customSize] || sizeMap.medium;
+            width = dim.w;
+            height = dim.h;
+            theme = settings.customTheme || 'arctic';
+
+            const mult = settings.customDensity === 'open' ? 0.6 : (settings.customDensity === 'dense' ? 1.5 : 1.0);
+            const wallPairs = Math.round(4 * mult);
+            const hillPairs = Math.round(2 * mult);
+
+            // Always include center tactical hill
+            hills.push({ x: width * 0.5, y: height * 0.5, r: 185 });
+
+            for (let i = 0; i < hillPairs; i++) {
+                const hx = 480 + Math.random() * (width * 0.5 - 560);
+                const hy = 220 + Math.random() * (height - 440);
+                const r = 125 + Math.random() * 55;
+                hills.push({ x: hx, y: hy, r });
+                hills.push({ x: width - hx, y: height - hy, r });
+            }
+
+            for (let i = 0; i < wallPairs; i++) {
+                const wx = 420 + Math.random() * (width * 0.5 - 500);
+                const wy = 180 + Math.random() * (height - 460);
+                const horiz = Math.random() < 0.45;
+                const ww = horiz ? (130 + Math.random() * 70) : 42;
+                const wh = horiz ? 42 : (140 + Math.random() * 90);
+                walls.push({ x: wx, y: wy, w: ww, h: wh });
+                walls.push({ x: width - wx - ww, y: height - wy - wh, w: ww, h: wh });
+            }
+
+            for (let i = 0; i < 3; i++) {
+                const tx = 450 + Math.random() * (width * 0.5 - 500);
+                const ty = 200 + Math.random() * (height - 400);
+                woods.push({ x: tx, y: ty, r: 95 });
+                woods.push({ x: width - tx, y: height - ty, r: 95 });
+            }
+
+            icePatches.push({ x: width * 0.32, y: height * 0.25, w: 260, h: 140 });
+            icePatches.push({ x: width * 0.68 - 260, y: height * 0.75 - 140, w: 260, h: 140 });
+        }
+
+        // Team Bases & CTF Flags
+        const bases = [
+            { team: 0, x: 210, y: height * 0.5, r: 95 },
+            { team: 1, x: width - 210, y: height * 0.5, r: 95 }
+        ];
+
+        // 3 Domination Control Points (Zone A West, Zone B Center, Zone C East)
+        const domZones = [
+            { id: 'A', x: width * 0.31, y: height * 0.5, r: 105, owner: -1, progress: 0 },
+            { id: 'B', x: width * 0.50, y: height * 0.5, r: 115, owner: -1, progress: 0 },
+            { id: 'C', x: width * 0.69, y: height * 0.5, r: 105, owner: -1, progress: 0 }
+        ];
+
+        return {
+            width, height, theme,
+            walls, hills, woods, icePatches,
+            bases, domZones
+        };
+    }
+};
+
+/**
+ * ============================================================================
+ * TOP-DOWN TANK ARENA SIMULATION & RENDERER
+ * ============================================================================
+ */
+const BOT_NAMES = [
+    'Rudolph', 'Blitzen', 'Tinsel', 'Frosty', 'Jingle',
+    'Nutmeg', 'Peppermint', 'Glacier', 'Icicle', 'Cracker'
+];
+
+const Game = {
+    canvas: null,
+    ctx: null,
+    running: false,
+    settings: null,
+    map: null,
+
+    tanks: [],
+    bullets: [],
+    powerups: [],
+    particles: [],
+    popups: [],
+
+    // Mode states
+    teamScores: [0, 0],
+    flags: [],
+    powerupTimer: 4.0,
+    domTickTimer: 0,
+
+    // Local Player Controls & Camera
+    keys: {},
+    mouseScreen: { x: 0, y: 0 },
+    mouseDown: false,
+    cam: { x: 1200, y: 700 },
+    lastTime: 0,
+
+    init() {
+        this.canvas = document.getElementById('gameCanvas');
+        this.ctx = this.canvas.getContext('2d');
+
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+        this.bindInputs();
+
+        Lobby.renderRoster();
+        this.lastTime = performance.now();
+        requestAnimationFrame(t => this.loop(t));
+    },
+
+    resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this.canvas.width = window.innerWidth * dpr;
+        this.canvas.height = window.innerHeight * dpr;
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    },
+
+    bindInputs() {
+        window.addEventListener('keydown', (e) => {
+            if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+                if (this.running) e.preventDefault();
+            }
+            this.keys[e.code] = true;
+        });
+        window.addEventListener('keyup', (e) => {
+            this.keys[e.code] = false;
+        });
+
+        this.canvas.addEventListener('mousemove', (e) => {
+            this.mouseScreen.x = e.clientX;
+            this.mouseScreen.y = e.clientY;
+        });
+        this.canvas.addEventListener('mousedown', (e) => {
+            if (e.button === 0) {
+                AudioFX.init();
+                this.mouseDown = true;
+            }
+        });
+        window.addEventListener('mouseup', (e) => {
+            if (e.button === 0) this.mouseDown = false;
+        });
+
+        // Touch support for tablets / smartboards
+        this.canvas.addEventListener('touchstart', (e) => {
+            AudioFX.init();
+            if (e.touches.length > 0) {
+                this.mouseScreen.x = e.touches[0].clientX;
+                this.mouseScreen.y = e.touches[0].clientY;
+                this.mouseDown = true;
+            }
+        }, { passive: true });
+        this.canvas.addEventListener('touchmove', (e) => {
+            if (e.touches.length > 0) {
+                this.mouseScreen.x = e.touches[0].clientX;
+                this.mouseScreen.y = e.touches[0].clientY;
+            }
+        }, { passive: true });
+        this.canvas.addEventListener('touchend', () => {
+            this.mouseDown = false;
+        });
+    },
+
+    buildTankRoster(humanPlayers, perTeam, mapData) {
+        const list = [];
+        let botNameIdx = 0;
+
+        [0, 1].forEach(team => {
+            const teamHumans = humanPlayers.filter(p => p.team === team);
+            for (let slot = 0; slot < perTeam; slot++) {
+                const human = teamHumans[slot];
+                const spawn = this.getSpawnCoords(team, slot, perTeam, mapData);
+                list.push({
+                    id: human ? human.peerId : `bot_${team}_${slot}`,
+                    peerId: human ? human.peerId : null,
+                    isBot: !human,
+                    name: human ? human.name : `${BOT_NAMES[botNameIdx++ % BOT_NAMES.length]} (AI)`,
+                    team,
+                    slot,
+                    x: spawn.x,
+                    y: spawn.y,
+                    hullAngle: team === 0 ? 0 : Math.PI,
+                    turretAngle: team === 0 ? 0 : Math.PI,
+                    hp: 100,
+                    maxHp: 100,
+                    deadTimer: 0,
+                    fireCooldown: 0,
+                    onHill: false,
+                    onIce: false,
+                    inWoods: false,
+                    powerup: null,
+                    powerupTimer: 0,
+                    shieldHp: 0,
+                    input: { up: false, down: false, left: false, right: false, fire: false, aimAngle: team === 0 ? 0 : Math.PI },
+                    aiTimer: Math.random() * 0.4,
+                    aiGoal: { x: mapData.width * 0.5, y: mapData.height * 0.5 }
+                });
+            }
+        });
+        return list;
+    },
+
+    getSpawnCoords(team, slot, perTeam, mapData) {
+        const baseX = team === 0 ? 155 : mapData.width - 155;
+        const spreadY = Math.min(480, mapData.height - 320);
+        const offset = perTeam === 1 ? 0 : ((slot / (perTeam - 1)) - 0.5) * spreadY;
+        return {
+            x: baseX,
+            y: mapData.height * 0.5 + offset
+        };
+    },
+
+    initFromMatchPayload(payload) {
+        this.settings = payload.settings;
+        this.map = payload.mapData;
+        this.tanks = payload.tanks;
+        this.bullets = [];
+        this.powerups = [];
+        this.particles = [];
+        this.popups = [];
+        this.powerupTimer = 3.0;
+        this.domTickTimer = 0;
+
+        // Initialize mode-specific scoring & flags
+        if (this.settings.mode === 'domination') {
+            this.teamScores = [250, 250]; // Ticket bleed down to 0!
+        } else {
+            this.teamScores = [0, 0];
+        }
+
+        this.flags = [
+            { team: 0, homeX: this.map.bases[0].x, homeY: this.map.bases[0].y, x: this.map.bases[0].x, y: this.map.bases[0].y, carrierId: null, droppedTimer: 0 },
+            { team: 1, homeX: this.map.bases[1].x, homeY: this.map.bases[1].y, x: this.map.bases[1].x, y: this.map.bases[1].y, carrierId: null, droppedTimer: 0 }
+        ];
+
+        const myTank = this.getMyTank();
+        if (myTank) {
+            this.cam.x = myTank.x;
+            this.cam.y = myTank.y;
+            document.getElementById('hudMyName').textContent = myTank.name;
+        }
+
+        // Configure Top Mode HUD
+        const modeTitles = {
+            ctf: '🚩 Capture The Flag (First to 3)',
+            domination: '📡 Domination (Drain Enemy Tickets)',
+            tdm: '💥 Team Deathmatch (First to 15)'
+        };
+        document.getElementById('hudModeBadge').textContent = modeTitles[this.settings.mode] || 'Battle';
+        document.getElementById('domZonesHud').classList.toggle('hidden', this.settings.mode !== 'domination');
+
+        const subLabel = this.settings.mode === 'ctf' ? 'Flags' : (this.settings.mode === 'domination' ? 'Tickets' : 'KOs');
+        document.getElementById('hudRedSub').textContent = subLabel;
+        document.getElementById('hudGreenSub').textContent = subLabel;
+
+        this.running = true;
+        this.updateScoreHUD();
+    },
+
+    getMyTank() {
+        return this.tanks.find(t => t.peerId === Net.localPeerId) || this.tanks[0];
+    },
+
+    spawnParticles(x, y, count, color, speed = 170, life = 0.45, size = 3.5) {
+        for (let i = 0; i < count; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const s = (0.25 + Math.random() * 0.75) * speed;
+            this.particles.push({
+                x, y,
+                vx: Math.cos(a) * s,
+                vy: Math.sin(a) * s,
+                color,
+                size: size * (0.6 + Math.random() * 0.8),
+                life,
+                maxLife: life
+            });
+        }
+    },
+
+    addPopup(x, y, text, color = '#fde047') {
+        this.popups.push({ x, y, text, color, life: 1.2, maxLife: 1.2 });
+    },
+
+    loop(now) {
+        const dt = Math.min(0.033, (now - this.lastTime) / 1000);
+        this.lastTime = now;
+
+        if (this.running) {
+            this.captureLocalInput();
+
+            if (Net.role !== 'client') {
+                this.stepSimulation(dt);
+                this.broadcastNetworkState(dt);
+            }
+        }
+
+        this.updateVisualFX(dt);
+        this.render(now / 1000);
+
+        requestAnimationFrame(t => this.loop(t));
+    },
+
+    captureLocalInput() {
+        const me = this.getMyTank();
+        if (!me) return;
+
+        // Smooth camera follows local player's tank
+        this.cam.x += (me.x - this.cam.x) * 0.14;
+        this.cam.y += (me.y - this.cam.y) * 0.14;
+
+        const worldMouseX = this.mouseScreen.x - window.innerWidth * 0.5 + this.cam.x;
+        const worldMouseY = this.mouseScreen.y - window.innerHeight * 0.5 + this.cam.y;
+        const aimAngle = Math.atan2(worldMouseY - me.y, worldMouseX - me.x);
+
+        const inp = {
+            up: !!(this.keys['KeyW'] || this.keys['ArrowUp']),
+            down: !!(this.keys['KeyS'] || this.keys['ArrowDown']),
+            left: !!(this.keys['KeyA'] || this.keys['ArrowLeft']),
+            right: !!(this.keys['KeyD'] || this.keys['ArrowRight']),
+            fire: !!(this.mouseDown || this.keys['Space']),
+            aimAngle
+        };
+
+        me.input = inp;
+        me.turretAngle = aimAngle;
+
+        if (Net.role === 'client') {
+            Net.inputSendTimer += 0.016;
+            if (Net.inputSendTimer >= 0.033) {
+                Net.inputSendTimer = 0;
+                Net.sendToHost({ t: 'input', input: inp });
+            }
+        }
+    },
+
+    /**
+     * ========================================================================
+     * AUTHORITATIVE SIMULATION STEP (Runs on Host / Solo)
+     * ========================================================================
+     */
+    stepSimulation(dt) {
+        // 1. Spawn Power-Up Crates on the Battlefield
+        this.powerupTimer -= dt;
+        if (this.powerupTimer <= 0 && this.powerups.length < 5) {
+            this.powerupTimer = 7.5;
+            const keys = Object.keys(POWERUP_DEFS);
+            const def = POWERUP_DEFS[keys[Math.floor(Math.random() * keys.length)]];
+            const px = 380 + Math.random() * (this.map.width - 760);
+            const py = 160 + Math.random() * (this.map.height - 320);
+            if (!this.circleHitsWall(px, py, 28)) {
+                this.powerups.push({
+                    id: Math.random().toString(36).slice(2, 8),
+                    kind: def.id,
+                    x: px,
+                    y: py
+                });
+            }
+        }
+
+        // 2. Update All Tanks (Humans & AI Bots)
+        this.tanks.forEach(tk => {
+            if (tk.deadTimer > 0) {
+                tk.deadTimer -= dt;
+                if (tk.deadTimer <= 0) {
+                    const sp = this.getSpawnCoords(tk.team, tk.slot, this.settings.teamSize, this.map);
+                    tk.x = sp.x;
+                    tk.y = sp.y;
+                    tk.hp = tk.maxHp;
+                    tk.shieldHp = 35;
+                    tk.powerup = null;
+                    tk.powerupTimer = 0;
+                }
+                return;
+            }
+
+            if (tk.fireCooldown > 0) tk.fireCooldown -= dt;
+            if (tk.powerupTimer > 0) {
+                tk.powerupTimer -= dt;
+                if (tk.powerupTimer <= 0) {
+                    tk.powerup = null;
+                    tk.shieldHp = 0;
+                }
+            }
+
+            // Evaluate Terrain Effects at Tank's Position
+            tk.onHill = this.map.hills.some(h => Math.hypot(tk.x - h.x, tk.y - h.y) <= h.r);
+            tk.inWoods = this.map.woods.some(w => Math.hypot(tk.x - w.x, tk.y - w.y) <= w.r);
+            tk.onIce = this.map.icePatches.some(ice =>
+                tk.x >= ice.x && tk.x <= ice.x + ice.w && tk.y >= ice.y && tk.y <= ice.y + ice.h
+            );
+
+            // Compute AI inputs for bot tanks
+            if (tk.isBot) {
+                this.computeBotAI(tk, dt);
+            }
+
+            const inp = tk.input;
+            tk.turretAngle = inp.aimAngle;
+
+            // Movement vector
+            let mx = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
+            let my = (inp.down ? 1 : 0) - (inp.up ? 1 : 0);
+            if (mx !== 0 || my !== 0) {
+                const len = Math.hypot(mx, my);
+                mx /= len;
+                my /= len;
+
+                const carryingFlag = this.flags.some(f => f.carrierId === tk.id);
+                const baseSpeed = 235;
+                const speedMult = (tk.onIce ? 1.35 : 1.0) * (carryingFlag ? 0.85 : 1.0);
+                const stepX = mx * baseSpeed * speedMult * dt;
+                const stepY = my * baseSpeed * speedMult * dt;
+
+                // Axis-separated wall sliding collision
+                if (!this.circleHitsWall(tk.x + stepX, tk.y, 22)) tk.x += stepX;
+                if (!this.circleHitsWall(tk.x, tk.y + stepY, 22)) tk.y += stepY;
+
+                tk.x = Math.max(32, Math.min(this.map.width - 32, tk.x));
+                tk.y = Math.max(32, Math.min(this.map.height - 32, tk.y));
+
+                // Smoothly align tank treads to travel angle
+                const desiredHull = Math.atan2(my, mx);
+                let diff = desiredHull - tk.hullAngle;
+                while (diff > Math.PI) diff -= Math.PI * 2;
+                while (diff < -Math.PI) diff += Math.PI * 2;
+                tk.hullAngle += diff * Math.min(1, dt * 10);
+            }
+
+            // Tank-to-Tank soft separation
+            this.tanks.forEach(other => {
+                if (other.id === tk.id || other.deadTimer > 0) return;
+                const dx = tk.x - other.x;
+                const dy = tk.y - other.y;
+                const d = Math.hypot(dx, dy);
+                if (d < 44 && d > 0.01) {
+                    const push = (44 - d) * 0.5;
+                    const nx = dx / d;
+                    const ny = dy / d;
+                    if (!this.circleHitsWall(tk.x + nx * push, tk.y + ny * push, 22)) {
+                        tk.x += nx * push;
+                        tk.y += ny * push;
+                    }
+                }
+            });
+
+            // Collect Power-Ups
+            for (let i = this.powerups.length - 1; i >= 0; i--) {
+                const pu = this.powerups[i];
+                if (Math.hypot(tk.x - pu.x, tk.y - pu.y) < 38) {
+                    const def = POWERUP_DEFS[pu.kind];
+                    tk.powerup = def.id;
+                    tk.powerupTimer = def.duration;
+                    if (def.id === 'shield') {
+                        tk.shieldHp = 60;
+                        tk.hp = Math.min(tk.maxHp, tk.hp + 35);
+                    }
+                    if (tk.peerId === Net.localPeerId) {
+                        AudioFX.playEvent();
+                        this.addPopup(tk.x, tk.y - 32, def.label, def.color);
+                    }
+                    this.spawnParticles(pu.x, pu.y, 14, def.color, 160, 0.45, 4);
+                    this.powerups.splice(i, 1);
+                }
+            }
+
+            // Fire Cannon!
+            if (inp.fire && tk.fireCooldown <= 0) {
+                this.fireTankCannon(tk);
+            }
+        });
+
+        // 3. Update Projectiles (with Hill Range Boost, Wall Blocking & Ricochet!)
+        for (let i = this.bullets.length - 1; i >= 0; i--) {
+            const b = this.bullets[i];
+            const stepX = b.vx * dt;
+            const stepY = b.vy * dt;
+            b.distTraveled += Math.hypot(stepX, stepY);
+
+            // Check horizontal & vertical wall collisions separately for clean ricochet bounces
+            let hitWallX = this.circleHitsWall(b.x + stepX, b.y, b.radius);
+            let hitWallY = this.circleHitsWall(b.x, b.y + stepY, b.radius);
+
+            if (hitWallX || hitWallY) {
+                if (b.bouncesLeft > 0) {
+                    b.bouncesLeft--;
+                    if (hitWallX) b.vx = -b.vx;
+                    if (hitWallY) b.vy = -b.vy;
+                    this.spawnParticles(b.x, b.y, 6, '#38bdf8', 110, 0.25, 3);
+                } else {
+                    if (b.kind === 'mortar') {
+                        this.explodeMortar(b);
+                    } else {
+                        this.spawnParticles(b.x, b.y, 8, '#cbd5e1', 120, 0.3, 3);
+                    }
+                    this.bullets.splice(i, 1);
+                    continue;
+                }
+            } else {
+                b.x += stepX;
+                b.y += stepY;
+            }
+
+            // Arena boundaries
+            if (b.x < 10 || b.x > this.map.width - 10 || b.y < 10 || b.y > this.map.height - 10) {
+                this.bullets.splice(i, 1);
+                continue;
+            }
+
+            // Check hit against enemy tanks
+            let hitTank = false;
+            for (const target of this.tanks) {
+                if (target.deadTimer > 0 || target.team === b.team) continue;
+                if (Math.hypot(b.x - target.x, b.y - target.y) < b.radius + 21) {
+                    hitTank = true;
+                    if (b.kind === 'mortar') {
+                        this.explodeMortar(b);
+                    } else {
+                        this.applyTankDamage(target, b.ownerId, b.damage, b.x, b.y);
+                    }
+                    break;
+                }
+            }
+            if (hitTank) {
+                this.bullets.splice(i, 1);
+                continue;
+            }
+
+            // Max range reached (Hills grant +45% longer range!)
+            if (b.distTraveled >= b.maxRange) {
+                if (b.kind === 'mortar') this.explodeMortar(b);
+                this.bullets.splice(i, 1);
+            }
+        }
+
+        // 4. Mode-Specific Objectives (Capture the Flag & Domination)
+        if (this.settings.mode === 'ctf') {
+            this.updateCaptureTheFlag(dt);
+        } else if (this.settings.mode === 'domination') {
+            this.updateDomination(dt);
+        }
+
+        this.updateHUD();
+    },
+
+    fireTankCannon(tk) {
+        const kind = tk.powerup || 'standard';
+        const hillMult = tk.onHill ? 1.45 : 1.0;
+        const baseRange = 540 * hillMult;
+
+        const cooldowns = { standard: 0.42, triple: 0.52, ricochet: 0.45, mortar: 0.78, gatling: 0.16, shield: 0.42 };
+        tk.fireCooldown = cooldowns[kind] || 0.42;
+
+        const muzzleX = tk.x + Math.cos(tk.turretAngle) * 28;
+        const muzzleY = tk.y + Math.sin(tk.turretAngle) * 28;
+
+        const angles = kind === 'triple'
+            ? [tk.turretAngle - 0.18, tk.turretAngle, tk.turretAngle + 0.18]
+            : [tk.turretAngle + (kind === 'gatling' ? (Math.random() - 0.5) * 0.08 : 0)];
+
+        angles.forEach(ang => {
+            const speed = kind === 'mortar' ? 480 : (kind === 'gatling' ? 760 : 660);
+            this.bullets.push({
+                ownerId: tk.id,
+                team: tk.team,
+                kind,
+                x: muzzleX,
+                y: muzzleY,
+                vx: Math.cos(ang) * speed,
+                vy: Math.sin(ang) * speed,
+                radius: kind === 'mortar' ? 9 : (kind === 'gatling' ? 4.5 : 6),
+                damage: kind === 'mortar' ? 48 : (kind === 'gatling' ? 14 : (kind === 'triple' ? 18 : 26)),
+                bouncesLeft: kind === 'ricochet' ? 3 : 0,
+                distTraveled: 0,
+                maxRange: kind === 'mortar' ? baseRange * 1.15 : baseRange,
+                fromHill: tk.onHill
+            });
+        });
+
+        if (tk.peerId === Net.localPeerId) {
+            AudioFX.playCannon(kind);
+        }
+        this.spawnParticles(muzzleX, muzzleY, 4, '#fef08a', 90, 0.2, 2.5);
+    },
+
+    explodeMortar(b) {
+        this.spawnParticles(b.x, b.y, 24, '#f97316', 240, 0.55, 5);
+        this.spawnParticles(b.x, b.y, 14, '#fde047', 160, 0.45, 4);
+        AudioFX.playHit(true);
+        this.tanks.forEach(target => {
+            if (target.deadTimer > 0 || target.team === b.team) return;
+            const d = Math.hypot(target.x - b.x, target.y - b.y);
+            if (d < 115) {
+                const falloff = 1 - (d / 115) * 0.5;
+                this.applyTankDamage(target, b.ownerId, Math.round(b.damage * falloff), target.x, target.y);
+            }
+        });
+    },
+
+    applyTankDamage(target, attackerId, amount, hitX, hitY) {
+        if (target.shieldHp > 0) {
+            const absorbed = Math.min(target.shieldHp, amount);
+            target.shieldHp -= absorbed;
+            amount -= absorbed;
+            this.spawnParticles(hitX, hitY, 8, '#34d399', 140, 0.35, 3);
+        }
+
+        if (amount > 0) {
+            target.hp = Math.max(0, target.hp - amount);
+            this.spawnParticles(hitX, hitY, 10, '#ffffff', 150, 0.35, 3.5);
+            if (target.peerId === Net.localPeerId) AudioFX.playHit(false);
+        }
+
+        if (target.hp <= 0 && target.deadTimer <= 0) {
+            target.deadTimer = 4.0;
+            this.spawnParticles(target.x, target.y, 26, target.team === 0 ? '#f43f5e' : '#10b981', 240, 0.75, 5);
+
+            // Drop flag if carrying one!
+            this.flags.forEach(f => {
+                if (f.carrierId === target.id) {
+                    f.carrierId = null;
+                    f.droppedTimer = 14.0;
+                }
+            });
+
+            // Award TDM score if in Team Deathmatch
+            if (this.settings.mode === 'tdm') {
+                const attacker = this.tanks.find(t => t.id === attackerId);
+                const winTeam = attacker ? attacker.team : (target.team === 0 ? 1 : 0);
+                this.teamScores[winTeam]++;
+                this.updateScoreHUD();
+                if (this.teamScores[winTeam] >= 15) {
+                    this.endMatch(winTeam, 'Reached 15 Takedowns!');
+                }
+            }
+        }
+    },
+
+    /**
+     * ========================================================================
+     * CAPTURE THE FLAG & DOMINATION MODE LOGIC
+     * ========================================================================
+     */
+    updateCaptureTheFlag(dt) {
+        this.flags.forEach(flag => {
+            if (flag.carrierId) {
+                const carrier = this.tanks.find(t => t.id === flag.carrierId);
+                if (!carrier || carrier.deadTimer > 0) {
+                    flag.carrierId = null;
+                    flag.droppedTimer = 14.0;
+                } else {
+                    flag.x = carrier.x;
+                    flag.y = carrier.y - 16;
+
+                    // Check if carrier reached their home base while their own flag is home!
+                    const carrierBase = this.map.bases[carrier.team];
+                    const ownFlag = this.flags[carrier.team];
+                    const ownFlagIsHome = !ownFlag.carrierId && Math.hypot(ownFlag.x - ownFlag.homeX, ownFlag.y - ownFlag.homeY) < 25;
+
+                    if (ownFlagIsHome && Math.hypot(carrier.x - carrierBase.x, carrier.y - carrierBase.y) < 65) {
+                        this.teamScores[carrier.team]++;
+                        flag.carrierId = null;
+                        flag.x = flag.homeX;
+                        flag.y = flag.homeY;
+                        AudioFX.playEvent();
+                        this.addPopup(carrier.x, carrier.y - 40, '🚩 FLAG CAPTURED! +1', '#fde047');
+                        this.updateScoreHUD();
+
+                        if (this.teamScores[carrier.team] >= 3) {
+                            this.endMatch(carrier.team, 'Captured 3 Enemy Flags!');
+                        }
+                    }
+                }
+            } else {
+                const isHome = Math.hypot(flag.x - flag.homeX, flag.y - flag.homeY) < 12;
+                if (!isHome && flag.droppedTimer > 0) {
+                    flag.droppedTimer -= dt;
+                    if (flag.droppedTimer <= 0) {
+                        flag.x = flag.homeX;
+                        flag.y = flag.homeY;
+                    }
+                }
+
+                // Check tank interactions with flag
+                this.tanks.forEach(tk => {
+                    if (tk.deadTimer > 0) return;
+                    if (Math.hypot(tk.x - flag.x, tk.y - flag.y) < 38) {
+                        if (tk.team === flag.team && !isHome) {
+                            // Teammate returns dropped flag immediately!
+                            flag.x = flag.homeX;
+                            flag.y = flag.homeY;
+                            if (tk.peerId === Net.localPeerId) {
+                                AudioFX.playEvent();
+                                this.addPopup(tk.x, tk.y - 30, 'FLAG RETURNED!', '#38bdf8');
+                            }
+                        } else if (tk.team !== flag.team && !flag.carrierId) {
+                            // Enemy picks up flag!
+                            flag.carrierId = tk.id;
+                            if (tk.peerId === Net.localPeerId) {
+                                AudioFX.playEvent();
+                                this.addPopup(tk.x, tk.y - 30, 'STOLE ENEMY FLAG!', '#fb7185');
+                            }
+                        }
+                    }
+                });
+            }
+        });
+    },
+
+    updateDomination(dt) {
+        this.map.domZones.forEach((zone, idx) => {
+            let redCount = 0;
+            let greenCount = 0;
+            this.tanks.forEach(tk => {
+                if (tk.deadTimer > 0) return;
+                if (Math.hypot(tk.x - zone.x, tk.y - zone.y) <= zone.r) {
+                    if (tk.team === 0) redCount++;
+                    else greenCount++;
+                }
+            });
+
+            if (redCount > 0 && greenCount === 0) {
+                zone.progress = Math.min(100, zone.progress + (18 + redCount * 8) * dt);
+                if (zone.progress >= 100) zone.owner = 0;
+            } else if (greenCount > 0 && redCount === 0) {
+                zone.progress = Math.max(-100, zone.progress - (18 + greenCount * 8) * dt);
+                if (zone.progress <= -100) zone.owner = 1;
+            }
+
+            const el = document.getElementById(`domZone${idx}`);
+            if (el) {
+                if (zone.owner === 0) {
+                    el.textContent = `Zone ${zone.id}: Crimson`;
+                    el.className = 'px-2 py-0.5 rounded-md bg-rose-600/80 border border-rose-400 text-white';
+                } else if (zone.owner === 1) {
+                    el.textContent = `Zone ${zone.id}: Emerald`;
+                    el.className = 'px-2 py-0.5 rounded-md bg-emerald-600/80 border border-emerald-400 text-white';
+                } else {
+                    el.textContent = `Zone ${zone.id}: Neutral`;
+                    el.className = 'px-2 py-0.5 rounded-md bg-slate-800 border border-slate-600 text-slate-300';
+                }
+            }
+        });
+
+        // Drain enemy tickets every second based on zone advantage
+        this.domTickTimer += dt;
+        if (this.domTickTimer >= 1.0) {
+            this.domTickTimer = 0;
+            const redZones = this.map.domZones.filter(z => z.owner === 0).length;
+            const greenZones = this.map.domZones.filter(z => z.owner === 1).length;
+
+            if (redZones > greenZones) {
+                this.teamScores[1] = Math.max(0, this.teamScores[1] - (redZones - greenZones) * 4);
+            } else if (greenZones > redZones) {
+                this.teamScores[0] = Math.max(0, this.teamScores[0] - (greenZones - redZones) * 4);
+            }
+            this.updateScoreHUD();
+
+            if (this.teamScores[0] <= 0) this.endMatch(1, 'Drained All Crimson Tickets!');
+            else if (this.teamScores[1] <= 0) this.endMatch(0, 'Drained All Emerald Tickets!');
+        }
+    },
+
+    endMatch(winTeam, reason) {
+        if (!this.running) return;
+        this.running = false;
+        AudioFX.playEvent();
+        this.showWinnerModal(winTeam, reason);
+        if (Net.role === 'host') {
+            Net.broadcastAll({ t: 'match_over', winTeam, reason });
+        }
+    },
+
+    showWinnerModal(winTeam, reason) {
+        this.running = false;
+        document.getElementById('winModal').classList.remove('hidden');
+        document.getElementById('winTitle').textContent = winTeam === 0 ? 'Team Crimson Wins!' : 'Team Emerald Wins!';
+        document.getElementById('winSubtitle').textContent = reason;
+    },
+
+    /**
+     * ========================================================================
+     * AI BOT PILOTING (Objective-Driven: CTF, Domination, High Ground & Combat)
+     * ========================================================================
+     */
+    computeBotAI(bot, dt) {
+        bot.aiTimer -= dt;
+        if (bot.aiTimer <= 0) {
+            bot.aiTimer = 0.45 + Math.random() * 0.35;
+
+            const enemyTeam = bot.team === 0 ? 1 : 0;
+            const myFlag = this.flags[bot.team];
+            const enemyFlag = this.flags[enemyTeam];
+
+            if (this.settings.mode === 'ctf') {
+                if (enemyFlag.carrierId === bot.id) {
+                    // Carrying enemy flag -> race home!
+                    bot.aiGoal = { x: this.map.bases[bot.team].x, y: this.map.bases[bot.team].y };
+                } else if (myFlag.carrierId) {
+                    // Chase enemy carrying our flag!
+                    bot.aiGoal = { x: myFlag.x, y: myFlag.y };
+                } else if (bot.slot % 2 === 0) {
+                    // Attackers push for enemy flag
+                    bot.aiGoal = { x: enemyFlag.x, y: enemyFlag.y };
+                } else {
+                    // Defenders hold central high-ground hill
+                    const hill = this.map.hills[0] || { x: this.map.width * 0.5, y: this.map.height * 0.5 };
+                    bot.aiGoal = { x: hill.x + (Math.random() - 0.5) * 140, y: hill.y + (Math.random() - 0.5) * 140 };
+                }
+            } else if (this.settings.mode === 'domination') {
+                // Capture unowned/enemy control zones
+                const targetZone = this.map.domZones.find(z => z.owner !== bot.team) || this.map.domZones[1];
+                bot.aiGoal = {
+                    x: targetZone.x + (Math.random() - 0.5) * 90,
+                    y: targetZone.y + (Math.random() - 0.5) * 90
+                };
+            } else {
+                // Team Deathmatch: contest hills & powerups
+                const hill = this.map.hills[bot.slot % this.map.hills.length] || { x: this.map.width * 0.5, y: this.map.height * 0.5 };
+                bot.aiGoal = { x: hill.x + (Math.random() - 0.5) * 120, y: hill.y + (Math.random() - 0.5) * 120 };
+            }
+        }
+
+        // Navigate toward aiGoal
+        const dx = bot.aiGoal.x - bot.x;
+        const dy = bot.aiGoal.y - bot.y;
+        const distGoal = Math.hypot(dx, dy);
+        bot.input.left = dx < -22;
+        bot.input.right = dx > 22;
+        bot.input.up = dy < -22;
+        bot.input.down = dy > 22;
+        if (distGoal < 35) {
+            bot.input.left = bot.input.right = bot.input.up = bot.input.down = false;
+        }
+
+        // Target nearest visible enemy (ignore enemies hidden inside pine woods unless close!)
+        let nearest = null;
+        let bestDist = bot.onHill ? 760 : 540;
+        this.tanks.forEach(other => {
+            if (other.deadTimer > 0 || other.team === bot.team) return;
+            const d = Math.hypot(other.x - bot.x, other.y - bot.y);
+            if (other.inWoods && d > 190) return;
+            if (d < bestDist) {
+                bestDist = d;
+                nearest = other;
+            }
+        });
+
+        if (nearest) {
+            bot.input.aimAngle = Math.atan2(nearest.y - bot.y, nearest.x - bot.x);
+            bot.input.fire = !this.segmentHitsWall(bot.x, bot.y, nearest.x, nearest.y);
+        } else {
+            bot.input.aimAngle = bot.hullAngle;
+            bot.input.fire = false;
+        }
+    },
+
+    circleHitsWall(cx, cy, r) {
+        if (!this.map) return false;
+        for (const w of this.map.walls) {
+            const closestX = Math.max(w.x, Math.min(cx, w.x + w.w));
+            const closestY = Math.max(w.y, Math.min(cy, w.y + w.h));
+            const dx = cx - closestX;
+            const dy = cy - closestY;
+            if (dx * dx + dy * dy < r * r) return true;
+        }
+        return false;
+    },
+
+    segmentHitsWall(x1, y1, x2, y2) {
+        const steps = 10;
+        for (let i = 1; i < steps; i++) {
+            const t = i / steps;
+            if (this.circleHitsWall(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, 4)) return true;
+        }
+        return false;
+    },
+
+    /**
+     * ========================================================================
+     * NETWORK STATE BROADCAST & CLIENT SNAPSHOT INTERPOLATION
+     * ========================================================================
+     */
+    broadcastNetworkState(dt) {
+        if (Net.role !== 'host') return;
+        Net.broadcastTimer += dt;
+        if (Net.broadcastTimer < 0.04) return; // 25 Hz authoritative state sync
+        Net.broadcastTimer = 0;
+
+        Net.broadcastAll({
+            t: 'snapshot',
+            snap: {
+                scores: this.teamScores,
+                flags: this.flags,
+                domZones: this.map.domZones,
+                powerups: this.powerups,
+                bullets: this.bullets.map(b => ({
+                    x: Math.round(b.x), y: Math.round(b.y),
+                    vx: Math.round(b.vx), vy: Math.round(b.vy),
+                    team: b.team, kind: b.kind, radius: b.radius
+                })),
+                tanks: this.tanks.map(tk => ({
+                    id: tk.id, x: Math.round(tk.x), y: Math.round(tk.y),
+                    ha: Number(tk.hullAngle.toFixed(2)),
+                    ta: Number(tk.turretAngle.toFixed(2)),
+                    hp: tk.hp, dead: tk.deadTimer > 0,
+                    hill: tk.onHill, woods: tk.inWoods, ice: tk.onIce,
+                    pu: tk.powerup, sh: tk.shieldHp
+                }))
+            }
+        });
+    },
+
+    applyWorldSnapshot(snap) {
+        this.teamScores = snap.scores;
+        this.flags = snap.flags;
+        this.powerups = snap.powerups;
+        this.bullets = snap.bullets;
+        if (this.map && snap.domZones) {
+            this.map.domZones = snap.domZones;
+        }
+
+        snap.tanks.forEach(st => {
+            const local = this.tanks.find(t => t.id === st.id);
+            if (!local) return;
+            local.x = st.x;
+            local.y = st.y;
+            local.hullAngle = st.ha;
+            if (local.peerId !== Net.localPeerId) {
+                local.turretAngle = st.ta;
+            }
+            local.hp = st.hp;
+            local.deadTimer = st.dead ? 1 : 0;
+            local.onHill = st.hill;
+            local.inWoods = st.woods;
+            local.onIce = st.ice;
+            local.powerup = st.pu;
+            local.shieldHp = st.sh;
+        });
+
+        this.updateScoreHUD();
+        this.updateHUD();
+    },
+
+    updateScoreHUD() {
+        document.getElementById('hudRedScore').textContent = this.teamScores[0];
+        document.getElementById('hudGreenScore').textContent = this.teamScores[1];
+    },
+
+    updateHUD() {
+        const me = this.getMyTank();
+        if (!me) return;
+
+        const hpPct = Math.max(0, Math.round((me.hp / me.maxHp) * 100));
+        document.getElementById('hudMyHpBar').style.width = `${hpPct}%`;
+        document.getElementById('hudMyHpText').textContent = me.deadTimer > 0 ? 'Respawning...' : `${hpPct} HP`;
+
+        document.getElementById('hudHillBadge').classList.toggle('hidden', !me.onHill);
+        const carrying = this.flags.some(f => f.carrierId === me.id);
+        document.getElementById('hudFlagBadge').classList.toggle('hidden', !carrying);
+
+        const def = me.powerup ? POWERUP_DEFS[me.powerup] : null;
+        document.getElementById('hudMyAmmo').textContent = def ? `${def.short} (${Math.ceil(me.powerupTimer)}s)` : '❄️ Standard Shell';
+    },
+
+    updateVisualFX(dt) {
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+            const p = this.particles[i];
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.life -= dt;
+            if (p.life <= 0) this.particles.splice(i, 1);
+        }
+        for (let i = this.popups.length - 1; i >= 0; i--) {
+            const pop = this.popups[i];
+            pop.y -= 38 * dt;
+            pop.life -= dt;
+            if (pop.life <= 0) this.popups.splice(i, 1);
+        }
+    },
+
+    /**
+     * ========================================================================
+     * TOP-DOWN ARENA RENDERER
+     * ========================================================================
+     */
+    render(timeSec) {
+        const ctx = this.ctx;
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+
+        ctx.save();
+        ctx.fillStyle = '#060e1d';
+        ctx.fillRect(0, 0, w, h);
+
+        if (!this.map) {
+            ctx.restore();
+            return;
+        }
+
+        // Translate by camera
+        const ox = Math.round(w * 0.5 - this.cam.x);
+        const oy = Math.round(h * 0.5 - this.cam.y);
+        ctx.translate(ox, oy);
+
+        // 1. Arena Ground Theme
+        const themeColors = {
+            arctic:      { bg: '#0f233c', grid: 'rgba(125, 211, 252, 0.08)', wall: '#38bdf8', wallTop: '#e0f2fe' },
+            alpine:      { bg: '#dbeafe', grid: 'rgba(30, 58, 138, 0.07)',   wall: '#475569', wallTop: '#f8fafc' },
+            gingerbread: { bg: '#2c1810', grid: 'rgba(251, 191, 36, 0.07)',  wall: '#b45309', wallTop: '#fef3c7' }
+        };
+        const pal = themeColors[this.map.theme] || themeColors.arctic;
+
+        ctx.fillStyle = pal.bg;
+        ctx.fillRect(0, 0, this.map.width, this.map.height);
+
+        // Subtle tactical grid
+        ctx.strokeStyle = pal.grid;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let x = 0; x <= this.map.width; x += 100) {
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, this.map.height);
+        }
+        for (let y = 0; y <= this.map.height; y += 100) {
+            ctx.moveTo(0, y);
+            ctx.lineTo(this.map.width, y);
+        }
+        ctx.stroke();
+
+        // 2. Speed Ice Patches
+        this.map.icePatches.forEach(ice => {
+            ctx.fillStyle = 'rgba(125, 211, 252, 0.32)';
+            ctx.strokeStyle = '#7dd3fc';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(ice.x, ice.y, ice.w, ice.h, 18);
+            ctx.fill();
+            ctx.stroke();
+        });
+
+        // 3. Elevated High-Ground Hills (+45% Cannon Range)
+        this.map.hills.forEach(hill => {
+            ctx.save();
+            // Outer slope ring
+            ctx.fillStyle = 'rgba(245, 158, 11, 0.14)';
+            ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(hill.x, hill.y, hill.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Inner plateau contour
+            ctx.strokeStyle = 'rgba(251, 191, 36, 0.3)';
+            ctx.setLineDash([8, 6]);
+            ctx.beginPath();
+            ctx.arc(hill.x, hill.y, hill.r * 0.62, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.font = '700 13px Fredoka, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = 'rgba(253, 224, 71, 0.7)';
+            ctx.fillText('⛰️ HIGH GROUND (+45% RANGE)', hill.x, hill.y + 4);
+            ctx.restore();
+        });
+
+        // 4. Domination Control Zones (if in Domination Mode)
+        if (this.settings.mode === 'domination') {
+            this.map.domZones.forEach(z => {
+                const col = z.owner === 0 ? '#f43f5e' : (z.owner === 1 ? '#10b981' : '#94a3b8');
+                ctx.save();
+                ctx.fillStyle = z.owner === 0 ? 'rgba(244, 63, 94, 0.22)' : (z.owner === 1 ? 'rgba(16, 185, 129, 0.22)' : 'rgba(148, 163, 184, 0.15)');
+                ctx.strokeStyle = col;
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.font = '700 22px Fredoka, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = col;
+                ctx.fillText(`ZONE ${z.id}`, z.x, z.y + 7);
+                ctx.restore();
+            });
+        }
+
+        // 5. Team Bases & CTF Flags
+        this.map.bases.forEach(base => {
+            const col = base.team === 0 ? '#f43f5e' : '#10b981';
+            ctx.save();
+            ctx.fillStyle = base.team === 0 ? 'rgba(244, 63, 94, 0.16)' : 'rgba(16, 185, 129, 0.16)';
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(base.x, base.y, base.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+        });
+
+        // 6. Shot-Blocking Fortification Walls
+        this.map.walls.forEach(wall => {
+            ctx.fillStyle = pal.wall;
+            ctx.beginPath();
+            ctx.roundRect(wall.x, wall.y, wall.w, wall.h, 8);
+            ctx.fill();
+
+            ctx.strokeStyle = pal.wallTop;
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+        });
+
+        // 7. Power-Up Gift Crates
+        this.powerups.forEach(pu => {
+            const def = POWERUP_DEFS[pu.kind] || POWERUP_DEFS.triple;
+            const pulse = 1 + Math.sin(timeSec * 5) * 0.08;
+            ctx.save();
+            ctx.translate(pu.x, pu.y);
+            ctx.scale(pulse, pulse);
+            ctx.fillStyle = def.color;
+            ctx.shadowColor = def.color;
+            ctx.shadowBlur = 14;
+            ctx.beginPath();
+            ctx.roundRect(-16, -16, 32, 32, 8);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = '#fef08a';
+            ctx.fillRect(-3, -16, 6, 32);
+            ctx.fillRect(-16, -3, 32, 6);
+            ctx.restore();
+        });
+
+        // 8. Tanks (with Stealth Transparency inside Pine Woods)
+        const me = this.getMyTank();
+        this.tanks.forEach(tk => {
+            if (tk.deadTimer > 0) return;
+            // Hide enemy tanks deep inside pine groves unless close to local player
+            if (me && tk.team !== me.team && tk.inWoods && Math.hypot(tk.x - me.x, tk.y - me.y) > 220) {
+                return;
+            }
+            this.drawTank(ctx, tk, tk.peerId === Net.localPeerId);
+        });
+
+        // 9. Pine Tree Groves (Drawn semi-translucent over tanks for stealth cover!)
+        this.map.woods.forEach(w => {
+            ctx.save();
+            ctx.fillStyle = 'rgba(21, 128, 61, 0.52)';
+            ctx.strokeStyle = 'rgba(74, 222, 128, 0.55)';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Individual tree crowns inside grove
+            [[-0.35, -0.25], [0.35, -0.2], [0, 0.32], [-0.15, -0.05]].forEach(([ox, oy]) => {
+                ctx.fillStyle = 'rgba(22, 101, 52, 0.75)';
+                ctx.beginPath();
+                ctx.arc(w.x + ox * w.r, w.y + oy * w.r, w.r * 0.34, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.restore();
+        });
+
+        // 10. CTF Flags
+        if (this.settings.mode === 'ctf') {
+            this.flags.forEach(flag => {
+                ctx.save();
+                ctx.translate(flag.x, flag.y);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(-2, -26, 4, 30);
+                ctx.fillStyle = flag.team === 0 ? '#f43f5e' : '#10b981';
+                ctx.beginPath();
+                ctx.moveTo(2, -26);
+                ctx.lineTo(24, -18);
+                ctx.lineTo(2, -10);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            });
+        }
+
+        // 11. Active Projectiles & Range Aiming Ring for Local Tank
+        if (me && me.deadTimer <= 0) {
+            const range = 540 * (me.onHill ? 1.45 : 1.0);
+            ctx.strokeStyle = me.onHill ? 'rgba(251, 191, 36, 0.25)' : 'rgba(148, 163, 184, 0.14)';
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([8, 8]);
+            ctx.beginPath();
+            ctx.arc(me.x, me.y, range, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        this.bullets.forEach(b => {
+            ctx.save();
+            ctx.fillStyle = b.kind === 'mortar' ? '#f97316' : (b.kind === 'ricochet' ? '#38bdf8' : (b.team === 0 ? '#fda4af' : '#6ee7b7'));
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        });
+
+        // 12. Particles & Popups
+        this.particles.forEach(p => {
+            ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+
+        this.popups.forEach(pop => {
+            ctx.save();
+            ctx.globalAlpha = Math.min(1, (pop.life / pop.maxLife) * 1.4);
+            ctx.font = '700 16px Fredoka, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#020617';
+            ctx.fillText(pop.text, pop.x + 1.5, pop.y + 1.5);
+            ctx.fillStyle = pop.color;
+            ctx.fillText(pop.text, pop.x, pop.y);
+            ctx.restore();
+        });
+
+        // Arena Outer Candy-Cane Border
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 10;
+        ctx.strokeRect(0, 0, this.map.width, this.map.height);
+
+        ctx.restore();
+    },
+
+    drawTank(ctx, tk, isLocal) {
+        ctx.save();
+        ctx.translate(tk.x, tk.y);
+        if (tk.inWoods) ctx.globalAlpha = 0.65;
+
+        const isRed = tk.team === 0;
+        const bodyCol = isRed ? '#e11d48' : '#059669';
+        const trimCol = isRed ? '#fbbf24' : '#67e8f9';
+
+        // Frost Shield Ring
+        if (tk.shieldHp > 0) {
+            ctx.strokeStyle = '#34d399';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(0, 0, 30, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+
+        // Tank Hull & Treads
+        ctx.save();
+        ctx.rotate(tk.hullAngle);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-20, -21, 40, 7);
+        ctx.fillRect(-20, 14, 40, 7);
+
+        ctx.fillStyle = bodyCol;
+        ctx.beginPath();
+        ctx.roundRect(-18, -15, 36, 30, 6);
+        ctx.fill();
+        ctx.strokeStyle = isLocal ? '#ffffff' : trimCol;
+        ctx.lineWidth = isLocal ? 2.5 : 1.5;
+        ctx.stroke();
+        ctx.restore();
+
+        // Rotating Turret & Barrel
+        ctx.save();
+        ctx.rotate(tk.turretAngle);
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(6, -4, 24, 8);
+        ctx.fillStyle = trimCol;
+        ctx.beginPath();
+        ctx.arc(0, 0, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Nameplate & Mini Health Bar above Tank
+        ctx.globalAlpha = 1;
+        ctx.font = '700 11px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(tk.name, 0, -32);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-18, -28, 36, 4);
+        ctx.fillStyle = isRed ? '#fb7185' : '#34d399';
+        ctx.fillRect(-18, -28, 36 * Math.max(0, tk.hp / tk.maxHp), 4);
+
+        ctx.restore();
+    }
+};
+
+const UI = {
+    openLobby() {
+        document.getElementById('lobbyModal').classList.remove('hidden');
+    }
+};
+
+window.onload = () => {
+    Game.init();
+};
+</script>
+</body>
+</html>
