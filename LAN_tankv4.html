@@ -1,0 +1,3905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>North Pole Tank Wars: 5v5 LAN Arena</title>
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #061020;
+            font-family: 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+            color: #f8fafc;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Overlays & Cards */
+        .overlay-screen {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 14px;
+            background: radial-gradient(circle at center, rgba(10, 26, 52, 0.88) 0%, rgba(4, 11, 24, 0.97) 100%);
+            backdrop-filter: blur(7px);
+            z-index: 30;
+            overflow-y: auto;
+        }
+        .hidden {
+            display: none !important;
+        }
+
+        .panel-card {
+            width: 100%;
+            max-width: 980px;
+            background: linear-gradient(160deg, rgba(15, 34, 66, 0.97) 0%, rgba(8, 18, 38, 0.99) 100%);
+            border: 2px solid rgba(125, 211, 252, 0.34);
+            border-radius: 22px;
+            padding: 20px 24px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+        }
+
+        .title-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 999px;
+            background: rgba(56, 189, 248, 0.16);
+            border: 1px solid rgba(56, 189, 248, 0.42);
+            color: #7dd3fc;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+        }
+
+        .game-title {
+            font-size: clamp(22px, 3.6vw, 34px);
+            font-weight: 900;
+            letter-spacing: -0.02em;
+            background: linear-gradient(90deg, #ffffff 0%, #bae6fd 50%, #fda4af 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 4px;
+        }
+
+        .subtitle {
+            color: #94a3b8;
+            font-size: 13px;
+            margin-bottom: 14px;
+        }
+
+        .setup-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        @media (max-width: 720px) {
+            .setup-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .field-box {
+            background: rgba(7, 17, 34, 0.74);
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            border-radius: 14px;
+            padding: 11px 14px;
+        }
+        .field-label {
+            display: block;
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            color: #7dd3fc;
+            margin-bottom: 6px;
+        }
+        .text-input {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.95);
+            border: 1px solid rgba(125, 211, 252, 0.36);
+            border-radius: 10px;
+            padding: 9px 12px;
+            color: #f8fafc;
+            font-size: 14px;
+            font-weight: 700;
+            outline: none;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+        .text-input:focus {
+            border-color: #38bdf8;
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
+        }
+
+        .code-input {
+            font-family: monospace;
+            font-size: 24px;
+            font-weight: 900;
+            letter-spacing: 0.22em;
+            text-transform: uppercase;
+            text-align: center;
+            color: #fde047;
+            max-width: 180px;
+        }
+
+        .team-toggle {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        .team-btn {
+            padding: 9px 8px;
+            border-radius: 10px;
+            border: 2px solid transparent;
+            font-weight: 800;
+            font-size: 13px;
+            cursor: pointer;
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+        }
+        .team-btn:hover {
+            transform: translateY(-1px);
+        }
+        .team-btn.red {
+            background: rgba(225, 29, 72, 0.18);
+            color: #fda4af;
+            border-color: rgba(244, 63, 94, 0.35);
+        }
+        .team-btn.red.active {
+            background: linear-gradient(135deg, #e11d48, #be123c);
+            color: #ffffff;
+            border-color: #fecdd3;
+            box-shadow: 0 0 18px rgba(225, 29, 72, 0.5);
+        }
+        .team-btn.blue {
+            background: rgba(2, 132, 199, 0.18);
+            color: #7dd3fc;
+            border-color: rgba(56, 189, 248, 0.35);
+        }
+        .team-btn.blue.active {
+            background: linear-gradient(135deg, #0284c7, #0369a1);
+            color: #ffffff;
+            border-color: #bae6fd;
+            box-shadow: 0 0 18px rgba(2, 132, 199, 0.5);
+        }
+
+        .class-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        @media (max-width: 820px) {
+            .class-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        @media (max-width: 480px) {
+            .class-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .class-card {
+            background: rgba(8, 19, 38, 0.85);
+            border: 2px solid rgba(148, 163, 184, 0.2);
+            border-radius: 14px;
+            padding: 11px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .class-card:hover {
+            border-color: rgba(125, 211, 252, 0.55);
+            transform: translateY(-2px);
+        }
+        .class-card.selected {
+            background: linear-gradient(180deg, rgba(14, 48, 86, 0.94) 0%, rgba(10, 27, 54, 0.98) 100%);
+            border-color: #38bdf8;
+            box-shadow: 0 0 22px rgba(56, 189, 248, 0.32);
+        }
+        .class-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .class-icon {
+            font-size: 20px;
+        }
+        .class-tag {
+            font-size: 9.5px;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: rgba(56, 189, 248, 0.18);
+            color: #7dd3fc;
+            text-transform: uppercase;
+        }
+        .class-name {
+            font-size: 14px;
+            font-weight: 800;
+            color: #f8fafc;
+        }
+        .class-ability {
+            font-size: 11px;
+            color: #fbbf24;
+            font-weight: 700;
+        }
+        .class-desc {
+            font-size: 10.5px;
+            color: #94a3b8;
+            line-height: 1.3;
+        }
+        .stat-bars {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-top: auto;
+            padding-top: 4px;
+        }
+        .stat-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 9.5px;
+            color: #cbd5e1;
+            font-weight: 700;
+        }
+        .stat-row span {
+            width: 34px;
+        }
+        .stat-track {
+            flex: 1;
+            height: 5px;
+            background: rgba(15, 23, 42, 0.95);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .stat-fill {
+            height: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #38bdf8, #818cf8);
+        }
+
+        /* 3 Mode Action Cards */
+        .mode-actions {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+        @media (max-width: 720px) {
+            .mode-actions {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .btn-action {
+            padding: 13px 14px;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            font-size: 14.5px;
+            font-weight: 900;
+            letter-spacing: 0.02em;
+            cursor: pointer;
+            transition: transform 0.14s ease, box-shadow 0.14s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            color: #ffffff;
+        }
+        .btn-action small {
+            font-size: 11px;
+            font-weight: 600;
+            opacity: 0.9;
+        }
+        .btn-action:hover {
+            transform: translateY(-2px);
+        }
+        .btn-solo {
+            background: linear-gradient(135deg, #22c55e 0%, #15803d 100%);
+            box-shadow: 0 8px 22px rgba(22, 163, 74, 0.4);
+        }
+        .btn-host {
+            background: linear-gradient(135deg, #0284c7 0%, #1d4ed8 100%);
+            box-shadow: 0 8px 22px rgba(2, 132, 199, 0.4);
+        }
+        .btn-join {
+            background: linear-gradient(135deg, #9333ea 0%, #6d28d9 100%);
+            box-shadow: 0 8px 22px rgba(147, 51, 234, 0.4);
+        }
+
+        /* Inline 4-Letter Join Drawer */
+        .join-drawer {
+            background: rgba(12, 24, 52, 0.94);
+            border: 2px solid rgba(168, 85, 247, 0.55);
+            border-radius: 14px;
+            padding: 12px 16px;
+            margin-bottom: 12px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .join-drawer-left {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+        .status-msg {
+            font-size: 12.5px;
+            font-weight: 800;
+            color: #fde047;
+        }
+
+        .btn-sm {
+            padding: 8px 14px;
+            border-radius: 10px;
+            border: 1px solid rgba(125, 211, 252, 0.35);
+            background: rgba(30, 41, 59, 0.95);
+            color: #f8fafc;
+            font-size: 12.5px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.12s ease;
+            white-space: nowrap;
+        }
+        .btn-sm:hover {
+            background: rgba(56, 189, 248, 0.25);
+            border-color: #38bdf8;
+        }
+        .btn-sm.primary {
+            background: linear-gradient(135deg, #0284c7, #0369a1);
+            border-color: #7dd3fc;
+        }
+        .btn-sm.purple {
+            background: linear-gradient(135deg, #9333ea, #7e22ce);
+            border-color: #d8b4fe;
+        }
+        .btn-sm.success {
+            background: linear-gradient(135deg, #16a34a, #15803d);
+            border-color: #86efac;
+        }
+
+        .btn-primary {
+            padding: 13px 28px;
+            border-radius: 14px;
+            border: none;
+            background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+            color: #ffffff;
+            font-size: 15px;
+            font-weight: 900;
+            letter-spacing: 0.04em;
+            cursor: pointer;
+            box-shadow: 0 10px 25px rgba(22, 163, 74, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+            transition: transform 0.14s ease, box-shadow 0.14s ease;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+        }
+
+        .controls-hint {
+            font-size: 11.5px;
+            color: #94a3b8;
+            text-align: center;
+        }
+        .controls-hint kbd {
+            background: rgba(30, 41, 59, 0.95);
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            border-radius: 5px;
+            padding: 1px 5px;
+            font-family: monospace;
+            font-size: 11px;
+            color: #e2e8f0;
+        }
+
+        /* 5v5 Staging Lobby */
+        .lobby-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 12px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+        }
+        .room-code-banner {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(6, 15, 32, 0.95);
+            border: 2px solid rgba(253, 224, 71, 0.55);
+            border-radius: 14px;
+            padding: 8px 16px;
+            box-shadow: 0 0 24px rgba(250, 204, 21, 0.16);
+        }
+        .room-code-big {
+            font-family: monospace;
+            font-size: 30px;
+            font-weight: 900;
+            color: #fde047;
+            letter-spacing: 0.18em;
+        }
+
+        .roster-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        @media (max-width: 620px) {
+            .roster-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .team-column {
+            background: rgba(7, 17, 34, 0.74);
+            border-radius: 14px;
+            padding: 10px 12px;
+            border: 1px solid rgba(148, 163, 184, 0.2);
+        }
+        .team-column.red {
+            border-top: 3px solid #f43f5e;
+        }
+        .team-column.blue {
+            border-top: 3px solid #38bdf8;
+        }
+        .team-col-title {
+            font-size: 12px;
+            font-weight: 900;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .roster-slot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            padding: 7px 10px;
+            border-radius: 9px;
+            background: rgba(15, 23, 42, 0.88);
+            margin-bottom: 6px;
+            font-size: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .roster-slot.human {
+            border-color: rgba(125, 211, 252, 0.45);
+            background: rgba(14, 38, 72, 0.9);
+        }
+        .slot-name {
+            font-weight: 800;
+            color: #f8fafc;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .slot-meta {
+            font-size: 10.5px;
+            color: #94a3b8;
+        }
+        .pill-badge {
+            font-size: 9.5px;
+            font-weight: 900;
+            padding: 2px 7px;
+            border-radius: 999px;
+            text-transform: uppercase;
+        }
+        .pill-badge.human-tag {
+            background: rgba(56, 189, 248, 0.2);
+            color: #7dd3fc;
+            border: 1px solid rgba(56, 189, 248, 0.4);
+        }
+        .pill-badge.ready {
+            background: rgba(34, 197, 94, 0.22);
+            color: #4ade80;
+            border: 1px solid rgba(74, 222, 128, 0.4);
+        }
+        .pill-badge.wait {
+            background: rgba(245, 158, 11, 0.2);
+            color: #fbbf24;
+        }
+        .pill-badge.ai {
+            background: rgba(148, 163, 184, 0.16);
+            color: #94a3b8;
+        }
+
+        /* In-Game HUD */
+        #hudLayer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 15;
+        }
+
+        .scoreboard {
+            position: absolute;
+            top: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(9, 20, 40, 0.86);
+            border: 1px solid rgba(125, 211, 252, 0.28);
+            border-radius: 16px;
+            padding: 8px 18px;
+            backdrop-filter: blur(6px);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+        }
+        .team-score-pill {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 900;
+            font-size: 16px;
+        }
+        .team-score-pill.red {
+            color: #fb7185;
+        }
+        .team-score-pill.blue {
+            color: #38bdf8;
+        }
+        .score-num {
+            font-size: 22px;
+            color: #ffffff;
+            min-width: 28px;
+            text-align: center;
+        }
+        .timer-box {
+            padding: 4px 12px;
+            border-radius: 10px;
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            font-family: monospace;
+            font-size: 16px;
+            font-weight: 800;
+            color: #fde047;
+        }
+        .goal-tag {
+            font-size: 10px;
+            color: #94a3b8;
+            text-align: center;
+            font-weight: 700;
+        }
+
+        .top-left-stack {
+            position: absolute;
+            top: 12px;
+            left: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-width: 330px;
+        }
+        .lan-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(9, 20, 40, 0.84);
+            border: 1px solid rgba(125, 211, 252, 0.26);
+            border-radius: 10px;
+            padding: 5px 10px;
+            font-size: 11px;
+            font-weight: 700;
+            color: #cbd5e1;
+            width: fit-content;
+            pointer-events: auto;
+        }
+        .lan-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #22c55e;
+            box-shadow: 0 0 8px #22c55e;
+        }
+        .mute-btn {
+            background: rgba(30, 41, 59, 0.9);
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            color: #f8fafc;
+            border-radius: 6px;
+            padding: 2px 7px;
+            font-size: 11px;
+            cursor: pointer;
+            margin-left: 4px;
+        }
+        .kill-feed {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .kill-entry {
+            background: rgba(9, 20, 40, 0.82);
+            border-left: 3px solid #fbbf24;
+            border-radius: 8px;
+            padding: 4px 9px;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: #f1f5f9;
+            animation: fadeInSlide 0.2s ease;
+        }
+        @keyframes fadeInSlide {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .bottom-hud {
+            position: absolute;
+            bottom: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            background: rgba(9, 20, 40, 0.88);
+            border: 1px solid rgba(125, 211, 252, 0.3);
+            border-radius: 18px;
+            padding: 10px 16px;
+            backdrop-filter: blur(6px);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+            max-width: 96vw;
+        }
+        .hud-module {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 148px;
+        }
+        .hud-label-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .bar-outer {
+            width: 100%;
+            height: 10px;
+            background: rgba(15, 23, 42, 0.95);
+            border-radius: 999px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .bar-inner {
+            height: 100%;
+            border-radius: 999px;
+            transition: width 0.1s linear;
+        }
+        .hp-fill {
+            background: linear-gradient(90deg, #22c55e, #4ade80);
+        }
+        .shield-fill {
+            background: linear-gradient(90deg, #facc15, #fef08a);
+        }
+        .ability-fill {
+            background: linear-gradient(90deg, #38bdf8, #818cf8);
+        }
+
+        .buff-pill {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(15, 23, 42, 0.88);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            border-radius: 12px;
+            padding: 6px 10px;
+            min-width: 165px;
+        }
+        .buff-icon {
+            font-size: 18px;
+        }
+        .buff-info {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            flex: 1;
+        }
+        .buff-title {
+            font-size: 11px;
+            font-weight: 800;
+            color: #e2e8f0;
+            white-space: nowrap;
+        }
+        .buff-bar {
+            width: 100%;
+            height: 5px;
+            background: rgba(7, 13, 25, 0.95);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .buff-bar-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+        }
+
+        .respawn-banner {
+            position: absolute;
+            top: 24%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(15, 23, 42, 0.92);
+            border: 2px solid #fb7185;
+            border-radius: 16px;
+            padding: 12px 24px;
+            text-align: center;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+        }
+        .respawn-banner h3 {
+            font-size: 18px;
+            color: #fda4af;
+            font-weight: 900;
+        }
+        .respawn-banner p {
+            font-size: 13px;
+            color: #cbd5e1;
+            margin-top: 2px;
+        }
+
+        .summary-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 14px 0 18px;
+            font-size: 13px;
+        }
+        .summary-table th {
+            text-align: left;
+            padding: 8px 10px;
+            background: rgba(15, 23, 42, 0.9);
+            color: #7dd3fc;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .summary-table td {
+            padding: 8px 10px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+            font-weight: 600;
+        }
+        .mvp-badge {
+            background: #f59e0b;
+            color: #0f172a;
+            font-size: 10px;
+            font-weight: 900;
+            padding: 2px 6px;
+            border-radius: 6px;
+            margin-left: 6px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Main Game Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- In-Game Heads-Up Display -->
+    <div id="hudLayer" class="hidden">
+        <div class="top-left-stack">
+            <div class="lan-pill">
+                <span class="lan-dot"></span>
+                <span id="hudRoomText">ROOM: XMAS • 10 TANKS</span>
+                <button id="muteToggleBtn" class="mute-btn" type="button">🔊 SFX</button>
+            </div>
+            <div id="killFeed" class="kill-feed"></div>
+        </div>
+
+        <div class="scoreboard">
+            <div class="team-score-pill red">
+                <span>🎅 SANTA</span>
+                <span id="hudRedScore" class="score-num">0</span>
+            </div>
+            <div>
+                <div id="hudTimer" class="timer-box">03:00</div>
+                <div class="goal-tag">FIRST TO 25</div>
+            </div>
+            <div class="team-score-pill blue">
+                <span id="hudBlueScore" class="score-num">0</span>
+                <span>KRAMPUS 👹</span>
+            </div>
+        </div>
+
+        <div id="respawnBanner" class="respawn-banner hidden">
+            <h3>TANK FROZEN!</h3>
+            <p id="respawnText">Spectating squad — rebuilding in 3.5s...</p>
+        </div>
+
+        <div class="bottom-hud">
+            <div class="hud-module">
+                <div class="hud-label-row">
+                    <span style="color:#4ade80;">Armor Hull</span>
+                    <span id="hudHpText">120 / 120</span>
+                </div>
+                <div class="bar-outer">
+                    <div id="hudHpBar" class="bar-inner hp-fill" style="width:100%;"></div>
+                </div>
+                <div class="bar-outer" style="height:5px; margin-top:2px;">
+                    <div id="hudShieldBar" class="bar-inner shield-fill" style="width:0%;"></div>
+                </div>
+            </div>
+
+            <div class="hud-module">
+                <div class="hud-label-row">
+                    <span id="hudAbilityLabel" style="color:#7dd3fc;">[SHIFT] Rapid Triple Burst</span>
+                    <span id="hudAbilityText" style="color:#fde047;">READY</span>
+                </div>
+                <div class="bar-outer">
+                    <div id="hudAbilityBar" class="bar-inner ability-fill" style="width:100%;"></div>
+                </div>
+            </div>
+
+            <div class="buff-pill">
+                <span class="buff-icon" id="hudGiftIcon">🎁</span>
+                <div class="buff-info">
+                    <span class="buff-title" id="hudGiftName">No Gift Power-Up</span>
+                    <div class="buff-bar">
+                        <div class="buff-bar-fill" id="hudGiftBar" style="background:#38bdf8;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="buff-pill">
+                <span class="buff-icon" id="hudKillIcon">🔥</span>
+                <div class="buff-info">
+                    <span class="buff-title" id="hudKillName">No Kill Buff</span>
+                    <div class="buff-bar">
+                        <div class="buff-bar-fill" id="hudKillBar" style="background:#f59e0b;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 1. Title & Loadout Screen -->
+    <div id="titleScreen" class="overlay-screen">
+        <div class="panel-card">
+            <div class="title-badge">❄️ 5v5 Winter Tank Battle • 4-Letter LAN Room Codes</div>
+            <h1 class="game-title">North Pole Tank Wars: 5v5 LAN Arena</h1>
+            <p class="subtitle">Choose your callsign, faction, and tank class — play Solo vs AI or pair laptops on LAN using a 4-Letter Room Code!</p>
+
+            <div class="setup-grid">
+                <div class="field-box">
+                    <label class="field-label" for="callsignInput">Commander Callsign</label>
+                    <input id="callsignInput" class="text-input" type="text" maxlength="14" value="Frosty-19" placeholder="Enter Callsign">
+                </div>
+                <div class="field-box">
+                    <label class="field-label">Select Faction</label>
+                    <div class="team-toggle">
+                        <button type="button" id="btnTeamRed" class="team-btn red active">🎅 Team Santa (Red)</button>
+                        <button type="button" id="btnTeamBlue" class="team-btn blue">👹 Team Krampus (Blue)</button>
+                    </div>
+                </div>
+            </div>
+
+            <label class="field-label" style="margin-bottom:6px;">Select Tank Class & [SHIFT] Special Ability</label>
+            <div id="classGrid" class="class-grid"></div>
+
+            <div class="mode-actions">
+                <button id="soloPlayBtn" class="btn-action btn-solo" type="button">
+                    <span>⚡ Play Solo (5v5 vs AI)</span>
+                    <small>Immediate 5v5 Battle vs 9 AI Bots</small>
+                </button>
+                <button id="createRoomBtn" class="btn-action btn-host" type="button">
+                    <span>📡 Create Room Code</span>
+                    <small>Generate 4-Letter Code & Open Lobby</small>
+                </button>
+                <button id="toggleJoinDrawerBtn" class="btn-action btn-join" type="button">
+                    <span>🔗 Join Room</span>
+                    <small>Enter Host's 4-Letter Code (e.g. XMAS)</small>
+                </button>
+            </div>
+
+            <!-- Inline 4-Letter Room Code Join Drawer -->
+            <div id="joinDrawer" class="join-drawer hidden">
+                <div class="join-drawer-left">
+                    <span class="field-label" style="margin:0; color:#d8b4fe;">4-Letter Room Code:</span>
+                    <input id="roomCodeInput" class="text-input code-input" type="text" maxlength="4" placeholder="XMAS" autocomplete="off" spellcheck="false">
+                    <button id="connectHostBtn" class="btn-sm purple" style="padding:11px 18px; font-size:14px;" type="button">🚀 Connect to Host</button>
+                </div>
+                <div id="joinStatusText" class="status-msg">Enter the Host's 4-letter code (e.g. XMAS) and click Connect to Host.</div>
+            </div>
+
+            <div class="controls-hint">
+                <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>Arrows</kbd> Drive &nbsp;•&nbsp;
+                <kbd>Mouse</kbd> Aim &nbsp;•&nbsp; <kbd>Click</kbd> / <kbd>Space</kbd> Fire &nbsp;•&nbsp;
+                <kbd>Shift</kbd> Class Ability &nbsp;•&nbsp; <kbd>M</kbd> Mute SFX
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. 5v5 LAN Staging Lobby Screen -->
+    <div id="lobbyScreen" class="overlay-screen hidden">
+        <div class="panel-card">
+            <div class="lobby-header">
+                <div>
+                    <div class="title-badge" id="lobbyRoleBadge">📡 HOST LAN LOBBY</div>
+                    <h2 class="game-title" style="font-size:25px;" id="lobbyHeading">5v5 North Pole Staging Arena</h2>
+                    <div id="lobbyStatusLine" style="font-size:12.5px; font-weight:700; color:#4ade80; margin-top:2px;">
+                        1/10 Human Players Connected — Waiting for players on LAN...
+                    </div>
+                </div>
+                <div class="room-code-banner">
+                    <div>
+                        <div style="font-size:10px; color:#94a3b8; font-weight:800; letter-spacing:0.08em;">ROOM CODE</div>
+                        <div class="room-code-big" id="lobbyRoomCode">XMAS</div>
+                    </div>
+                    <button id="copyRoomCodeBtn" class="btn-sm" type="button">📋 Copy Code</button>
+                </div>
+            </div>
+
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+                <span class="field-label" style="margin:0;">Empty Slots Automatically Fill With Smart AI Bots (Mid-Match Hot-Join Supported)</span>
+                <div style="display:flex; gap:8px;">
+                    <button id="lobbySwitchTeamBtn" class="btn-sm" type="button">⇄ Switch Team</button>
+                    <button id="lobbyCycleClassBtn" class="btn-sm" type="button">🛡️ Change Class</button>
+                    <button id="lobbyReadyBtn" class="btn-sm success" type="button">✔ Ready</button>
+                </div>
+            </div>
+
+            <div class="roster-grid">
+                <div class="team-column red">
+                    <div class="team-col-title" style="color:#fb7185;">
+                        <span>🎅 Team Santa (Red)</span>
+                        <span id="redCountLabel">1/5 Humans</span>
+                    </div>
+                    <div id="redRosterList"></div>
+                </div>
+                <div class="team-column blue">
+                    <div class="team-col-title" style="color:#38bdf8;">
+                        <span>👹 Team Krampus (Blue)</span>
+                        <span id="blueCountLabel">0/5 Humans</span>
+                    </div>
+                    <div id="blueRosterList"></div>
+                </div>
+            </div>
+
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
+                <button id="leaveLobbyBtn" class="btn-sm" type="button">← Leave Room</button>
+                <div style="display:flex; align-items:center; gap:12px;">
+                    <span id="guestWaitHint" class="hidden" style="font-size:13px; color:#fde047; font-weight:800;">
+                        ⏳ Connected! Waiting for Host to launch 5v5 match...
+                    </span>
+                    <button id="launchBattleBtn" class="btn-primary" type="button">🚀 LAUNCH 5v5 MATCH!</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Victory / Defeat Summary Modal -->
+    <div id="endScreen" class="overlay-screen hidden">
+        <div class="panel-card" style="max-width:780px;">
+            <div class="title-badge">MATCH COMPLETE</div>
+            <h2 class="game-title" id="endTitle">🎅 TEAM SANTA VICTORY!</h2>
+            <p class="subtitle" id="endSubtitle">Final Score: Team Santa 25 — 18 Team Krampus</p>
+
+            <table class="summary-table">
+                <thead>
+                    <tr>
+                        <th>Commander</th>
+                        <th>Faction</th>
+                        <th>Class</th>
+                        <th>Kills</th>
+                        <th>Deaths</th>
+                    </tr>
+                </thead>
+                <tbody id="summaryBody"></tbody>
+            </table>
+
+            <div style="display:flex; flex-wrap:wrap; justify-content:flex-end; gap:12px;">
+                <button id="returnLobbyBtn" class="btn-sm primary" style="padding:12px 20px; font-size:14px;" type="button">📡 Return to Lobby</button>
+                <button id="playAgainBtn" class="btn-primary" type="button">🔄 PLAY AGAIN</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    (() => {
+        'use strict';
+
+        // =========================================================================
+        // 1. CONSTANTS, CALLSIGNS, TANK CLASSES, GIFT POWER-UPS & KILL BUFFS
+        // =========================================================================
+        const ARENA_W = 2400;
+        const ARENA_H = 1600;
+        const WIN_KILLS = 25;
+        const MATCH_DURATION = 180;
+        const MAX_CRATES = 10;
+        const CRATE_SPAWN_INTERVAL = 3.5;
+
+        // Safe 4-letter alphabet excluding ambiguous I, O, Q
+        const SAFE_LETTERS = 'ABCDEFGHJKLMNPRSTUVWXYZ';
+        const FESTIVE_CODES = ['XMAS', 'SNOW', 'YULE', 'NOEL', 'GIFT', 'BELL', 'SLED', 'STAR'];
+        const CALLSIGN_PREFIXES = ['Elf', 'Frosty', 'Tinsel', 'Blizzard', 'Jingle', 'Glacier', 'Sleigh', 'Rudolph'];
+
+        const TANK_CLASSES = {
+            striker: {
+                id: 'striker',
+                name: 'Sleigh Striker',
+                tag: 'Balanced',
+                icon: '🛷',
+                abilityName: 'Rapid Triple Burst',
+                desc: 'Balanced medium armor — [SHIFT] Rapid Triple Burst fires a 3-shot high-velocity spread.',
+                maxHp: 125,
+                speed: 255,
+                damage: 26,
+                fireRate: 0.40,
+                bulletSpeed: 680,
+                bulletRadius: 6,
+                cooldown: 5.5,
+                stats: { armor: 65, speed: 74, power: 70 }
+            },
+            cannon: {
+                id: 'cannon',
+                name: 'Candy Cannon',
+                tag: 'Heavy Tank',
+                icon: '🍬',
+                abilityName: 'Cryo Shockwave',
+                desc: 'Heavy tank with high HP & splash damage — [SHIFT] Cryo Shockwave blasts & slows nearby foes.',
+                maxHp: 170,
+                speed: 198,
+                damage: 40,
+                splashRadius: 65,
+                fireRate: 0.64,
+                bulletSpeed: 575,
+                bulletRadius: 8,
+                cooldown: 6.5,
+                stats: { armor: 96, speed: 46, power: 92 }
+            },
+            scout: {
+                id: 'scout',
+                name: 'Jingle Scout',
+                tag: 'Fast Recon',
+                icon: '🔔',
+                abilityName: 'Nitro Turbo Dash',
+                desc: 'Fast recon with high speed & fire rate — [SHIFT] Nitro Turbo Dash surges invulnerably with an icy trail.',
+                maxHp: 96,
+                speed: 325,
+                damage: 20,
+                fireRate: 0.28,
+                bulletSpeed: 740,
+                bulletRadius: 5,
+                cooldown: 4.8,
+                stats: { armor: 44, speed: 98, power: 58 }
+            },
+            mortar: {
+                id: 'mortar',
+                name: 'Frost Mortar',
+                tag: 'Artillery',
+                icon: '❄️',
+                abilityName: 'Blizzard Airstrike',
+                desc: 'Long-range artillery with high range & crit — [SHIFT] Blizzard Airstrike bursts into 5 cryo shrapnel shards.',
+                maxHp: 112,
+                speed: 232,
+                damage: 32,
+                critChance: 0.25,
+                fireRate: 0.44,
+                bulletSpeed: 790,
+                bulletRadius: 6,
+                cooldown: 6.0,
+                stats: { armor: 56, speed: 66, power: 88 }
+            }
+        };
+
+        // 8 Gift Power-Up Crates
+        const GIFT_POWERUPS = [
+            { id: 'cocoa',     name: 'Hot Cocoa Heal',        icon: '☕', color: '#4ade80', duration: 2.5 },
+            { id: 'overdrive', name: 'Candy Cane Overdrive',  icon: '🍭', color: '#f43f5e', duration: 8 },
+            { id: 'turbo',     name: 'Sleigh Turbo',          icon: '🦌', color: '#a855f7', duration: 8 },
+            { id: 'triple',    name: 'Triple Ornament Spread',icon: '🎄', color: '#fb923c', duration: 8 },
+            { id: 'shield',    name: 'North Star Shield',     icon: '🌟', color: '#facc15', duration: 10 },
+            { id: 'frostbite', name: 'Frostbite Rounds',      icon: '❄️', color: '#22d3ee', duration: 8 },
+            { id: 'megabomb',  name: 'Mega Present Bomb',     icon: '💣', color: '#ef4444', duration: 12 },
+            { id: 'bell',      name: 'Golden Bell Cooldown',  icon: '🔔', color: '#38bdf8', duration: 8 }
+        ];
+
+        // 6 Random On-Kill Combat Buffs
+        const KILL_BUFFS = [
+            { id: 'fury',      name: "Santa's Fury +30% DMG",    icon: '🎅', color: '#ef4444', duration: 8 },
+            { id: 'reflexes',  name: 'Blizzard Reflexes +35% Reload', icon: '⚡', color: '#38bdf8', duration: 8 },
+            { id: 'reindeer',  name: 'Reindeer Rush +35% Speed', icon: '🦌', color: '#a855f7', duration: 8 },
+            { id: 'eggnog',    name: 'Vampiric Eggnog +30 HP',   icon: '🥛', color: '#4ade80', duration: 6 },
+            { id: 'icearmor',  name: 'Ice Armor Shield +50',     icon: '🛡️', color: '#facc15', duration: 10 },
+            { id: 'explosive', name: 'Explosive Shells',         icon: '💥', color: '#fb923c', duration: 8 }
+        ];
+
+        const BOT_NAMES_RED = ['Rudolph', 'Dasher', 'Comet', 'Gingerbread', 'Nutcracker'];
+        const BOT_NAMES_BLUE = ['Krampus', 'Frostbite', 'Blizzard', 'Icicle', 'Yeti'];
+
+        // =========================================================================
+        // 2. PROCEDURAL WEB AUDIO SYNTHESIZER (ZERO EXTERNAL URLS)
+        // =========================================================================
+        class SoundFX {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+                this.engineTimer = 0;
+            }
+
+            unlock() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume().catch(() => {});
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                return this.muted;
+            }
+
+            playCannon(heavy = false) {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = heavy ? 'sawtooth' : 'triangle';
+                osc.frequency.setValueAtTime(heavy ? 140 : 210, now);
+                osc.frequency.exponentialRampToValueAtTime(36, now + 0.16);
+                gain.gain.setValueAtTime(0.14, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.18);
+            }
+
+            playIceShatter() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                [940, 1320, 760].forEach((f, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(f, now + idx * 0.025);
+                    osc.frequency.exponentialRampToValueAtTime(210, now + idx * 0.025 + 0.11);
+                    gain.gain.setValueAtTime(0.06, now + idx * 0.025);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.025 + 0.12);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + idx * 0.025);
+                    osc.stop(now + idx * 0.025 + 0.13);
+                });
+            }
+
+            playExplosion() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(118, now);
+                osc.frequency.exponentialRampToValueAtTime(22, now + 0.36);
+                gain.gain.setValueAtTime(0.22, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.39);
+            }
+
+            playGiftJingle() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.05);
+                    gain.gain.setValueAtTime(0.11, now + i * 0.05);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.05 + 0.18);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + i * 0.05);
+                    osc.stop(now + i * 0.05 + 0.19);
+                });
+            }
+
+            playKillFanfare() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                [587.33, 739.99, 880.0, 1174.66, 1479.98].forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.055);
+                    gain.gain.setValueAtTime(0.13, now + i * 0.055);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.24);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + i * 0.055);
+                    osc.stop(now + i * 0.055 + 0.25);
+                });
+            }
+
+            playAbility() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(320, now);
+                osc.frequency.exponentialRampToValueAtTime(860, now + 0.2);
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.23);
+            }
+
+            playMatchEnd(victory) {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const notes = victory ? [523.25, 659.25, 783.99, 1046.5] : [440, 392, 349.23, 293.66];
+                notes.forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.12);
+                    gain.gain.setValueAtTime(0.14, now + i * 0.12);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.35);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + i * 0.12);
+                    osc.stop(now + i * 0.12 + 0.36);
+                });
+            }
+
+            updateEngineHum(dt, isMoving) {
+                if (this.muted || !this.ctx || !isMoving) return;
+                this.engineTimer -= dt;
+                if (this.engineTimer <= 0) {
+                    this.engineTimer = 0.14;
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(56 + Math.random() * 10, now);
+                    gain.gain.setValueAtTime(0.025, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.13);
+                }
+            }
+        }
+
+        const sfx = new SoundFX();
+
+        // =========================================================================
+        // 3. CANVAS & GLOBAL GAME STATE
+        // =========================================================================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = Math.floor(window.innerWidth * dpr);
+            canvas.height = Math.floor(window.innerHeight * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        const defaultCallsign =
+            CALLSIGN_PREFIXES[Math.floor(Math.random() * CALLSIGN_PREFIXES.length)] +
+            '-' +
+            Math.floor(10 + Math.random() * 89);
+        document.getElementById('callsignInput').value = defaultCallsign;
+
+        const state = {
+            phase: 'title', // 'title' | 'lobby' | 'playing' | 'ended'
+            localPeerId: 'nptw-local-' + Math.floor(1000 + Math.random() * 9000),
+            callsign: defaultCallsign,
+            selectedTeam: 'red',
+            selectedClass: 'striker',
+            isReady: true,
+            isHost: true,
+            roomCode: '',
+            connectedToHost: false,
+            lobbySyncTimer: 0,
+            worldBroadcastTimer: 0,
+            inputSendTimer: 0,
+            lobbyPlayers: new Map(), // peerId -> { peerId, name, team, classId, ready, isHost }
+            remoteInputs: new Map(), // peerId -> { moveX, moveY, aimAngle, firing, abilityQueued, classId, team, name }
+            scores: { red: 0, blue: 0 },
+            timer: MATCH_DURATION,
+            killFeedLog: [],
+            tanks: [],
+            projectiles: [],
+            walls: [],
+            iceLakes: [],
+            crates: [],
+            particles: [],
+            shockwaves: [],
+            mortarShells: [],
+            icyTrails: [],
+            floatingTexts: [],
+            snowflakes: [],
+            camera: { x: ARENA_W / 2, y: ARENA_H / 2, shake: 0 },
+            input: {
+                up: false,
+                down: false,
+                left: false,
+                right: false,
+                fire: false,
+                abilityQueued: false,
+                mouseX: window.innerWidth / 2,
+                mouseY: window.innerHeight / 2
+            },
+            crateTimer: 1.5,
+            lastFrameTime: 0
+        };
+
+        for (let i = 0; i < 95; i++) {
+            state.snowflakes.push({
+                x: Math.random() * window.innerWidth,
+                y: Math.random() * window.innerHeight,
+                r: 1.5 + Math.random() * 2.8,
+                vx: -18 - Math.random() * 22,
+                vy: 28 + Math.random() * 45
+            });
+        }
+
+        // =========================================================================
+        // 4. 4-LETTER ROOM CODE LAN NETWORKING (PEERJS WEBRTC + BROADCASTCHANNEL)
+        // =========================================================================
+        class LanRoomManager {
+            constructor() {
+                this.peer = null;
+                this.hostConn = null;          // Client -> Host DataConnection
+                this.clientConns = new Map();  // Host -> Map<peerId, DataConnection>
+                this.bc = null;                // BroadcastChannel('nptw-lan-<CODE>')
+                this.connectTimeout = null;
+            }
+
+            sanitizeCode(raw) {
+                return String(raw || '')
+                    .toUpperCase()
+                    .replace(/[^A-Z]/g, '')
+                    .slice(0, 4);
+            }
+
+            generateRoomCode() {
+                if (Math.random() < 0.45) {
+                    return FESTIVE_CODES[Math.floor(Math.random() * FESTIVE_CODES.length)];
+                }
+                let code = '';
+                for (let i = 0; i < 4; i++) {
+                    code += SAFE_LETTERS[Math.floor(Math.random() * SAFE_LETTERS.length)];
+                }
+                return code;
+            }
+
+            destroyAll() {
+                if (this.connectTimeout) {
+                    clearTimeout(this.connectTimeout);
+                    this.connectTimeout = null;
+                }
+                if (this.bc) {
+                    try { this.bc.close(); } catch (e) {}
+                    this.bc = null;
+                }
+                if (this.hostConn) {
+                    try { this.hostConn.close(); } catch (e) {}
+                    this.hostConn = null;
+                }
+                for (const conn of this.clientConns.values()) {
+                    try { conn.close(); } catch (e) {}
+                }
+                this.clientConns.clear();
+                if (this.peer) {
+                    try { this.peer.destroy(); } catch (e) {}
+                    this.peer = null;
+                }
+            }
+
+            setupBroadcastChannel(roomCode) {
+                if (!('BroadcastChannel' in window)) return;
+                if (this.bc) {
+                    try { this.bc.close(); } catch (e) {}
+                }
+                this.bc = new BroadcastChannel('nptw-lan-' + roomCode);
+                this.bc.onmessage = (ev) => {
+                    if (!ev.data || ev.data.senderId === state.localPeerId) return;
+                    this.handlePacket(ev.data, null);
+                };
+            }
+
+            sendPacket(packet) {
+                packet.senderId = state.localPeerId;
+                packet.roomCode = state.roomCode;
+
+                // 1. Same-browser BroadcastChannel('nptw-lan-<CODE>')
+                if (this.bc) {
+                    try { this.bc.postMessage(packet); } catch (e) {}
+                }
+
+                // 2. Cross-laptop PeerJS WebRTC DataChannel
+                if (state.isHost) {
+                    for (const conn of this.clientConns.values()) {
+                        if (conn && conn.open) {
+                            try { conn.send(packet); } catch (e) {}
+                        }
+                    }
+                } else if (this.hostConn && this.hostConn.open) {
+                    try { this.hostConn.send(packet); } catch (e) {}
+                }
+            }
+
+            // HOST FLOW: Create Room Code (`nptw-host-<CODE>`)
+            createHostRoom(attempt = 0) {
+                this.destroyAll();
+                const roomCode = this.generateRoomCode();
+                const hostPeerId = `nptw-host-${roomCode}`;
+
+                state.isHost = true;
+                state.roomCode = roomCode;
+                state.localPeerId = hostPeerId;
+                state.connectedToHost = true;
+                state.lobbyPlayers.clear();
+                state.remoteInputs.clear();
+
+                this.setupBroadcastChannel(roomCode);
+                syncLocalLobbyEntry();
+                enterLobbyScreen();
+                setLobbyStatus(`1/10 Human Players Connected — Registering Room ${roomCode} on LAN...`, '#fde047');
+
+                if (typeof window.Peer !== 'function') {
+                    setLobbyStatus(`1/10 Human Players Connected — Room ${roomCode} Ready (Browser LAN)`, '#4ade80');
+                    broadcastLobbySync();
+                    return;
+                }
+
+                try {
+                    const peer = new window.Peer(hostPeerId, { debug: 0 });
+                    this.peer = peer;
+
+                    peer.on('open', () => {
+                        updateLobbyConnectionCount();
+                        broadcastLobbySync();
+                    });
+
+                    peer.on('connection', (conn) => {
+                        conn.on('open', () => {
+                            this.clientConns.set(conn.peer, conn);
+                            updateLobbyConnectionCount();
+                            broadcastLobbySync();
+                        });
+                        conn.on('data', (data) => {
+                            if (data && typeof data === 'object') {
+                                this.handlePacket(data, conn);
+                            }
+                        });
+                        const cleanupConn = () => {
+                            this.clientConns.delete(conn.peer);
+                            state.lobbyPlayers.delete(conn.peer);
+                            state.remoteInputs.delete(conn.peer);
+                            if (state.phase === 'lobby') {
+                                renderLobbyRoster();
+                                updateLobbyConnectionCount();
+                                broadcastLobbySync();
+                            }
+                        };
+                        conn.on('close', cleanupConn);
+                        conn.on('error', cleanupConn);
+                    });
+
+                    peer.on('error', (err) => {
+                        if (err && err.type === 'unavailable-id' && attempt < 4) {
+                            this.createHostRoom(attempt + 1);
+                            return;
+                        }
+                        setLobbyStatus(`1/10 Human Players Connected — Room ${roomCode} Live (Local Tab Fallback)`, '#fbbf24');
+                    });
+                } catch (e) {
+                    setLobbyStatus(`1/10 Human Players Connected — Room ${roomCode} Live (Local Tab Fallback)`, '#fbbf24');
+                }
+            }
+
+            // CLIENT FLOW: Connect to Host (`nptw-host-<CODE>`)
+            connectToHostRoom(rawCode) {
+                const roomCode = this.sanitizeCode(rawCode);
+                if (roomCode.length !== 4) {
+                    setJoinStatus('⚠️ Please enter a 4-letter Room Code (e.g. XMAS).', '#fb7185');
+                    return;
+                }
+
+                this.destroyAll();
+                const rand4 = Math.floor(1000 + Math.random() * 9000);
+                const clientPeerId = `nptw-client-${roomCode}-${rand4}`;
+                const targetHostId = `nptw-host-${roomCode}`;
+
+                state.isHost = false;
+                state.roomCode = roomCode;
+                state.localPeerId = clientPeerId;
+                state.connectedToHost = false;
+                state.lobbyPlayers.clear();
+
+                this.setupBroadcastChannel(roomCode);
+                syncLocalLobbyEntry();
+                setJoinStatus(`Connecting to ${roomCode}...`, '#fde047');
+
+                // Immediate BroadcastChannel hello for same-browser tab testing
+                this.sendPacket({
+                    type: 'JOIN_HELLO',
+                    player: state.lobbyPlayers.get(state.localPeerId)
+                });
+
+                if (typeof window.Peer !== 'function') {
+                    this.connectTimeout = setTimeout(() => {
+                        if (!state.connectedToHost) {
+                            setJoinStatus(`❌ Host "${roomCode}" not found. Verify the 4-letter code and try again.`, '#fb7185');
+                        }
+                    }, 3000);
+                    return;
+                }
+
+                try {
+                    const peer = new window.Peer(clientPeerId, { debug: 0 });
+                    this.peer = peer;
+
+                    this.connectTimeout = setTimeout(() => {
+                        if (!state.connectedToHost) {
+                            setJoinStatus(`❌ Could not reach "${roomCode}". Make sure Host created the room first!`, '#fb7185');
+                        }
+                    }, 7500);
+
+                    peer.on('open', () => {
+                        const conn = peer.connect(targetHostId, { reliable: true });
+                        this.hostConn = conn;
+
+                        conn.on('open', () => {
+                            if (this.connectTimeout) {
+                                clearTimeout(this.connectTimeout);
+                                this.connectTimeout = null;
+                            }
+                            state.connectedToHost = true;
+                            setJoinStatus(`✅ Connected!`, '#4ade80');
+                            syncLocalLobbyEntry();
+                            this.sendPacket({
+                                type: 'JOIN_HELLO',
+                                player: state.lobbyPlayers.get(state.localPeerId)
+                            });
+                            enterLobbyScreen();
+                        });
+
+                        conn.on('data', (data) => {
+                            if (data && typeof data === 'object') {
+                                this.handlePacket(data, conn);
+                            }
+                        });
+
+                        conn.on('close', () => {
+                            if (state.phase === 'lobby') {
+                                setLobbyStatus('⚠️ Host disconnected from the room.', '#fb7185');
+                            }
+                        });
+
+                        conn.on('error', () => {
+                            if (!state.connectedToHost) {
+                                setJoinStatus(`❌ Connection error for Room "${roomCode}". Try again.`, '#fb7185');
+                            }
+                        });
+                    });
+
+                    peer.on('error', (err) => {
+                        if (!state.connectedToHost) {
+                            const msg = (err && err.type === 'peer-unavailable')
+                                ? `❌ Room "${roomCode}" not found. Check the 4-letter code on the Host's screen.`
+                                : `❌ Connection error (${err ? err.type : 'offline'}). Click Connect to Host to retry.`;
+                            setJoinStatus(msg, '#fb7185');
+                        }
+                    });
+                } catch (e) {
+                    setJoinStatus(`❌ WebRTC unavailable in this browser.`, '#fb7185');
+                }
+            }
+
+            handlePacket(pkt) {
+                if (!pkt || pkt.senderId === state.localPeerId) return;
+                if (pkt.roomCode && state.roomCode && pkt.roomCode !== state.roomCode) return;
+
+                if (state.isHost) {
+                    if (pkt.type === 'JOIN_HELLO' || pkt.type === 'PLAYER_UPDATE') {
+                        const p = pkt.player || {};
+                        const pid = p.peerId || pkt.senderId;
+                        state.lobbyPlayers.set(pid, {
+                            peerId: pid,
+                            name: p.name || 'GuestTank',
+                            team: p.team === 'blue' ? 'blue' : 'red',
+                            classId: TANK_CLASSES[p.classId] ? p.classId : 'striker',
+                            ready: p.ready !== undefined ? !!p.ready : true,
+                            isHost: false
+                        });
+
+                        if (state.phase === 'lobby') {
+                            renderLobbyRoster();
+                            updateLobbyConnectionCount();
+                            broadcastLobbySync();
+                        } else if (state.phase === 'playing') {
+                            // Mid-match hot-join: replace an AI bot slot automatically
+                            hotJoinPlayerIntoMatch(state.lobbyPlayers.get(pid));
+                            this.sendPacket({
+                                type: 'LAUNCH_BATTLE',
+                                roster: Array.from(state.lobbyPlayers.values())
+                            });
+                            broadcastWorldState();
+                        }
+                    } else if (pkt.type === 'LEAVE_LOBBY') {
+                        state.lobbyPlayers.delete(pkt.senderId);
+                        state.remoteInputs.delete(pkt.senderId);
+                        if (state.phase === 'lobby') {
+                            renderLobbyRoster();
+                            updateLobbyConnectionCount();
+                            broadcastLobbySync();
+                        }
+                    } else if (pkt.type === 'INPUT' && state.phase === 'playing') {
+                        const prev = state.remoteInputs.get(pkt.senderId) || {};
+                        state.remoteInputs.set(pkt.senderId, {
+                            moveX: typeof pkt.moveX === 'number' ? clamp(pkt.moveX, -1, 1) : 0,
+                            moveY: typeof pkt.moveY === 'number' ? clamp(pkt.moveY, -1, 1) : 0,
+                            aimAngle: typeof pkt.aimAngle === 'number' ? pkt.aimAngle : 0,
+                            firing: !!pkt.firing,
+                            abilityQueued: prev.abilityQueued || !!pkt.ability,
+                            classId: pkt.classId,
+                            team: pkt.team,
+                            name: pkt.name
+                        });
+                    }
+                } else {
+                    // Client receives packets from Host
+                    if (pkt.type === 'LOBBY_SYNC') {
+                        if (!state.connectedToHost) {
+                            if (this.connectTimeout) {
+                                clearTimeout(this.connectTimeout);
+                                this.connectTimeout = null;
+                            }
+                            state.connectedToHost = true;
+                            setJoinStatus(`✅ Connected!`, '#4ade80');
+                        }
+                        if (Array.isArray(pkt.roster)) {
+                            state.lobbyPlayers.clear();
+                            pkt.roster.forEach(entry => state.lobbyPlayers.set(entry.peerId, entry));
+                            syncLocalLobbyEntry();
+                        }
+                        if (state.phase === 'title') {
+                            enterLobbyScreen();
+                        } else if (state.phase === 'lobby') {
+                            renderLobbyRoster();
+                            updateLobbyConnectionCount();
+                        }
+                        if (pkt.hostPhase === 'playing' && state.phase !== 'playing') {
+                            launchMatchFromRoster(false);
+                        }
+                    } else if (pkt.type === 'LAUNCH_BATTLE') {
+                        state.connectedToHost = true;
+                        if (Array.isArray(pkt.roster)) {
+                            state.lobbyPlayers.clear();
+                            pkt.roster.forEach(entry => state.lobbyPlayers.set(entry.peerId, entry));
+                            syncLocalLobbyEntry();
+                        }
+                        if (state.phase !== 'playing') {
+                            launchMatchFromRoster(false);
+                        }
+                    } else if (pkt.type === 'STATE') {
+                        state.connectedToHost = true;
+                        if (state.phase !== 'playing' && pkt.phase === 'playing') {
+                            launchMatchFromRoster(false);
+                        }
+                        if (state.phase === 'playing') {
+                            applyStateSnapshot(pkt);
+                        }
+                    } else if (pkt.type === 'MATCH_OVER' && state.phase === 'playing') {
+                        state.scores = pkt.scores || state.scores;
+                        finishMatch(false);
+                    } else if (pkt.type === 'RETURN_LOBBY') {
+                        document.getElementById('endScreen').classList.add('hidden');
+                        document.getElementById('hudLayer').classList.add('hidden');
+                        enterLobbyScreen();
+                    }
+                }
+            }
+        }
+
+        const net = new LanRoomManager();
+
+        // =========================================================================
+        // 5. UI WIRING: TITLE, 4-LETTER JOIN DRAWER & 5v5 STAGING LOBBY
+        // =========================================================================
+        const classGridEl = document.getElementById('classGrid');
+        const btnTeamRed = document.getElementById('btnTeamRed');
+        const btnTeamBlue = document.getElementById('btnTeamBlue');
+        const callsignInput = document.getElementById('callsignInput');
+        const roomCodeInput = document.getElementById('roomCodeInput');
+        const joinDrawer = document.getElementById('joinDrawer');
+        const muteToggleBtn = document.getElementById('muteToggleBtn');
+
+        function renderClassCards() {
+            classGridEl.innerHTML = '';
+            Object.values(TANK_CLASSES).forEach(cls => {
+                const card = document.createElement('div');
+                card.className = 'class-card' + (state.selectedClass === cls.id ? ' selected' : '');
+                card.innerHTML = `
+                    <div class="class-header">
+                        <span class="class-icon">${cls.icon}</span>
+                        <span class="class-tag">${cls.tag}</span>
+                    </div>
+                    <div class="class-name">${cls.name}</div>
+                    <div class="class-ability">⚡ [SHIFT] ${cls.abilityName}</div>
+                    <div class="class-desc">${cls.desc}</div>
+                    <div class="stat-bars">
+                        <div class="stat-row"><span>ARMOR</span><div class="stat-track"><div class="stat-fill" style="width:${cls.stats.armor}%"></div></div></div>
+                        <div class="stat-row"><span>SPEED</span><div class="stat-track"><div class="stat-fill" style="width:${cls.stats.speed}%"></div></div></div>
+                        <div class="stat-row"><span>POWER</span><div class="stat-track"><div class="stat-fill" style="width:${cls.stats.power}%"></div></div></div>
+                    </div>
+                `;
+                card.addEventListener('click', () => {
+                    state.selectedClass = cls.id;
+                    sfx.unlock();
+                    renderClassCards();
+                });
+                classGridEl.appendChild(card);
+            });
+        }
+        renderClassCards();
+
+        function setSelectedTeam(team) {
+            state.selectedTeam = team;
+            btnTeamRed.classList.toggle('active', team === 'red');
+            btnTeamBlue.classList.toggle('active', team === 'blue');
+        }
+
+        btnTeamRed.addEventListener('click', () => {
+            sfx.unlock();
+            setSelectedTeam('red');
+        });
+
+        btnTeamBlue.addEventListener('click', () => {
+            sfx.unlock();
+            setSelectedTeam('blue');
+        });
+
+        muteToggleBtn.addEventListener('click', () => {
+            const muted = sfx.toggleMute();
+            muteToggleBtn.textContent = muted ? '🔇 MUTED' : '🔊 SFX';
+        });
+
+        roomCodeInput.addEventListener('input', () => {
+            roomCodeInput.value = net.sanitizeCode(roomCodeInput.value);
+        });
+
+        roomCodeInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                sfx.unlock();
+                net.connectToHostRoom(roomCodeInput.value);
+            }
+        });
+
+        function setJoinStatus(text, color = '#fde047') {
+            const el = document.getElementById('joinStatusText');
+            el.textContent = text;
+            el.style.color = color;
+        }
+
+        function setLobbyStatus(text, color = '#4ade80') {
+            const el = document.getElementById('lobbyStatusLine');
+            el.textContent = text;
+            el.style.color = color;
+        }
+
+        function updateLobbyConnectionCount() {
+            const count = state.lobbyPlayers.size;
+            setLobbyStatus(`${count}/10 Human Players Connected — Room ${state.roomCode}`, '#4ade80');
+        }
+
+        function syncLocalLobbyEntry() {
+            state.callsign = callsignInput.value.trim() || defaultCallsign;
+            state.lobbyPlayers.set(state.localPeerId, {
+                peerId: state.localPeerId,
+                name: state.callsign,
+                team: state.selectedTeam,
+                classId: state.selectedClass,
+                ready: state.isReady,
+                isHost: state.isHost
+            });
+        }
+
+        function broadcastLobbySync() {
+            if (!state.isHost) return;
+            syncLocalLobbyEntry();
+            net.sendPacket({
+                type: 'LOBBY_SYNC',
+                hostPhase: state.phase,
+                roster: Array.from(state.lobbyPlayers.values())
+            });
+        }
+
+        function sendClientLobbyUpdate() {
+            syncLocalLobbyEntry();
+            net.sendPacket({
+                type: 'PLAYER_UPDATE',
+                player: state.lobbyPlayers.get(state.localPeerId)
+            });
+        }
+
+        function enterLobbyScreen() {
+            state.phase = 'lobby';
+            syncLocalLobbyEntry();
+
+            document.getElementById('lobbyRoleBadge').textContent = state.isHost
+                ? '📡 HOST LAN LOBBY'
+                : '🔗 CONNECTED GUEST LOBBY';
+            document.getElementById('lobbyHeading').textContent = state.isHost
+                ? '5v5 North Pole Staging Arena (Host)'
+                : '5v5 North Pole Staging Arena (Joined)';
+            document.getElementById('lobbyRoomCode').textContent = state.roomCode;
+
+            document.getElementById('launchBattleBtn').classList.toggle('hidden', !state.isHost);
+            document.getElementById('guestWaitHint').classList.toggle('hidden', state.isHost);
+
+            renderLobbyRoster();
+            updateLobbyConnectionCount();
+            document.getElementById('titleScreen').classList.add('hidden');
+            document.getElementById('endScreen').classList.add('hidden');
+            document.getElementById('lobbyScreen').classList.remove('hidden');
+        }
+
+        function renderLobbyRoster() {
+            const redListEl = document.getElementById('redRosterList');
+            const blueListEl = document.getElementById('blueRosterList');
+            redListEl.innerHTML = '';
+            blueListEl.innerHTML = '';
+
+            const redHumans = [];
+            const blueHumans = [];
+
+            for (const p of state.lobbyPlayers.values()) {
+                if (p.team === 'blue') blueHumans.push(p);
+                else redHumans.push(p);
+            }
+
+            document.getElementById('redCountLabel').textContent = `${redHumans.length}/5 Humans`;
+            document.getElementById('blueCountLabel').textContent = `${blueHumans.length}/5 Humans`;
+
+            for (let i = 0; i < 5; i++) {
+                redListEl.appendChild(createRosterSlotEl(redHumans[i], 'red', i));
+            }
+            for (let i = 0; i < 5; i++) {
+                blueListEl.appendChild(createRosterSlotEl(blueHumans[i], 'blue', i));
+            }
+        }
+
+        function createRosterSlotEl(human, team, idx) {
+            const div = document.createElement('div');
+            if (human) {
+                div.className = 'roster-slot human';
+                const cls = TANK_CLASSES[human.classId] || TANK_CLASSES.striker;
+                const isMe = human.peerId === state.localPeerId;
+                const crown = human.isHost ? '👑 ' : (isMe ? '⭐ ' : '🎮 ');
+                div.innerHTML = `
+                    <div>
+                        <div class="slot-name">${crown}${escapeHtml(human.name)}</div>
+                        <div class="slot-meta">${cls.icon} ${cls.name}</div>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:5px;">
+                        <span class="pill-badge human-tag">HUMAN</span>
+                        <span class="pill-badge ${human.ready ? 'ready' : 'wait'}">${human.ready ? 'READY' : 'WAIT'}</span>
+                    </div>
+                `;
+            } else {
+                div.className = 'roster-slot';
+                const botName = team === 'red' ? BOT_NAMES_RED[idx] : BOT_NAMES_BLUE[idx];
+                const classKeys = Object.keys(TANK_CLASSES);
+                const botCls = TANK_CLASSES[classKeys[(idx + (team === 'blue' ? 1 : 0)) % classKeys.length]];
+                div.innerHTML = `
+                    <div>
+                        <div class="slot-name" style="color:#94a3b8;">🤖 ${botName}</div>
+                        <div class="slot-meta">${botCls.icon} ${botCls.name}</div>
+                    </div>
+                    <span class="pill-badge ai">[AI Bot]</span>
+                `;
+            }
+            return div;
+        }
+
+        // Title Screen Action Buttons
+        document.getElementById('soloPlayBtn').addEventListener('click', () => {
+            sfx.unlock();
+            net.destroyAll();
+            state.isHost = true;
+            state.roomCode = 'SOLO';
+            state.lobbyPlayers.clear();
+            state.remoteInputs.clear();
+            syncLocalLobbyEntry();
+            launchMatchFromRoster(true);
+        });
+
+        document.getElementById('createRoomBtn').addEventListener('click', () => {
+            sfx.unlock();
+            joinDrawer.classList.add('hidden');
+            net.createHostRoom();
+        });
+
+        document.getElementById('toggleJoinDrawerBtn').addEventListener('click', () => {
+            sfx.unlock();
+            joinDrawer.classList.toggle('hidden');
+            if (!joinDrawer.classList.contains('hidden')) {
+                roomCodeInput.focus();
+            }
+        });
+
+        document.getElementById('connectHostBtn').addEventListener('click', () => {
+            sfx.unlock();
+            net.connectToHostRoom(roomCodeInput.value);
+        });
+
+        // Lobby Controls
+        document.getElementById('copyRoomCodeBtn').addEventListener('click', () => {
+            if (!state.roomCode) return;
+            copyTextToClipboard(state.roomCode);
+            const btn = document.getElementById('copyRoomCodeBtn');
+            btn.textContent = '✔ Copied!';
+            setTimeout(() => { btn.textContent = '📋 Copy Code'; }, 1500);
+        });
+
+        document.getElementById('lobbySwitchTeamBtn').addEventListener('click', () => {
+            setSelectedTeam(state.selectedTeam === 'red' ? 'blue' : 'red');
+            syncLocalLobbyEntry();
+            renderLobbyRoster();
+            if (state.isHost) broadcastLobbySync();
+            else sendClientLobbyUpdate();
+        });
+
+        document.getElementById('lobbyCycleClassBtn').addEventListener('click', () => {
+            const keys = Object.keys(TANK_CLASSES);
+            const nextIdx = (keys.indexOf(state.selectedClass) + 1) % keys.length;
+            state.selectedClass = keys[nextIdx];
+            renderClassCards();
+            syncLocalLobbyEntry();
+            renderLobbyRoster();
+            if (state.isHost) broadcastLobbySync();
+            else sendClientLobbyUpdate();
+        });
+
+        document.getElementById('lobbyReadyBtn').addEventListener('click', () => {
+            state.isReady = !state.isReady;
+            const btn = document.getElementById('lobbyReadyBtn');
+            btn.textContent = state.isReady ? '✔ Ready' : '⏳ Not Ready';
+            btn.classList.toggle('success', state.isReady);
+            syncLocalLobbyEntry();
+            renderLobbyRoster();
+            if (state.isHost) broadcastLobbySync();
+            else sendClientLobbyUpdate();
+        });
+
+        document.getElementById('leaveLobbyBtn').addEventListener('click', () => {
+            if (!state.isHost) {
+                net.sendPacket({ type: 'LEAVE_LOBBY' });
+            }
+            net.destroyAll();
+            state.phase = 'title';
+            state.roomCode = '';
+            state.connectedToHost = false;
+            document.getElementById('lobbyScreen').classList.add('hidden');
+            document.getElementById('titleScreen').classList.remove('hidden');
+        });
+
+        document.getElementById('launchBattleBtn').addEventListener('click', () => {
+            if (!state.isHost) return;
+            syncLocalLobbyEntry();
+            net.sendPacket({
+                type: 'LAUNCH_BATTLE',
+                roster: Array.from(state.lobbyPlayers.values())
+            });
+            launchMatchFromRoster(true);
+        });
+
+        document.getElementById('returnLobbyBtn').addEventListener('click', () => {
+            document.getElementById('endScreen').classList.add('hidden');
+            document.getElementById('hudLayer').classList.add('hidden');
+            if (state.roomCode === 'SOLO') {
+                state.phase = 'title';
+                document.getElementById('titleScreen').classList.remove('hidden');
+                return;
+            }
+            if (state.isHost) {
+                enterLobbyScreen();
+                broadcastLobbySync();
+                net.sendPacket({ type: 'RETURN_LOBBY' });
+            } else {
+                enterLobbyScreen();
+            }
+        });
+
+        document.getElementById('playAgainBtn').addEventListener('click', () => {
+            if (state.isHost) {
+                net.sendPacket({
+                    type: 'LAUNCH_BATTLE',
+                    roster: Array.from(state.lobbyPlayers.values())
+                });
+                launchMatchFromRoster(true);
+            } else {
+                document.getElementById('endScreen').classList.add('hidden');
+                document.getElementById('hudLayer').classList.add('hidden');
+                enterLobbyScreen();
+            }
+        });
+
+        function copyTextToClipboard(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); } catch (e) {}
+            document.body.removeChild(ta);
+        }
+
+        // =========================================================================
+        // 6. ARENA MAP, 5v5 DEPLOYMENT & HOST-AUTHORITATIVE STATE SYNC
+        // =========================================================================
+        function buildArenaMap() {
+            state.iceLakes = [
+                { x: ARENA_W / 2, y: ARENA_H / 2, rx: 280, ry: 210 },
+                { x: 740, y: 420, rx: 170, ry: 120 },
+                { x: ARENA_W - 740, y: 420, rx: 170, ry: 120 },
+                { x: 740, y: ARENA_H - 420, rx: 170, ry: 120 },
+                { x: ARENA_W - 740, y: ARENA_H - 420, rx: 170, ry: 120 }
+            ];
+
+            state.walls = [];
+            let wallId = 1;
+            const addWall = (x, y, w, h, destructible) => {
+                state.walls.push({
+                    id: 'w_' + (wallId++),
+                    x, y, w, h,
+                    destructible,
+                    hp: destructible ? 75 : 999999,
+                    maxHp: destructible ? 75 : 999999
+                });
+            };
+
+            // Candy-Cane Cover Walls (Indestructible)
+            addWall(430, 260, 56, 260, false);
+            addWall(430, ARENA_H - 520, 56, 260, false);
+            addWall(ARENA_W - 486, 260, 56, 260, false);
+            addWall(ARENA_W - 486, ARENA_H - 520, 56, 260, false);
+
+            // Mid-lane Candy Pillars
+            addWall(920, 240, 140, 48, false);
+            addWall(ARENA_W - 1060, 240, 140, 48, false);
+            addWall(920, ARENA_H - 288, 140, 48, false);
+            addWall(ARENA_W - 1060, ARENA_H - 288, 140, 48, false);
+
+            // Center Ice-Lake Corner Fortifications
+            addWall(ARENA_W / 2 - 220, ARENA_H / 2 - 170, 52, 52, false);
+            addWall(ARENA_W / 2 + 168, ARENA_H / 2 - 170, 52, 52, false);
+            addWall(ARENA_W / 2 - 220, ARENA_H / 2 + 118, 52, 52, false);
+            addWall(ARENA_W / 2 + 168, ARENA_H / 2 + 118, 52, 52, false);
+
+            // Destructible Ice Barricades
+            const iceCoords = [
+                [610, 680], [610, 760], [610, 840],
+                [ARENA_W - 674, 680], [ARENA_W - 674, 760], [ARENA_W - 674, 840],
+                [ARENA_W / 2 - 32, 460], [ARENA_W / 2 - 32, ARENA_H - 524],
+                [840, 610], [840, ARENA_H - 674],
+                [ARENA_W - 904, 610], [ARENA_W - 904, ARENA_H - 674]
+            ];
+            iceCoords.forEach(([ix, iy]) => addWall(ix, iy, 64, 64, true));
+        }
+
+        function getSpawnPosition(team, slotIndex) {
+            const baseX = team === 'red' ? 190 : ARENA_W - 190;
+            const spacing = (ARENA_H - 420) / 4;
+            const baseY = 210 + slotIndex * spacing;
+            return { x: baseX, y: baseY };
+        }
+
+        function createTank({ id, peerId, name, team, classId, isPlayer, slotIndex }) {
+            const cls = TANK_CLASSES[classId] || TANK_CLASSES.striker;
+            const pos = getSpawnPosition(team, slotIndex);
+            return {
+                id,
+                peerId: peerId || null,
+                name,
+                team,
+                classId: cls.id,
+                isPlayer: !!isPlayer,
+                slotIndex,
+                x: pos.x,
+                y: pos.y,
+                targetX: pos.x,
+                targetY: pos.y,
+                vx: 0,
+                vy: 0,
+                radius: 23,
+                hullAngle: team === 'red' ? 0 : Math.PI,
+                turretAngle: team === 'red' ? 0 : Math.PI,
+                hp: cls.maxHp,
+                maxHp: cls.maxHp,
+                shieldHp: 0,
+                maxShieldHp: 60,
+                fireCooldown: 0,
+                abilityCooldown: 0,
+                dashTimer: 0,
+                trailTimer: 0,
+                chillTimer: 0,
+                powerup: null,
+                powerupTimer: 0,
+                killBuff: null,
+                killBuffTimer: 0,
+                kills: 0,
+                deaths: 0,
+                respawnTimer: 0,
+                aiWanderAngle: Math.random() * Math.PI * 2,
+                aiDecisionTimer: 0
+            };
+        }
+
+        function launchMatchFromRoster(asHost) {
+            state.phase = 'playing';
+            state.scores = { red: 0, blue: 0 };
+            state.timer = MATCH_DURATION;
+            state.killFeedLog = [];
+            state.tanks = [];
+            state.projectiles = [];
+            state.crates = [];
+            state.particles = [];
+            state.shockwaves = [];
+            state.mortarShells = [];
+            state.icyTrails = [];
+            state.floatingTexts = [];
+            state.crateTimer = 2.0;
+
+            buildArenaMap();
+            syncLocalLobbyEntry();
+
+            const redHumans = [];
+            const blueHumans = [];
+            for (const p of state.lobbyPlayers.values()) {
+                if (p.team === 'blue') blueHumans.push(p);
+                else redHumans.push(p);
+            }
+
+            const classKeys = Object.keys(TANK_CLASSES);
+
+            for (let i = 0; i < 5; i++) {
+                const rh = redHumans[i];
+                if (rh) {
+                    const isMe = rh.peerId === state.localPeerId;
+                    state.tanks.push(createTank({
+                        id: 'red_' + i,
+                        peerId: rh.peerId,
+                        name: rh.name,
+                        team: 'red',
+                        classId: rh.classId,
+                        isPlayer: isMe,
+                        slotIndex: i
+                    }));
+                } else {
+                    state.tanks.push(createTank({
+                        id: 'red_' + i,
+                        peerId: null,
+                        name: BOT_NAMES_RED[i],
+                        team: 'red',
+                        classId: classKeys[i % classKeys.length],
+                        isPlayer: false,
+                        slotIndex: i
+                    }));
+                }
+
+                const bh = blueHumans[i];
+                if (bh) {
+                    const isMe = bh.peerId === state.localPeerId;
+                    state.tanks.push(createTank({
+                        id: 'blue_' + i,
+                        peerId: bh.peerId,
+                        name: bh.name,
+                        team: 'blue',
+                        classId: bh.classId,
+                        isPlayer: isMe,
+                        slotIndex: i
+                    }));
+                } else {
+                    state.tanks.push(createTank({
+                        id: 'blue_' + i,
+                        peerId: null,
+                        name: BOT_NAMES_BLUE[i],
+                        team: 'blue',
+                        classId: classKeys[(i + 1) % classKeys.length],
+                        isPlayer: false,
+                        slotIndex: i
+                    }));
+                }
+            }
+
+            if (asHost) {
+                for (let i = 0; i < 7; i++) {
+                    spawnGiftCrate();
+                }
+                broadcastWorldState();
+            }
+
+            const player = getLocalPlayer();
+            if (player) {
+                state.camera.x = player.x;
+                state.camera.y = player.y;
+                document.getElementById('hudAbilityLabel').textContent =
+                    `[SHIFT] ${TANK_CLASSES[player.classId].abilityName}`;
+            }
+
+            document.getElementById('killFeed').innerHTML = '';
+            document.getElementById('titleScreen').classList.add('hidden');
+            document.getElementById('lobbyScreen').classList.add('hidden');
+            document.getElementById('endScreen').classList.add('hidden');
+            document.getElementById('hudLayer').classList.remove('hidden');
+        }
+
+        function hotJoinPlayerIntoMatch(playerInfo) {
+            if (!playerInfo || state.tanks.some(t => t.peerId === playerInfo.peerId)) return;
+            const preferredTeam = playerInfo.team === 'blue' ? 'blue' : 'red';
+            let slotTank = state.tanks.find(t => !t.peerId && t.team === preferredTeam);
+            if (!slotTank) {
+                slotTank = state.tanks.find(t => !t.peerId);
+            }
+            if (slotTank) {
+                const cls = TANK_CLASSES[playerInfo.classId] || TANK_CLASSES.striker;
+                slotTank.peerId = playerInfo.peerId;
+                slotTank.name = playerInfo.name || 'Commander';
+                slotTank.classId = cls.id;
+                slotTank.maxHp = cls.maxHp;
+                slotTank.hp = cls.maxHp;
+                slotTank.respawnTimer = 0;
+                const pos = getSpawnPosition(slotTank.team, slotTank.slotIndex);
+                slotTank.x = pos.x;
+                slotTank.y = pos.y;
+            }
+        }
+
+        function getLocalPlayer() {
+            return state.tanks.find(t => t.peerId === state.localPeerId || t.isPlayer);
+        }
+
+        // 20Hz Host World State Snapshot
+        function broadcastWorldState() {
+            if (!state.isHost || state.phase !== 'playing') return;
+            net.sendPacket({
+                type: 'STATE',
+                phase: state.phase,
+                scores: state.scores,
+                timer: state.timer,
+                killFeed: state.killFeedLog.slice(0, 5),
+                tanks: state.tanks.map(t => ({
+                    id: t.id,
+                    peerId: t.peerId,
+                    name: t.name,
+                    team: t.team,
+                    classId: t.classId,
+                    x: Math.round(t.x * 10) / 10,
+                    y: Math.round(t.y * 10) / 10,
+                    hullAngle: Math.round(t.hullAngle * 100) / 100,
+                    turretAngle: Math.round(t.turretAngle * 100) / 100,
+                    hp: Math.ceil(t.hp),
+                    maxHp: t.maxHp,
+                    shieldHp: Math.ceil(t.shieldHp),
+                    kills: t.kills,
+                    deaths: t.deaths,
+                    respawnTimer: Math.round(t.respawnTimer * 10) / 10,
+                    abilityCooldown: Math.round(t.abilityCooldown * 10) / 10,
+                    dashTimer: Math.round(t.dashTimer * 10) / 10,
+                    powerup: t.powerup,
+                    powerupTimer: Math.round(t.powerupTimer * 10) / 10,
+                    killBuff: t.killBuff,
+                    killBuffTimer: Math.round(t.killBuffTimer * 10) / 10
+                })),
+                projectiles: state.projectiles.map(b => ({
+                    id: b.id,
+                    team: b.team,
+                    x: Math.round(b.x),
+                    y: Math.round(b.y),
+                    vx: Math.round(b.vx),
+                    vy: Math.round(b.vy),
+                    radius: b.radius,
+                    chill: b.chill,
+                    mega: b.mega
+                })),
+                crates: state.crates.map(p => ({
+                    id: p.id,
+                    x: Math.round(p.x),
+                    y: Math.round(p.y),
+                    type: p.type
+                })),
+                mortarShells: state.mortarShells.map(m => ({
+                    x: Math.round(m.x),
+                    y: Math.round(m.y),
+                    tx: Math.round(m.tx),
+                    ty: Math.round(m.ty),
+                    radius: m.radius,
+                    progress: Math.round(m.progress * 100) / 100
+                })),
+                brokenWalls: state.walls.filter(w => w.hp <= 0).map(w => w.id)
+            });
+        }
+
+        function applyStateSnapshot(snap) {
+            if (snap.scores) state.scores = snap.scores;
+            if (typeof snap.timer === 'number') state.timer = snap.timer;
+
+            if (Array.isArray(snap.killFeed)) {
+                const newTop = snap.killFeed[0];
+                const oldTop = state.killFeedLog[0];
+                if (newTop && (!oldTop || newTop.id !== oldTop.id)) {
+                    state.killFeedLog = snap.killFeed;
+                    renderKillFeedDOM();
+                }
+            }
+
+            if (Array.isArray(snap.tanks)) {
+                snap.tanks.forEach(st => {
+                    let localTank = state.tanks.find(t => t.id === st.id);
+                    if (!localTank) {
+                        localTank = createTank({
+                            id: st.id,
+                            peerId: st.peerId,
+                            name: st.name,
+                            team: st.team,
+                            classId: st.classId,
+                            isPlayer: st.peerId === state.localPeerId,
+                            slotIndex: 0
+                        });
+                        state.tanks.push(localTank);
+                    }
+                    localTank.peerId = st.peerId;
+                    localTank.isPlayer = st.peerId === state.localPeerId;
+                    localTank.name = st.name;
+                    localTank.team = st.team;
+                    localTank.classId = st.classId;
+                    localTank.targetX = st.x;
+                    localTank.targetY = st.y;
+                    if (Math.hypot(localTank.x - st.x, localTank.y - st.y) > 220) {
+                        localTank.x = st.x;
+                        localTank.y = st.y;
+                    }
+                    localTank.hullAngle = st.hullAngle;
+                    if (!localTank.isPlayer) {
+                        localTank.turretAngle = st.turretAngle;
+                    }
+                    localTank.hp = st.hp;
+                    localTank.maxHp = st.maxHp;
+                    localTank.shieldHp = st.shieldHp || 0;
+                    localTank.kills = st.kills;
+                    localTank.deaths = st.deaths;
+                    localTank.respawnTimer = st.respawnTimer;
+                    localTank.abilityCooldown = st.abilityCooldown;
+                    localTank.dashTimer = st.dashTimer || 0;
+                    localTank.powerup = st.powerup;
+                    localTank.powerupTimer = st.powerupTimer;
+                    localTank.killBuff = st.killBuff;
+                    localTank.killBuffTimer = st.killBuffTimer;
+                });
+            }
+
+            if (Array.isArray(snap.projectiles)) {
+                state.projectiles = snap.projectiles.map(b => ({ ...b, life: 0.5 }));
+            }
+            if (Array.isArray(snap.crates)) {
+                const prevMap = new Map(state.crates.map(p => [p.id, p.bob]));
+                state.crates = snap.crates.map(p => ({
+                    ...p,
+                    bob: prevMap.get(p.id) || 0
+                }));
+            }
+            if (Array.isArray(snap.mortarShells)) {
+                state.mortarShells = snap.mortarShells;
+            }
+            if (Array.isArray(snap.brokenWalls)) {
+                const brokenSet = new Set(snap.brokenWalls);
+                state.walls.forEach(w => {
+                    if (brokenSet.has(w.id) && w.hp > 0) {
+                        w.hp = 0;
+                        spawnParticles(w.x + w.w / 2, w.y + w.h / 2, '#bae6fd', 14, 170);
+                    }
+                });
+            }
+        }
+
+        // =========================================================================
+        // 7. FREQUENT GIFT POWER-UPS (8 TYPES) & RANDOM ON-KILL BUFFS (6 TYPES)
+        // =========================================================================
+        function spawnGiftCrate() {
+            if (state.crates.length >= MAX_CRATES) return;
+
+            for (let attempt = 0; attempt < 24; attempt++) {
+                const x = 320 + Math.random() * (ARENA_W - 640);
+                const y = 160 + Math.random() * (ARENA_H - 320);
+
+                const hitsWall = state.walls.some(w =>
+                    w.hp > 0 && x > w.x - 36 && x < w.x + w.w + 36 && y > w.y - 36 && y < w.y + w.h + 36
+                );
+                const tooClose = state.crates.some(p => Math.hypot(p.x - x, p.y - y) < 85);
+
+                if (!hitsWall && !tooClose) {
+                    const pType = GIFT_POWERUPS[Math.floor(Math.random() * GIFT_POWERUPS.length)];
+                    state.crates.push({
+                        id: 'gift_' + Math.random().toString(36).slice(2, 9),
+                        x,
+                        y,
+                        type: pType,
+                        bob: Math.random() * Math.PI * 2
+                    });
+                    break;
+                }
+            }
+        }
+
+        function applyGiftPowerup(tank, pType) {
+            tank.powerup = pType;
+            tank.powerupTimer = pType.duration;
+
+            if (pType.id === 'cocoa') {
+                tank.hp = Math.min(tank.maxHp, tank.hp + 45);
+                addFloatingText(tank.x, tank.y - 44, '+45 HP HOT COCOA!', '#4ade80', 1.2);
+            } else if (pType.id === 'shield') {
+                tank.shieldHp = Math.min(80, tank.shieldHp + 60);
+                tank.maxShieldHp = Math.max(60, tank.shieldHp);
+            } else if (pType.id === 'bell') {
+                tank.abilityCooldown = 0;
+            }
+
+            spawnParticles(tank.x, tank.y, pType.color, 18, 170);
+            addFloatingText(tank.x, tank.y - 26, `${pType.icon} ${pType.name.toUpperCase()}!`, pType.color, 1.15);
+
+            if (tank.isPlayer) {
+                sfx.playGiftJingle();
+            }
+        }
+
+        function applyRandomKillBuff(killer) {
+            const buff = KILL_BUFFS[Math.floor(Math.random() * KILL_BUFFS.length)];
+            killer.killBuff = buff;
+            killer.killBuffTimer = buff.duration;
+
+            if (buff.id === 'eggnog') {
+                killer.hp = Math.min(killer.maxHp, killer.hp + 30);
+            } else if (buff.id === 'icearmor') {
+                killer.shieldHp = Math.min(80, killer.shieldHp + 50);
+                killer.maxShieldHp = Math.max(50, killer.shieldHp);
+            } else if (buff.id === 'reflexes') {
+                killer.abilityCooldown = Math.max(0, killer.abilityCooldown - 2.5);
+            }
+
+            spawnParticles(killer.x, killer.y, buff.color, 26, 220);
+            addFloatingText(killer.x, killer.y - 44, `KILL BUFF: ${buff.name}`, buff.color, 1.35);
+
+            if (killer.isPlayer) {
+                sfx.playKillFanfare();
+                state.camera.shake = Math.max(state.camera.shake, 7);
+            }
+        }
+
+        // =========================================================================
+        // 8. COMBAT, CLASS SPECIAL ABILITIES & PROJECTILES
+        // =========================================================================
+        function fireWeapon(tank, customAngle = null, forceSpread = false) {
+            if (tank.respawnTimer > 0) return;
+            const cls = TANK_CLASSES[tank.classId];
+            const baseAngle = customAngle !== null ? customAngle : tank.turretAngle;
+
+            const pId = tank.powerup ? tank.powerup.id : null;
+            const kId = tank.killBuff ? tank.killBuff.id : null;
+
+            const hasTriple = forceSpread || pId === 'triple';
+            const angles = hasTriple ? [baseAngle - 0.17, baseAngle, baseAngle + 0.17] : [baseAngle];
+
+            // Consume Mega Present Bomb on next shot
+            const isMega = pId === 'megabomb';
+            if (isMega) {
+                tank.powerup = null;
+                tank.powerupTimer = 0;
+            }
+
+            const isFrost = pId === 'frostbite' || tank.classId === 'mortar';
+            const isExplosive = isMega || kId === 'explosive' || tank.classId === 'cannon';
+
+            let dmg = cls.damage;
+            let radius = cls.bulletRadius;
+            let speed = cls.bulletSpeed;
+
+            if (cls.critChance && Math.random() < cls.critChance) {
+                dmg = Math.round(dmg * 1.5);
+            }
+            if (kId === 'fury') {
+                dmg = Math.round(dmg * 1.30);
+            }
+            if (isMega) {
+                dmg = Math.round(dmg * 2.1);
+                radius = 12;
+            }
+
+            angles.forEach(ang => {
+                const muzzleDist = tank.radius + 14;
+                const bx = tank.x + Math.cos(ang) * muzzleDist;
+                const by = tank.y + Math.sin(ang) * muzzleDist;
+
+                state.projectiles.push({
+                    id: 'b_' + Math.random().toString(36).slice(2, 9),
+                    ownerId: tank.id,
+                    team: tank.team,
+                    x: bx,
+                    y: by,
+                    vx: Math.cos(ang) * speed,
+                    vy: Math.sin(ang) * speed,
+                    damage: dmg,
+                    radius,
+                    chill: isFrost,
+                    mega: isMega,
+                    splashRadius: isMega ? 150 : (isExplosive ? (cls.splashRadius || 55) : 0),
+                    life: 1.85
+                });
+            });
+
+            if (tank.isPlayer) {
+                sfx.playCannon(tank.classId === 'cannon' || isMega);
+                state.camera.shake = Math.max(state.camera.shake, isMega ? 6 : 2.5);
+            }
+        }
+
+        function triggerClassAbility(tank, targetWorldX = null, targetWorldY = null) {
+            if (tank.respawnTimer > 0 || tank.abilityCooldown > 0) return;
+            const cls = TANK_CLASSES[tank.classId];
+            tank.abilityCooldown = cls.cooldown;
+
+            if (tank.classId === 'striker') {
+                // Rapid Triple Burst: 3-shot high-velocity spread
+                fireWeapon(tank, tank.turretAngle - 0.14, true);
+                setTimeout(() => { if (state.phase === 'playing') fireWeapon(tank, tank.turretAngle, true); }, 105);
+                setTimeout(() => { if (state.phase === 'playing') fireWeapon(tank, tank.turretAngle + 0.14, true); }, 210);
+                addFloatingText(tank.x, tank.y - 30, 'RAPID TRIPLE BURST!', '#fb923c', 1.1);
+            } else if (tank.classId === 'cannon') {
+                // Cryo Shockwave: radial blast that damages and slows nearby enemies
+                state.shockwaves.push({ x: tank.x, y: tank.y, r: 12, maxR: 235, color: '#22d3ee', alpha: 0.95 });
+                spawnParticles(tank.x, tank.y, '#67e8f9', 30, 250);
+                state.tanks.forEach(other => {
+                    if (other.team !== tank.team && other.respawnTimer <= 0 && Math.hypot(other.x - tank.x, other.y - tank.y) < 235) {
+                        other.chillTimer = 4.0;
+                        damageTank(other, 38, tank, true);
+                    }
+                });
+                addFloatingText(tank.x, tank.y - 30, 'CRYO SHOCKWAVE!', '#22d3ee', 1.15);
+            } else if (tank.classId === 'scout') {
+                // Nitro Turbo Dash: high-speed invulnerable dash leaving an icy trail
+                tank.dashTimer = 0.42;
+                const dashAngle = Math.hypot(tank.vx, tank.vy) > 15
+                    ? Math.atan2(tank.vy, tank.vx)
+                    : tank.turretAngle;
+                tank.vx = Math.cos(dashAngle) * 800;
+                tank.vy = Math.sin(dashAngle) * 800;
+                spawnParticles(tank.x, tank.y, '#a855f7', 24, 210);
+                addFloatingText(tank.x, tank.y - 30, 'NITRO TURBO DASH!', '#c084fc', 1.15);
+            } else if (tank.classId === 'mortar') {
+                // Blizzard Airstrike: launches a mortar shell that detonates into 5 cryo shrapnel shards
+                const strikeX = targetWorldX !== null
+                    ? clamp(targetWorldX, 120, ARENA_W - 120)
+                    : clamp(tank.x + Math.cos(tank.turretAngle) * 340, 120, ARENA_W - 120);
+                const strikeY = targetWorldY !== null
+                    ? clamp(targetWorldY, 120, ARENA_H - 120)
+                    : clamp(tank.y + Math.sin(tank.turretAngle) * 340, 120, ARENA_H - 120);
+
+                state.mortarShells.push({
+                    ownerId: tank.id,
+                    team: tank.team,
+                    sx: tank.x,
+                    sy: tank.y,
+                    tx: strikeX,
+                    ty: strikeY,
+                    x: tank.x,
+                    y: tank.y,
+                    radius: 145,
+                    progress: 0,
+                    duration: 0.78
+                });
+                addFloatingText(tank.x, tank.y - 30, 'BLIZZARD AIRSTRIKE!', '#38bdf8', 1.15);
+            }
+
+            if (tank.isPlayer) {
+                sfx.playAbility();
+            }
+        }
+
+        function damageTank(target, rawDamage, attacker, applyChill = false) {
+            if (target.respawnTimer > 0 || state.phase !== 'playing') return;
+            // Jingle Scout Nitro Turbo Dash grants brief invulnerability
+            if (target.dashTimer > 0) return;
+
+            let dmg = rawDamage;
+
+            // Absorb with North Star Shield / Ice Armor Shield first
+            if (target.shieldHp > 0) {
+                const absorbed = Math.min(target.shieldHp, dmg);
+                target.shieldHp -= absorbed;
+                dmg -= absorbed;
+                spawnParticles(target.x, target.y, '#facc15', 8, 130);
+            }
+
+            if (dmg > 0) {
+                target.hp -= dmg;
+            }
+
+            if (applyChill) {
+                target.chillTimer = Math.max(target.chillTimer, 2.5);
+            }
+
+            spawnParticles(target.x, target.y, target.team === 'red' ? '#fb7185' : '#38bdf8', 7, 130);
+
+            if (target.hp <= 0) {
+                target.hp = 0;
+                target.shieldHp = 0;
+                target.deaths++;
+                target.respawnTimer = 3.5;
+                target.powerup = null;
+                target.powerupTimer = 0;
+                target.killBuff = null;
+                target.killBuffTimer = 0;
+
+                spawnParticles(target.x, target.y, '#f97316', 32, 260);
+                spawnParticles(target.x, target.y, '#ffffff', 20, 200);
+
+                if (target.isPlayer || (attacker && attacker.isPlayer)) {
+                    sfx.playExplosion();
+                    state.camera.shake = Math.max(state.camera.shake, 11);
+                }
+
+                if (attacker) {
+                    attacker.kills++;
+                    state.scores[attacker.team]++;
+                    pushKillFeed(attacker, target);
+                    applyRandomKillBuff(attacker);
+                } else {
+                    const opp = target.team === 'red' ? 'blue' : 'red';
+                    state.scores[opp]++;
+                }
+
+                if (state.scores.red >= WIN_KILLS || state.scores.blue >= WIN_KILLS) {
+                    finishMatch(true);
+                }
+            }
+        }
+
+        function pushKillFeed(killer, victim) {
+            state.killFeedLog.unshift({
+                id: 'kf_' + Math.random().toString(36).slice(2, 9),
+                killerName: killer.name,
+                killerTeam: killer.team,
+                victimName: victim.name,
+                victimTeam: victim.team
+            });
+            if (state.killFeedLog.length > 5) {
+                state.killFeedLog.length = 5;
+            }
+            renderKillFeedDOM();
+        }
+
+        function renderKillFeedDOM() {
+            const feed = document.getElementById('killFeed');
+            feed.innerHTML = '';
+            state.killFeedLog.forEach(item => {
+                const entry = document.createElement('div');
+                entry.className = 'kill-entry';
+                const kColor = item.killerTeam === 'red' ? '#fb7185' : '#38bdf8';
+                const vColor = item.victimTeam === 'red' ? '#fb7185' : '#38bdf8';
+                entry.innerHTML = `<span style="color:${kColor}">${escapeHtml(item.killerName)}</span> 💥 <span style="color:${vColor}">${escapeHtml(item.victimName)}</span>`;
+                feed.appendChild(entry);
+            });
+        }
+
+        // =========================================================================
+        // 9. PHYSICS, TERRAIN & SMART AI BOTS
+        // =========================================================================
+        function isPointOnIce(x, y) {
+            return state.iceLakes.some(lake => {
+                const dx = (x - lake.x) / lake.rx;
+                const dy = (y - lake.y) / lake.ry;
+                return dx * dx + dy * dy <= 1;
+            });
+        }
+
+        function resolveTankWallCollisions(tank) {
+            for (let i = 0; i < state.walls.length; i++) {
+                const w = state.walls[i];
+                if (w.hp <= 0) continue;
+                const closestX = clamp(tank.x, w.x, w.x + w.w);
+                const closestY = clamp(tank.y, w.y, w.y + w.h);
+                const dx = tank.x - closestX;
+                const dy = tank.y - closestY;
+                const dist = Math.hypot(dx, dy);
+
+                if (dist < tank.radius) {
+                    if (dist > 0.001) {
+                        const overlap = tank.radius - dist;
+                        tank.x += (dx / dist) * overlap;
+                        tank.y += (dy / dist) * overlap;
+                    } else {
+                        tank.x += tank.radius;
+                    }
+                }
+            }
+            tank.x = clamp(tank.x, tank.radius + 14, ARENA_W - tank.radius - 14);
+            tank.y = clamp(tank.y, tank.radius + 14, ARENA_H - tank.radius - 14);
+        }
+
+        function getEffectiveFireCooldown(tank) {
+            const cls = TANK_CLASSES[tank.classId];
+            let mult = 1.0;
+            if (tank.powerup && tank.powerup.id === 'overdrive') mult *= 0.55;
+            if (tank.killBuff && tank.killBuff.id === 'reflexes') mult *= 0.65;
+            return cls.fireRate * mult;
+        }
+
+        function moveTank(tank, moveX, moveY, dt) {
+            const cls = TANK_CLASSES[tank.classId];
+            const onIce = isPointOnIce(tank.x, tank.y);
+
+            let speed = cls.speed;
+            if (tank.powerup && tank.powerup.id === 'turbo') speed *= 1.40;
+            if (tank.killBuff && tank.killBuff.id === 'reindeer') speed *= 1.35;
+            if (tank.chillTimer > 0) speed *= 0.55;
+            if (onIce) speed *= 1.15;
+
+            const len = Math.hypot(moveX, moveY);
+            const nx = len > 0 ? moveX / len : 0;
+            const ny = len > 0 ? moveY / len : 0;
+
+            if (tank.dashTimer <= 0) {
+                const targetVx = nx * speed;
+                const targetVy = ny * speed;
+                const traction = onIce ? 2.4 : 11.5;
+                tank.vx += (targetVx - tank.vx) * Math.min(1, traction * dt);
+                tank.vy += (targetVy - tank.vy) * Math.min(1, traction * dt);
+            } else {
+                tank.trailTimer -= dt;
+                if (tank.trailTimer <= 0) {
+                    tank.trailTimer = 0.035;
+                    state.icyTrails.push({ x: tank.x, y: tank.y, r: 16, life: 0.65 });
+                }
+            }
+
+            tank.x += tank.vx * dt;
+            tank.y += tank.vy * dt;
+            resolveTankWallCollisions(tank);
+
+            if (Math.hypot(tank.vx, tank.vy) > 15) {
+                const desiredHull = Math.atan2(tank.vy, tank.vx);
+                tank.hullAngle = lerpAngle(tank.hullAngle, desiredHull, Math.min(1, 10 * dt));
+            }
+        }
+
+        function updateBotAI(bot, dt) {
+            bot.aiDecisionTimer -= dt;
+
+            if (bot.hp < bot.maxHp * 0.32) {
+                const homeX = bot.team === 'red' ? 170 : ARENA_W - 170;
+                const homeY = ARENA_H / 2;
+                moveTank(bot, homeX - bot.x, homeY - bot.y, dt);
+            }
+
+            let nearestEnemy = null;
+            let enemyDist = Infinity;
+            state.tanks.forEach(other => {
+                if (other.team !== bot.team && other.respawnTimer <= 0) {
+                    const d = Math.hypot(other.x - bot.x, other.y - bot.y);
+                    if (d < enemyDist) {
+                        enemyDist = d;
+                        nearestEnemy = other;
+                    }
+                }
+            });
+
+            let nearestGift = null;
+            let giftDist = 540;
+            state.crates.forEach(p => {
+                const d = Math.hypot(p.x - bot.x, p.y - bot.y);
+                if (d < giftDist) {
+                    giftDist = d;
+                    nearestGift = p;
+                }
+            });
+
+            if (bot.hp >= bot.maxHp * 0.32) {
+                let mx = 0;
+                let my = 0;
+                if (nearestGift && (!nearestEnemy || giftDist < 330)) {
+                    mx = nearestGift.x - bot.x;
+                    my = nearestGift.y - bot.y;
+                } else if (nearestEnemy) {
+                    const angleToEnemy = Math.atan2(nearestEnemy.y - bot.y, nearestEnemy.x - bot.x);
+                    if (enemyDist > 340) {
+                        mx = Math.cos(angleToEnemy);
+                        my = Math.sin(angleToEnemy);
+                    } else if (enemyDist < 190) {
+                        mx = -Math.cos(angleToEnemy);
+                        my = -Math.sin(angleToEnemy);
+                    } else {
+                        const strafeDir = bot.slotIndex % 2 === 0 ? 1 : -1;
+                        mx = Math.cos(angleToEnemy + (Math.PI / 2) * strafeDir);
+                        my = Math.sin(angleToEnemy + (Math.PI / 2) * strafeDir);
+                    }
+                } else {
+                    if (bot.aiDecisionTimer <= 0) {
+                        bot.aiDecisionTimer = 1.8;
+                        bot.aiWanderAngle = Math.atan2(ARENA_H / 2 - bot.y, ARENA_W / 2 - bot.x) + (Math.random() - 0.5) * 1.4;
+                    }
+                    mx = Math.cos(bot.aiWanderAngle);
+                    my = Math.sin(bot.aiWanderAngle);
+                }
+                moveTank(bot, mx, my, dt);
+            }
+
+            if (nearestEnemy) {
+                const cls = TANK_CLASSES[bot.classId];
+                const travelTime = enemyDist / cls.bulletSpeed;
+                const predX = nearestEnemy.x + nearestEnemy.vx * travelTime * 0.65;
+                const predY = nearestEnemy.y + nearestEnemy.vy * travelTime * 0.65;
+                const leadAngle = Math.atan2(predY - bot.y, predX - bot.x);
+                bot.turretAngle = lerpAngle(bot.turretAngle, leadAngle, Math.min(1, 8.0 * dt));
+
+                if (enemyDist < 720 && Math.abs(angleDiff(bot.turretAngle, leadAngle)) < 0.22) {
+                    if (bot.fireCooldown <= 0) {
+                        bot.fireCooldown = getEffectiveFireCooldown(bot) * (1.05 + Math.random() * 0.25);
+                        fireWeapon(bot);
+                    }
+                    if (bot.abilityCooldown <= 0 && enemyDist < 360) {
+                        triggerClassAbility(bot, nearestEnemy.x, nearestEnemy.y);
+                    }
+                }
+            }
+        }
+
+        // =========================================================================
+        // 10. MAIN SIMULATION & CLIENT INTERPOLATION LOOP
+        // =========================================================================
+        function update(dt) {
+            state.snowflakes.forEach(s => {
+                s.x += s.vx * dt;
+                s.y += s.vy * dt;
+                if (s.y > window.innerHeight) {
+                    s.y = -5;
+                    s.x = Math.random() * window.innerWidth;
+                }
+                if (s.x < 0) s.x = window.innerWidth;
+            });
+
+            if (state.phase === 'lobby') {
+                if (state.isHost) {
+                    state.lobbySyncTimer -= dt;
+                    if (state.lobbySyncTimer <= 0) {
+                        state.lobbySyncTimer = 0.6;
+                        broadcastLobbySync();
+                    }
+                }
+                return;
+            }
+
+            if (state.phase !== 'playing') return;
+
+            if (state.camera.shake > 0) {
+                state.camera.shake = Math.max(0, state.camera.shake - 28 * dt);
+            }
+
+            // CLIENT PATH: 30Hz Input Streaming + 60Hz Smooth Interpolation
+            if (!state.isHost) {
+                const player = getLocalPlayer();
+                if (player) {
+                    const moveX = (state.input.right ? 1 : 0) - (state.input.left ? 1 : 0);
+                    const moveY = (state.input.down ? 1 : 0) - (state.input.up ? 1 : 0);
+                    sfx.updateEngineHum(dt, moveX !== 0 || moveY !== 0);
+
+                    const worldMouseX = state.input.mouseX + (state.camera.x - window.innerWidth / 2);
+                    const worldMouseY = state.input.mouseY + (state.camera.y - window.innerHeight / 2);
+                    const aimAngle = Math.atan2(worldMouseY - player.y, worldMouseX - player.x);
+                    player.turretAngle = aimAngle;
+
+                    state.inputSendTimer -= dt;
+                    if (state.inputSendTimer <= 0) {
+                        state.inputSendTimer = 0.033;
+                        net.sendPacket({
+                            type: 'INPUT',
+                            moveX,
+                            moveY,
+                            aimAngle,
+                            firing: state.input.fire,
+                            ability: state.input.abilityQueued,
+                            classId: state.selectedClass,
+                            team: state.selectedTeam,
+                            name: state.callsign
+                        });
+                        state.input.abilityQueued = false;
+                    }
+                }
+
+                state.tanks.forEach(t => {
+                    t.x += (t.targetX - t.x) * Math.min(1, 18 * dt);
+                    t.y += (t.targetY - t.y) * Math.min(1, 18 * dt);
+                });
+                state.projectiles.forEach(b => {
+                    b.x += b.vx * dt;
+                    b.y += b.vy * dt;
+                });
+                state.crates.forEach(p => { p.bob += dt * 4.2; });
+                for (let i = state.particles.length - 1; i >= 0; i--) {
+                    const pt = state.particles[i];
+                    pt.x += pt.vx * dt;
+                    pt.y += pt.vy * dt;
+                    pt.life -= dt;
+                    if (pt.life <= 0) state.particles.splice(i, 1);
+                }
+
+                updateCameraFollow(player, 12 * dt);
+                updateHUD();
+                return;
+            }
+
+            // HOST-AUTHORITATIVE SIMULATION PATH
+            state.timer -= dt;
+            if (state.timer <= 0) {
+                state.timer = 0;
+                finishMatch(true);
+                return;
+            }
+
+            state.crateTimer -= dt;
+            if (state.crateTimer <= 0) {
+                state.crateTimer = CRATE_SPAWN_INTERVAL;
+                spawnGiftCrate();
+            }
+
+            state.tanks.forEach(tank => {
+                if (tank.respawnTimer > 0) {
+                    tank.respawnTimer -= dt;
+                    if (tank.respawnTimer <= 0) {
+                        tank.respawnTimer = 0;
+                        tank.hp = tank.maxHp;
+                        const pos = getSpawnPosition(tank.team, tank.slotIndex);
+                        tank.x = pos.x;
+                        tank.y = pos.y;
+                        tank.vx = 0;
+                        tank.vy = 0;
+                        spawnParticles(tank.x, tank.y, '#7dd3fc', 16, 150);
+                    }
+                    return;
+                }
+
+                const cdRate = (tank.powerup && tank.powerup.id === 'bell') ? 2.0 : 1.0;
+                if (tank.fireCooldown > 0) tank.fireCooldown -= dt;
+                if (tank.abilityCooldown > 0) tank.abilityCooldown = Math.max(0, tank.abilityCooldown - dt * cdRate);
+                if (tank.dashTimer > 0) tank.dashTimer -= dt;
+                if (tank.chillTimer > 0) tank.chillTimer -= dt;
+
+                if (tank.powerupTimer > 0) {
+                    tank.powerupTimer -= dt;
+                    if (tank.powerupTimer <= 0) {
+                        if (tank.powerup && tank.powerup.id === 'shield') {
+                            tank.shieldHp = 0;
+                        }
+                        tank.powerup = null;
+                    }
+                }
+                if (tank.killBuffTimer > 0) {
+                    tank.killBuffTimer -= dt;
+                    if (tank.killBuffTimer <= 0) {
+                        tank.killBuff = null;
+                    }
+                }
+
+                // Team Base Healing Zones
+                const inOwnBase = tank.team === 'red' ? tank.x < 310 : tank.x > ARENA_W - 310;
+                if (inOwnBase && tank.hp < tank.maxHp) {
+                    tank.hp = Math.min(tank.maxHp, tank.hp + 15 * dt);
+                }
+
+                if (tank.isPlayer) {
+                    const ix = (state.input.right ? 1 : 0) - (state.input.left ? 1 : 0);
+                    const iy = (state.input.down ? 1 : 0) - (state.input.up ? 1 : 0);
+                    moveTank(tank, ix, iy, dt);
+                    sfx.updateEngineHum(dt, ix !== 0 || iy !== 0);
+
+                    const worldMouseX = state.input.mouseX + (state.camera.x - window.innerWidth / 2);
+                    const worldMouseY = state.input.mouseY + (state.camera.y - window.innerHeight / 2);
+                    tank.turretAngle = Math.atan2(worldMouseY - tank.y, worldMouseX - tank.x);
+
+                    if (state.input.fire && tank.fireCooldown <= 0) {
+                        tank.fireCooldown = getEffectiveFireCooldown(tank);
+                        fireWeapon(tank);
+                    }
+                    if (state.input.abilityQueued) {
+                        state.input.abilityQueued = false;
+                        triggerClassAbility(tank, worldMouseX, worldMouseY);
+                    }
+                } else if (tank.peerId) {
+                    const rIn = state.remoteInputs.get(tank.peerId);
+                    if (rIn) {
+                        moveTank(tank, rIn.moveX, rIn.moveY, dt);
+                        tank.turretAngle = rIn.aimAngle;
+
+                        if (rIn.firing && tank.fireCooldown <= 0) {
+                            tank.fireCooldown = getEffectiveFireCooldown(tank);
+                            fireWeapon(tank);
+                        }
+                        if (rIn.abilityQueued) {
+                            rIn.abilityQueued = false;
+                            const targetX = tank.x + Math.cos(tank.turretAngle) * 340;
+                            const targetY = tank.y + Math.sin(tank.turretAngle) * 340;
+                            triggerClassAbility(tank, targetX, targetY);
+                        }
+                    } else {
+                        moveTank(tank, 0, 0, dt);
+                    }
+                } else {
+                    updateBotAI(tank, dt);
+                }
+
+                // Gift Crate Pickup Check
+                for (let i = state.crates.length - 1; i >= 0; i--) {
+                    const p = state.crates[i];
+                    if (Math.hypot(tank.x - p.x, tank.y - p.y) < tank.radius + 24) {
+                        applyGiftPowerup(tank, p.type);
+                        state.crates.splice(i, 1);
+                    }
+                }
+            });
+
+            // Tank-to-Tank Soft Separation
+            for (let i = 0; i < state.tanks.length; i++) {
+                for (let j = i + 1; j < state.tanks.length; j++) {
+                    const a = state.tanks[i];
+                    const b = state.tanks[j];
+                    if (a.respawnTimer > 0 || b.respawnTimer > 0) continue;
+                    const dx = b.x - a.x;
+                    const dy = b.y - a.y;
+                    const dist = Math.hypot(dx, dy);
+                    const minDist = a.radius + b.radius;
+                    if (dist < minDist && dist > 0.001) {
+                        const push = (minDist - dist) * 0.5;
+                        const nx = dx / dist;
+                        const ny = dy / dist;
+                        a.x -= nx * push;
+                        a.y -= ny * push;
+                        b.x += nx * push;
+                        b.y += ny * push;
+                    }
+                }
+            }
+
+            // Update Blizzard Airstrike Mortar Shells (Detonates into 5 Cryo Shrapnel Shards)
+            for (let i = state.mortarShells.length - 1; i >= 0; i--) {
+                const m = state.mortarShells[i];
+                m.progress += dt / m.duration;
+                m.x = m.sx + (m.tx - m.sx) * Math.min(1, m.progress);
+                m.y = m.sy + (m.ty - m.sy) * Math.min(1, m.progress);
+
+                if (m.progress >= 1) {
+                    const attacker = state.tanks.find(t => t.id === m.ownerId);
+                    state.shockwaves.push({ x: m.tx, y: m.ty, r: 15, maxR: m.radius, color: '#38bdf8', alpha: 0.95 });
+                    spawnParticles(m.tx, m.ty, '#bae6fd', 32, 260);
+
+                    // Radial AoE damage + slow
+                    state.tanks.forEach(other => {
+                        if (other.team !== m.team && other.respawnTimer <= 0 &&
+                            Math.hypot(other.x - m.tx, other.y - m.ty) <= m.radius) {
+                            other.chillTimer = 4.0;
+                            damageTank(other, 42, attacker, true);
+                        }
+                    });
+
+                    // Spawn 5 Cryo Shrapnel Shards outward
+                    for (let s = 0; s < 5; s++) {
+                        const shardAng = (Math.PI * 2 / 5) * s + Math.random() * 0.3;
+                        state.projectiles.push({
+                            id: 'shard_' + Math.random().toString(36).slice(2, 9),
+                            ownerId: m.ownerId,
+                            team: m.team,
+                            x: m.tx + Math.cos(shardAng) * 18,
+                            y: m.ty + Math.sin(shardAng) * 18,
+                            vx: Math.cos(shardAng) * 620,
+                            vy: Math.sin(shardAng) * 620,
+                            damage: 20,
+                            radius: 5,
+                            chill: true,
+                            mega: false,
+                            splashRadius: 0,
+                            life: 0.65
+                        });
+                    }
+
+                    state.mortarShells.splice(i, 1);
+                }
+            }
+
+            state.crates.forEach(p => { p.bob += dt * 4.2; });
+
+            // Update Projectiles
+            for (let i = state.projectiles.length - 1; i >= 0; i--) {
+                const b = state.projectiles[i];
+                b.x += b.vx * dt;
+                b.y += b.vy * dt;
+                b.life -= dt;
+
+                if (b.life <= 0 || b.x < 0 || b.x > ARENA_W || b.y < 0 || b.y > ARENA_H) {
+                    state.projectiles.splice(i, 1);
+                    continue;
+                }
+
+                // Wall Collision
+                let hitWall = false;
+                for (let wIdx = 0; wIdx < state.walls.length; wIdx++) {
+                    const w = state.walls[wIdx];
+                    if (w.hp <= 0) continue;
+                    if (b.x + b.radius > w.x && b.x - b.radius < w.x + w.w &&
+                        b.y + b.radius > w.y && b.y - b.radius < w.y + w.h) {
+                        hitWall = true;
+                        spawnParticles(b.x, b.y, w.destructible ? '#bae6fd' : '#fda4af', 7, 120);
+                        if (w.destructible) {
+                            w.hp -= b.damage;
+                            if (w.hp <= 0) {
+                                w.hp = 0;
+                                spawnParticles(w.x + w.w / 2, w.y + w.h / 2, '#e0f2fe', 20, 200);
+                                sfx.playIceShatter();
+                            }
+                        }
+                        break;
+                    }
+                }
+                if (hitWall) {
+                    if (b.splashRadius > 0) {
+                        const attacker = state.tanks.find(t => t.id === b.ownerId);
+                        triggerSplashDamage(b.x, b.y, b.splashRadius, Math.round(b.damage * 0.65), b.team, attacker, b.chill);
+                    }
+                    state.projectiles.splice(i, 1);
+                    continue;
+                }
+
+                // Enemy Tank Collision
+                let hitTank = false;
+                for (let tIdx = 0; tIdx < state.tanks.length; tIdx++) {
+                    const target = state.tanks[tIdx];
+                    if (target.team === b.team || target.respawnTimer > 0) continue;
+                    if (Math.hypot(b.x - target.x, b.y - target.y) < target.radius + b.radius) {
+                        const attacker = state.tanks.find(t => t.id === b.ownerId);
+                        damageTank(target, b.damage, attacker, b.chill);
+                        if (b.splashRadius > 0) {
+                            triggerSplashDamage(b.x, b.y, b.splashRadius, Math.round(b.damage * 0.6), b.team, attacker, b.chill, target.id);
+                        }
+                        hitTank = true;
+                        break;
+                    }
+                }
+                if (hitTank) {
+                    state.projectiles.splice(i, 1);
+                }
+            }
+
+            // Update Particles, Shockwaves, Icy Trails & Floating Texts
+            for (let i = state.particles.length - 1; i >= 0; i--) {
+                const pt = state.particles[i];
+                pt.x += pt.vx * dt;
+                pt.y += pt.vy * dt;
+                pt.vx *= 0.94;
+                pt.vy *= 0.94;
+                pt.life -= dt;
+                if (pt.life <= 0) state.particles.splice(i, 1);
+            }
+
+            for (let i = state.shockwaves.length - 1; i >= 0; i--) {
+                const sw = state.shockwaves[i];
+                sw.r += 480 * dt;
+                sw.alpha -= 2.1 * dt;
+                if (sw.alpha <= 0 || sw.r >= sw.maxR) state.shockwaves.splice(i, 1);
+            }
+
+            for (let i = state.icyTrails.length - 1; i >= 0; i--) {
+                const tr = state.icyTrails[i];
+                tr.life -= dt;
+                if (tr.life <= 0) state.icyTrails.splice(i, 1);
+            }
+
+            for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+                const ft = state.floatingTexts[i];
+                ft.y -= 34 * dt;
+                ft.life -= dt;
+                if (ft.life <= 0) state.floatingTexts.splice(i, 1);
+            }
+
+            // 20Hz World State Broadcast
+            state.worldBroadcastTimer -= dt;
+            if (state.worldBroadcastTimer <= 0) {
+                state.worldBroadcastTimer = 0.05;
+                broadcastWorldState();
+            }
+
+            const player = getLocalPlayer();
+            updateCameraFollow(player, 9 * dt);
+            updateHUD();
+        }
+
+        function triggerSplashDamage(x, y, radius, splashDmg, team, attacker, chill, excludeId = null) {
+            state.shockwaves.push({ x, y, r: 8, maxR: radius, color: '#fb923c', alpha: 0.85 });
+            state.tanks.forEach(other => {
+                if (other.id !== excludeId && other.team !== team && other.respawnTimer <= 0 &&
+                    Math.hypot(other.x - x, other.y - y) <= radius) {
+                    damageTank(other, splashDmg, attacker, chill);
+                }
+            });
+        }
+
+        function updateCameraFollow(player, lerpFactor) {
+            if (!player) return;
+            let focusTank = player;
+            // Spectate an alive teammate while respawning
+            if (player.respawnTimer > 0) {
+                const aliveAlly = state.tanks.find(t => t.team === player.team && t.respawnTimer <= 0);
+                if (aliveAlly) focusTank = aliveAlly;
+            }
+            const halfW = window.innerWidth / 2;
+            const halfH = window.innerHeight / 2;
+            const targetCamX = clamp(focusTank.x, halfW, Math.max(halfW, ARENA_W - halfW));
+            const targetCamY = clamp(focusTank.y, halfH, Math.max(halfH, ARENA_H - halfH));
+            state.camera.x += (targetCamX - state.camera.x) * Math.min(1, lerpFactor);
+            state.camera.y += (targetCamY - state.camera.y) * Math.min(1, lerpFactor);
+        }
+
+        function finishMatch(broadcast = false) {
+            if (state.phase === 'ended') return;
+            state.phase = 'ended';
+
+            if (broadcast && state.isHost) {
+                net.sendPacket({ type: 'MATCH_OVER', scores: state.scores });
+            }
+
+            const redWon = state.scores.red > state.scores.blue;
+            const tie = state.scores.red === state.scores.blue;
+            const endTitle = document.getElementById('endTitle');
+            const endSubtitle = document.getElementById('endSubtitle');
+
+            const player = getLocalPlayer();
+            const localWon = player && ((player.team === 'red' && redWon) || (player.team === 'blue' && !redWon && !tie));
+            sfx.playMatchEnd(localWon);
+
+            if (tie) {
+                endTitle.textContent = 'FROZEN STALEMATE (DRAW)!';
+            } else if (redWon) {
+                endTitle.textContent = '🎅 TEAM SANTA VICTORY!';
+            } else {
+                endTitle.textContent = '👹 TEAM KRAMPUS VICTORY!';
+            }
+            endSubtitle.textContent = `Final Score: Team Santa ${state.scores.red} — ${state.scores.blue} Team Krampus`;
+
+            const sorted = [...state.tanks].sort((a, b) => (b.kills - a.kills) || (a.deaths - b.deaths));
+            const topKills = sorted.length > 0 ? sorted[0].kills : 0;
+            const tbody = document.getElementById('summaryBody');
+            tbody.innerHTML = '';
+
+            sorted.forEach(t => {
+                const tr = document.createElement('tr');
+                const mvpHtml = (t.kills === topKills && topKills > 0) ? '<span class="mvp-badge">MVP</span>' : '';
+                const youHtml = (t.peerId === state.localPeerId || t.isPlayer) ? ' <span style="color:#fde047;">(YOU)</span>' : '';
+                const teamText = t.team === 'red'
+                    ? '<span style="color:#fb7185;">🎅 Santa</span>'
+                    : '<span style="color:#38bdf8;">👹 Krampus</span>';
+                tr.innerHTML = `
+                    <td>${escapeHtml(t.name)}${youHtml}${mvpHtml}</td>
+                    <td>${teamText}</td>
+                    <td>${TANK_CLASSES[t.classId].name}</td>
+                    <td style="color:#4ade80; font-weight:900;">${t.kills}</td>
+                    <td style="color:#94a3b8;">${t.deaths}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('endScreen').classList.remove('hidden');
+        }
+
+        // =========================================================================
+        // 11. HUD UPDATE & RENDERING PIPELINE
+        // =========================================================================
+        function updateHUD() {
+            document.getElementById('hudRedScore').textContent = state.scores.red;
+            document.getElementById('hudBlueScore').textContent = state.scores.blue;
+
+            const mins = Math.floor(state.timer / 60);
+            const secs = Math.floor(state.timer % 60);
+            document.getElementById('hudTimer').textContent =
+                `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+            const humanCount = state.tanks.filter(t => t.isPlayer || t.peerId).length;
+            document.getElementById('hudRoomText').textContent =
+                `ROOM: ${state.roomCode} • ${humanCount} HUMAN${humanCount > 1 ? 'S' : ''} / 10 TANKS`;
+
+            const player = getLocalPlayer();
+            if (!player) return;
+
+            const respawnBanner = document.getElementById('respawnBanner');
+            if (player.respawnTimer > 0) {
+                respawnBanner.classList.remove('hidden');
+                document.getElementById('respawnText').textContent =
+                    `Spectating teammate — rebuilding in ${player.respawnTimer.toFixed(1)}s...`;
+            } else {
+                respawnBanner.classList.add('hidden');
+            }
+
+            const hpPct = clamp((player.hp / player.maxHp) * 100, 0, 100);
+            const shieldText = player.shieldHp > 0 ? ` (+${Math.ceil(player.shieldHp)} 🛡️)` : '';
+            document.getElementById('hudHpText').textContent = `${Math.ceil(player.hp)} / ${player.maxHp}${shieldText}`;
+            document.getElementById('hudHpBar').style.width = `${hpPct}%`;
+            document.getElementById('hudShieldBar').style.width = `${clamp((player.shieldHp / 60) * 100, 0, 100)}%`;
+
+            const cls = TANK_CLASSES[player.classId];
+            const abPct = clamp(((cls.cooldown - player.abilityCooldown) / cls.cooldown) * 100, 0, 100);
+            document.getElementById('hudAbilityBar').style.width = `${abPct}%`;
+            document.getElementById('hudAbilityText').textContent =
+                player.abilityCooldown <= 0 ? 'READY' : `${player.abilityCooldown.toFixed(1)}s`;
+
+            if (player.powerup && player.powerupTimer > 0) {
+                document.getElementById('hudGiftIcon').textContent = player.powerup.icon;
+                document.getElementById('hudGiftName').textContent = player.powerup.name;
+                document.getElementById('hudGiftBar').style.width =
+                    `${(player.powerupTimer / player.powerup.duration) * 100}%`;
+                document.getElementById('hudGiftBar').style.background = player.powerup.color;
+            } else {
+                document.getElementById('hudGiftIcon').textContent = '🎁';
+                document.getElementById('hudGiftName').textContent = 'No Gift Power-Up';
+                document.getElementById('hudGiftBar').style.width = '0%';
+            }
+
+            if (player.killBuff && player.killBuffTimer > 0) {
+                document.getElementById('hudKillIcon').textContent = player.killBuff.icon;
+                document.getElementById('hudKillName').textContent = player.killBuff.name;
+                document.getElementById('hudKillBar').style.width =
+                    `${(player.killBuffTimer / player.killBuff.duration) * 100}%`;
+                document.getElementById('hudKillBar').style.background = player.killBuff.color;
+            } else {
+                document.getElementById('hudKillIcon').textContent = '🔥';
+                document.getElementById('hudKillName').textContent = 'No Kill Buff';
+                document.getElementById('hudKillBar').style.width = '0%';
+            }
+        }
+
+        function render() {
+            const viewW = window.innerWidth;
+            const viewH = window.innerHeight;
+
+            ctx.clearRect(0, 0, viewW, viewH);
+
+            if (state.phase === 'title' || state.phase === 'lobby') {
+                const grad = ctx.createLinearGradient(0, 0, viewW, viewH);
+                grad.addColorStop(0, '#081830');
+                grad.addColorStop(1, '#0e2952');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, viewW, viewH);
+                drawScreenSnow();
+                return;
+            }
+
+            ctx.save();
+            const shakeX = (Math.random() - 0.5) * state.camera.shake * 2;
+            const shakeY = (Math.random() - 0.5) * state.camera.shake * 2;
+            const camLeft = state.camera.x - viewW / 2 + shakeX;
+            const camTop = state.camera.y - viewH / 2 + shakeY;
+            ctx.translate(-camLeft, -camTop);
+
+            // 1. Snowfield Arena Floor
+            ctx.fillStyle = '#dbeafe';
+            ctx.fillRect(0, 0, ARENA_W, ARENA_H);
+
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+            ctx.lineWidth = 1;
+            for (let gx = 0; gx <= ARENA_W; gx += 120) {
+                ctx.beginPath();
+                ctx.moveTo(gx, 0);
+                ctx.lineTo(gx, ARENA_H);
+                ctx.stroke();
+            }
+            for (let gy = 0; gy <= ARENA_H; gy += 120) {
+                ctx.beginPath();
+                ctx.moveTo(0, gy);
+                ctx.lineTo(ARENA_W, gy);
+                ctx.stroke();
+            }
+
+            // 2. Team Base Healing Zones (Santa North Base on left, Krampus South Base on right)
+            ctx.fillStyle = 'rgba(244, 63, 94, 0.14)';
+            ctx.fillRect(0, 0, 310, ARENA_H);
+            ctx.strokeStyle = 'rgba(244, 63, 94, 0.45)';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(2, 2, 308, ARENA_H - 4);
+
+            ctx.fillStyle = 'rgba(14, 165, 233, 0.14)';
+            ctx.fillRect(ARENA_W - 310, 0, 310, ARENA_H);
+            ctx.strokeStyle = 'rgba(14, 165, 233, 0.45)';
+            ctx.strokeRect(ARENA_W - 310, 2, 308, ARENA_H - 4);
+
+            // 3. Slippery Frozen Ice Lakes
+            state.iceLakes.forEach(lake => {
+                ctx.save();
+                ctx.beginPath();
+                ctx.ellipse(lake.x, lake.y, lake.rx, lake.ry, 0, 0, Math.PI * 2);
+                ctx.fillStyle = '#7dd3fc';
+                ctx.fill();
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = '#bae6fd';
+                ctx.stroke();
+
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(lake.x - lake.rx * 0.45, lake.y - lake.ry * 0.25);
+                ctx.lineTo(lake.x + lake.rx * 0.2, lake.y - lake.ry * 0.4);
+                ctx.stroke();
+                ctx.restore();
+            });
+
+            // 4. Icy Dash Trails
+            state.icyTrails.forEach(tr => {
+                ctx.save();
+                ctx.globalAlpha = clamp(tr.life, 0, 0.65);
+                ctx.fillStyle = '#bae6fd';
+                ctx.beginPath();
+                ctx.arc(tr.x, tr.y, tr.r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // 5. Outer Border
+            ctx.strokeStyle = '#1e3a8a';
+            ctx.lineWidth = 14;
+            ctx.strokeRect(0, 0, ARENA_W, ARENA_H);
+
+            // 6. Candy-Cane Cover Walls & Destructible Ice Barricades
+            state.walls.forEach(w => {
+                if (w.hp <= 0) return;
+                ctx.save();
+                if (w.destructible) {
+                    ctx.fillStyle = '#38bdf8';
+                    ctx.fillRect(w.x, w.y, w.w, w.h);
+                    ctx.strokeStyle = '#e0f2fe';
+                    ctx.lineWidth = 3;
+                    ctx.strokeRect(w.x + 1.5, w.y + 1.5, w.w - 3, w.h - 3);
+                    if (w.hp < w.maxHp) {
+                        ctx.strokeStyle = '#0c4a6e';
+                        ctx.lineWidth = 2;
+                        ctx.beginPath();
+                        ctx.moveTo(w.x + 10, w.y + 12);
+                        ctx.lineTo(w.x + w.w * 0.55, w.y + w.h * 0.5);
+                        ctx.lineTo(w.x + w.w - 12, w.y + w.h - 14);
+                        ctx.stroke();
+                    }
+                } else {
+                    ctx.fillStyle = '#f8fafc';
+                    ctx.fillRect(w.x, w.y, w.w, w.h);
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.rect(w.x, w.y, w.w, w.h);
+                    ctx.clip();
+                    ctx.fillStyle = '#e11d48';
+                    for (let s = -w.h; s < w.w + w.h; s += 26) {
+                        ctx.beginPath();
+                        ctx.moveTo(w.x + s, w.y);
+                        ctx.lineTo(w.x + s + 13, w.y);
+                        ctx.lineTo(w.x + s - 13, w.y + w.h);
+                        ctx.lineTo(w.x + s - 26, w.y + w.h);
+                        ctx.closePath();
+                        ctx.fill();
+                    }
+                    ctx.restore();
+                    ctx.strokeStyle = '#9f1239';
+                    ctx.lineWidth = 3;
+                    ctx.strokeRect(w.x, w.y, w.w, w.h);
+                }
+                ctx.restore();
+            });
+
+            // 7. Blizzard Airstrike Target Rings & Incoming Mortar Shells
+            state.mortarShells.forEach(m => {
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(m.tx, m.ty, m.radius, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.2)';
+                ctx.fill();
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = '#0284c7';
+                ctx.setLineDash([10, 6]);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                const arcHeight = Math.sin(m.progress * Math.PI) * 90;
+                ctx.beginPath();
+                ctx.arc(m.x, m.y - arcHeight, 10, 0, Math.PI * 2);
+                ctx.fillStyle = '#e0f2fe';
+                ctx.fill();
+                ctx.strokeStyle = '#0284c7';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+                ctx.restore();
+            });
+
+            // 8. Wrapped Festive Gift Power-Up Crates
+            state.crates.forEach(p => {
+                const bobY = p.y + Math.sin(p.bob) * 5;
+                ctx.save();
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+                ctx.beginPath();
+                ctx.ellipse(p.x, p.y + 18, 16, 6, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.arc(p.x, bobY, 25, 0, Math.PI * 2);
+                ctx.fillStyle = p.type.color + '33';
+                ctx.fill();
+
+                ctx.fillStyle = p.type.color;
+                ctx.fillRect(p.x - 15, bobY - 15, 30, 30);
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 2.5;
+                ctx.strokeRect(p.x - 15, bobY - 15, 30, 30);
+
+                ctx.fillStyle = '#fef08a';
+                ctx.fillRect(p.x - 3, bobY - 15, 6, 30);
+                ctx.fillRect(p.x - 15, bobY - 3, 30, 6);
+
+                ctx.font = 'bold 11px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#0f172a';
+                ctx.fillText(`${p.type.icon} ${p.type.name}`, p.x, bobY - 22);
+                ctx.restore();
+            });
+
+            // 9. Shockwaves
+            state.shockwaves.forEach(sw => {
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+                ctx.strokeStyle = sw.color;
+                ctx.globalAlpha = Math.max(0, sw.alpha);
+                ctx.lineWidth = 5;
+                ctx.stroke();
+                ctx.restore();
+            });
+
+            // 10. Tanks
+            state.tanks.forEach(tank => {
+                if (tank.respawnTimer > 0) return;
+                drawTank(tank);
+            });
+
+            // 11. Projectiles
+            state.projectiles.forEach(b => {
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+                ctx.fillStyle = b.mega ? '#facc15' : (b.chill ? '#22d3ee' : (b.team === 'red' ? '#f43f5e' : '#0284c7'));
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#ffffff';
+                ctx.stroke();
+                ctx.restore();
+            });
+
+            // 12. Particles & Floating Texts
+            state.particles.forEach(pt => {
+                ctx.save();
+                ctx.globalAlpha = clamp(pt.life / pt.maxLife, 0, 1);
+                ctx.fillStyle = pt.color;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            state.floatingTexts.forEach(ft => {
+                ctx.save();
+                ctx.globalAlpha = clamp(ft.life * 1.4, 0, 1);
+                const fontSize = Math.round(13 * ft.scale);
+                ctx.font = `900 ${fontSize}px sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#0f172a';
+                ctx.fillText(ft.text, ft.x + 1.5, ft.y + 1.5);
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, ft.x, ft.y);
+                ctx.restore();
+            });
+
+            ctx.restore();
+
+            drawScreenSnow();
+            drawMinimap();
+        }
+
+        function drawTank(tank) {
+            ctx.save();
+            ctx.translate(tank.x, tank.y);
+
+            if (tank.dashTimer > 0) {
+                ctx.globalAlpha = 0.72;
+            }
+
+            if (tank.shieldHp > 0) {
+                ctx.beginPath();
+                ctx.arc(0, 0, tank.radius + 11, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(250, 204, 21, 0.22)';
+                ctx.fill();
+                ctx.strokeStyle = '#facc15';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+            }
+
+            if (tank.killBuff) {
+                ctx.beginPath();
+                ctx.arc(0, 0, tank.radius + 15, 0, Math.PI * 2);
+                ctx.strokeStyle = tank.killBuff.color;
+                ctx.lineWidth = 2.5;
+                ctx.setLineDash([6, 4]);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+
+            ctx.save();
+            ctx.rotate(tank.hullAngle);
+
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(-22, -23, 44, 7);
+            ctx.fillRect(-22, 16, 44, 7);
+
+            const primaryColor = tank.team === 'red' ? '#e11d48' : '#0284c7';
+            const trimColor = tank.team === 'red' ? '#fecdd3' : '#bae6fd';
+            ctx.fillStyle = primaryColor;
+            ctx.beginPath();
+            ctx.roundRect(-20, -17, 40, 34, 8);
+            ctx.fill();
+            ctx.lineWidth = 2.5;
+            ctx.strokeStyle = (tank.peerId === state.localPeerId || tank.isPlayer) ? '#fde047' : trimColor;
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.save();
+            ctx.rotate(tank.turretAngle);
+            ctx.fillStyle = '#334155';
+            ctx.fillRect(4, -5, 26, 10);
+            ctx.strokeStyle = '#f8fafc';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(4, -5, 26, 10);
+
+            ctx.beginPath();
+            ctx.arc(0, 0, 12, 0, Math.PI * 2);
+            ctx.fillStyle = trimColor;
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = primaryColor;
+            ctx.stroke();
+            ctx.restore();
+
+            ctx.globalAlpha = 1;
+            ctx.font = 'bold 11px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#0f172a';
+            ctx.fillText(tank.name, 0, -37);
+
+            const barW = 44;
+            const hpRatio = clamp(tank.hp / tank.maxHp, 0, 1);
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+            ctx.fillRect(-barW / 2, -33, barW, 5);
+            ctx.fillStyle = tank.team === 'red' ? '#f43f5e' : '#38bdf8';
+            ctx.fillRect(-barW / 2, -33, barW * hpRatio, 5);
+
+            ctx.restore();
+        }
+
+        function drawScreenSnow() {
+            ctx.save();
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+            state.snowflakes.forEach(s => {
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.restore();
+        }
+
+        function drawMinimap() {
+            const mapW = 192;
+            const mapH = 128;
+            const padX = window.innerWidth - mapW - 14;
+            const padY = 12;
+            const scaleX = mapW / ARENA_W;
+            const scaleY = mapH / ARENA_H;
+
+            ctx.save();
+            ctx.translate(padX, padY);
+
+            ctx.fillStyle = 'rgba(9, 20, 40, 0.86)';
+            ctx.strokeStyle = 'rgba(125, 211, 252, 0.45)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(0, 0, mapW, mapH, 10);
+            ctx.fill();
+            ctx.stroke();
+
+            // Team Base Zones on Minimap
+            ctx.fillStyle = 'rgba(244, 63, 94, 0.25)';
+            ctx.fillRect(2, 2, 310 * scaleX, mapH - 4);
+            ctx.fillStyle = 'rgba(14, 165, 233, 0.25)';
+            ctx.fillRect(mapW - 310 * scaleX - 2, 2, 310 * scaleX, mapH - 4);
+
+            // Walls
+            ctx.fillStyle = 'rgba(148, 163, 184, 0.55)';
+            state.walls.forEach(w => {
+                if (w.hp <= 0) return;
+                ctx.fillRect(w.x * scaleX, w.y * scaleY, Math.max(2, w.w * scaleX), Math.max(2, w.h * scaleY));
+            });
+
+            // Gift Crates
+            ctx.fillStyle = '#fde047';
+            state.crates.forEach(p => {
+                ctx.fillRect(p.x * scaleX - 2, p.y * scaleY - 2, 4, 4);
+            });
+
+            // Tanks
+            state.tanks.forEach(t => {
+                if (t.respawnTimer > 0) return;
+                const isMe = t.peerId === state.localPeerId || t.isPlayer;
+                ctx.beginPath();
+                ctx.arc(t.x * scaleX, t.y * scaleY, isMe ? 4 : 3, 0, Math.PI * 2);
+                ctx.fillStyle = isMe ? '#4ade80' : (t.team === 'red' ? '#fb7185' : '#38bdf8');
+                ctx.fill();
+            });
+
+            ctx.restore();
+        }
+
+        // =========================================================================
+        // 12. INPUT & MATH HELPERS
+        // =========================================================================
+        window.addEventListener('keydown', (e) => {
+            if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) return;
+            const code = e.code;
+            if (code === 'KeyW' || code === 'ArrowUp') state.input.up = true;
+            if (code === 'KeyS' || code === 'ArrowDown') state.input.down = true;
+            if (code === 'KeyA' || code === 'ArrowLeft') state.input.left = true;
+            if (code === 'KeyD' || code === 'ArrowRight') state.input.right = true;
+            if (code === 'Space') {
+                e.preventDefault();
+                state.input.fire = true;
+            }
+            if (code === 'ShiftLeft' || code === 'ShiftRight') {
+                if (state.phase === 'playing') {
+                    state.input.abilityQueued = true;
+                }
+            }
+            if (code === 'KeyM') {
+                const muted = sfx.toggleMute();
+                muteToggleBtn.textContent = muted ? '🔇 MUTED' : '🔊 SFX';
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            const code = e.code;
+            if (code === 'KeyW' || code === 'ArrowUp') state.input.up = false;
+            if (code === 'KeyS' || code === 'ArrowDown') state.input.down = false;
+            if (code === 'KeyA' || code === 'ArrowLeft') state.input.left = false;
+            if (code === 'KeyD' || code === 'ArrowRight') state.input.right = false;
+            if (code === 'Space') state.input.fire = false;
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            state.input.mouseX = e.clientX;
+            state.input.mouseY = e.clientY;
+        });
+
+        canvas.addEventListener('mousedown', (e) => {
+            if (e.button === 0 && state.phase === 'playing') {
+                sfx.unlock();
+                state.input.fire = true;
+            }
+        });
+
+        window.addEventListener('mouseup', (e) => {
+            if (e.button === 0) state.input.fire = false;
+        });
+
+        function spawnParticles(x, y, color, count, maxSpeed) {
+            for (let i = 0; i < count; i++) {
+                const ang = Math.random() * Math.PI * 2;
+                const spd = 30 + Math.random() * maxSpeed;
+                const life = 0.25 + Math.random() * 0.35;
+                state.particles.push({
+                    x, y,
+                    vx: Math.cos(ang) * spd,
+                    vy: Math.sin(ang) * spd,
+                    size: 2.5 + Math.random() * 3.5,
+                    color,
+                    life,
+                    maxLife: life
+                });
+            }
+        }
+
+        function addFloatingText(x, y, text, color = '#ffffff', scale = 1.0) {
+            state.floatingTexts.push({ x, y, text, color, scale, life: 1.25 });
+        }
+
+        function clamp(val, min, max) {
+            return Math.max(min, Math.min(max, val));
+        }
+
+        function angleDiff(a, b) {
+            let diff = b - a;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            return diff;
+        }
+
+        function lerpAngle(a, b, t) {
+            return a + angleDiff(a, b) * t;
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, ch => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[ch]));
+        }
+
+        // =========================================================================
+        // 13. MAIN ANIMATION LOOP
+        // =========================================================================
+        function gameLoop(timestamp) {
+            if (!state.lastFrameTime) state.lastFrameTime = timestamp;
+            const dt = Math.min((timestamp - state.lastFrameTime) / 1000, 0.05);
+            state.lastFrameTime = timestamp;
+
+            update(dt);
+            render();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        window.onload = () => {
+            requestAnimationFrame(gameLoop);
+        };
+    })();
+    </script>
+</body>
+</html>
